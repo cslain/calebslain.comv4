@@ -200,10 +200,10 @@ body.onscreen #reticle { width: 9px; height: 9px; margin: -4.5px; background: #1
   #catbody { padding: 4px 18px 56px; }
   #catbody h2 { margin: 30px 0 0; padding-bottom: 10px; border-bottom: 1px solid rgba(30,234,140,.42); font: 500 15px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--g); }
   #catbody h2:first-child { margin-top: 8px; }
-  .cattabs { display: flex; align-items: flex-end; margin-top: 8px; border-bottom: 1px solid rgba(30,234,140,.42); }
-  .cattabs button { flex: 1 1 0; min-width: 0; font: 500 15px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; text-align: left; color: rgba(30,234,140,.45); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 6px 0 9px; cursor: pointer; transition: color .15s; }
+  .cattabs { display: flex; align-items: flex-end; gap: 16px; margin-top: 8px; border-bottom: 1px solid rgba(30,234,140,.42); }
+  .cattabs button { flex: 1 1 0; min-width: 0; font: 500 min(15px, calc((min(880px, 100vw) - 72px) / 35))/1.2 var(--mono); letter-spacing: .1em; white-space: nowrap; text-transform: uppercase; text-align: left; color: rgba(30,234,140,.45); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 6px 0 9px; cursor: pointer; transition: color .15s; }
   .cattabs button:first-child { --c: hsl(152, 100%, 48%); color: hsla(152, 100%, 48%, .45); }
-  .cattabs button:last-child { --c: hsl(152, 60%, 85%); color: hsla(152, 60%, 85%, .5); text-align: right; }
+  .cattabs button:last-child { --c: hsl(152, 40%, 94%); color: hsla(152, 40%, 94%, .82); text-align: right; }
   .cattabs button:first-child:hover, .cattabs button:first-child:focus-visible, .cattabs button:last-child:hover, .cattabs button:last-child:focus-visible { color: var(--c); outline: none; }
   .cattabs button:first-child[aria-pressed="true"], .cattabs button:last-child[aria-pressed="true"] { color: var(--c); border-bottom-color: var(--c); }
   #catbody[data-show="Films"] > [data-g="Advertising"], #catbody[data-show="Advertising"] > [data-g="Films"] { display: none; }
@@ -220,7 +220,7 @@ body.onscreen #reticle { width: 9px; height: 9px; margin: -4.5px; background: #1
   .catcard h4 { margin: 11px 0 0; font: 500 13px/1.25 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--g); }
   .catmeta { margin: 5px 0 0; font-size: 10px; line-height: 1.4; letter-spacing: .12em; text-transform: uppercase; color: var(--gd); }
   .catdesc { margin: 8px 0 0; font-size: 11px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  @media (max-width: 560px) { #catbody { padding: 4px 12px 48px; } .catgrid { gap: 18px 10px; } .cattabs button { font-size: 11px; } .catcard h4 { font-size: 11px; } .catdesc { display: none; } }
+  @media (max-width: 560px) { #catbody { padding: 4px 12px 48px; } .catgrid { gap: 18px 10px; } .cattabs { gap: 12px; } .cattabs button { font-size: min(14px, calc((100vw - 40px) / 34)); letter-spacing: .06em; } .catcard h4 { font-size: 11px; } .catdesc { display: none; } }
   @media (prefers-reduced-motion: reduce) { #catpanel { animation: none; } }
 
   /* the page about the film-maker: his loop in the middle, biography on the left, contacts on the right */
