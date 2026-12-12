@@ -341,6 +341,9 @@ body.onscreen #reticle { width: 9px; height: 9px; margin: -4.5px; background: #1
   #stick.show { display: block; }
   #knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: rgba(17,17,17,.55); }
   @media (prefers-reduced-motion: reduce) { #intro, #loader, #loadbar, #hud, #toast, #arthint, #clue { transition: none; } }
+  /* on touchscreens no text can be selected anywhere (the script, bio and project pages included), so a tap that misses a
+     button, such as Close, never starts a selection; long-pressing a link still opens its menu */
+  @media (pointer: coarse) { *, *::before, *::after { user-select: none !important; -webkit-user-select: none !important; -webkit-touch-callout: none; } a { -webkit-touch-callout: default; } }
 </style>
 </head>
 <body>
