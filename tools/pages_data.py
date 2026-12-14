@@ -25,7 +25,7 @@ PAGES = {
         "d": ["Built from footage shot over a decade, enough. follows Nathan Nzanga from a kid born to Congolese immigrants to an idealistic teen artist to a young man struggling to find grace amid pain. Shot in two days during the 2020 Seattle protests with a volunteer crew from Prodigy Camp."],
         "cast": "Nathan Nzanga, Max Losee, Shawn Telford",
         "aw": [
-            ["2021", "Film Shortage: #1 Short Film of 2021 (Top 10)", 1],
+            ["2021", "Film Shortage: #1 Short Film of 2021", 1],
             ["2021", "Tribeca Festival: Online World Premiere (Tribeca Online Premieres, Juneteenth programming)", 1],
             ["2021", "Vimeo: Staff Pick, Best of the Month"],
             ["2021", "Academy Awards: Oscar-qualified short"],
