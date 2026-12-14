@@ -1004,10 +1004,18 @@ export function doors(lit){
      // the burn line: wood below it stays (the fragment is dropped so 4.0's panelling shows), void beyond it, a thin live green edge between
      if(vW>.5){float e=vP.x-1.75+.9*(fbm(vP.xy*vec2(1.6,2.2)+vec2(0.,uT*.03))-.5)-.12*vP.y;if(e<0.)discard;
       float rim=exp(-e*e/.00012),ember=step(.93,h1(floor(vP*90.)))*exp(-e/.05)*(.5+.5*sin(uT*3.+h1(floor(vP*90.))*30.));c+=vec3(.12,.92,.55)*(rim*1.4+ember*.6);}
-     vec3 V=normalize(vP-cameraPosition);
-     for(int k=1;k<=3;k++){float z=float(k)*float(k)*.9;vec3 q=(vP+V*z)*(7./float(k));vec3 ci=floor(q),f=fract(q)-.5;float h=h1(ci);if(h>.86){vec3 o=vec3(h1(ci+3.1),h1(ci+7.7),h1(ci+1.3))-.5;float d=length(f-o*.6);
-       float tw=.6+.4*sin(uT*(1.+h*3.)+h*60.);c+=mix(vec3(.75,.9,1.),vec3(.2,1.,.6),step(.95,h))*smoothstep(.09,.0,d)*tw*(1.4/float(k));}}
-     c+=vec3(.01,.06,.04)*smoothstep(.45,.8,fbm((vP.xz+vP.y)*.35+uT*.01))*.6;
+     // Slain 03:52: stars sit on seven sheets set back behind every surface, 0.5 m to 24 m deep, so they slide past one another as you move,
+     // the same from any angle. Each sheet is a fixed field of points (no slicing through cells, so nothing pops), each star kept at least a pixel wide
+     vec3 V=normalize(vP-cameraPosition),N=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(N,V)>0.)N=-N;
+     vec3 T=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),B=cross(N,T);float cosv=max(dot(V,-N),.06);
+     for(int k=0;k<7;k++){float fk=float(k),dk=.5*pow(1.9,fk);vec3 P=vP+V*(dk/cosv);vec2 uv=vec2(dot(P,T),dot(P,B));float cell=.2*(1.+dk*.16);
+      vec2 g=uv/cell,ci=floor(g),f=fract(g)-.5;float h=h1(vec3(ci,fk*7.1+.5));
+      if(h>.6){vec2 o=(vec2(h1(vec3(ci,fk+3.3)),h1(vec3(ci,fk+5.7)))-.5)*.7;float d=length(f-o)*cell,px=length(fwidth(uv))*.6,r=.005*(1.+dk*.1),w=max(r,px),e=(r*r)/(w*w);
+       float b=pow((h-.6)/.4,2.5)*e*(.85+.15*sin(uT*(.25+h*.5)+h*90.));vec3 col=mix(vec3(.82,.9,1.),vec3(.35,1.,.7),step(.92,h));col=mix(col,vec3(1.,.82,.62),step(.975,h)*.7);
+       c+=col*b*(exp(-d*d/(w*w))*2.4+exp(-d/(w*7.))*.1)/(1.+dk*.04);}}
+     // far nebula, drifting very slowly: green and a little violet
+     {vec3 P=vP+V*(32./cosv);vec2 uv=vec2(dot(P,T),dot(P,B))*.05;float n=fbm(uv+vec2(uT*.004,0.)),m=fbm(uv*2.3+n*1.7-uT*.003);
+      c+=(vec3(.004,.03,.022)*smoothstep(.45,.9,n)+vec3(.016,.007,.028)*smoothstep(.6,.95,m))*smoothstep(.06,.4,cosv);}
      gl_FragColor=vec4(c,1.);}`});
    const parts=[];const sh=(pts,z)=>{const s=new THREE.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const g=new THREE.ShapeGeometry(s).translate(0,0,z).toNonIndexed();g.deleteAttribute('normal');g.deleteAttribute('uv');g.setAttribute('wood',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(1),1));parts.push(g)};
    for(const s of [-1,1])sh([[X0,-.35],[ST.x0,-.35],[Un,At-.35],[Un,yc(Un)+.14],[X0,yc(X0)+.14]],ST.ut+s*pe);
