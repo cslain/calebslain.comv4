@@ -62,5 +62,13 @@
   "date": "Dec 14, 11:36 Tokyo",
   "commit": "7ab2b3e",
   "pin": true
+ },
+ {
+  "dir": "1214-1234-lab-before-train",
+  "label": "lab before train",
+  "note": "Lab build with the flat curtains and calmer relief (A1 to A6), before the train's lake, light dials, swags and oak ceiling",
+  "date": "Dec 14, 12:34 Tokyo",
+  "commit": "79091ac",
+  "pin": false
  }
 ]

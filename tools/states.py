@@ -1,8 +1,8 @@
 # Saved states and the lab build.
 #
-#   python3 tools/states.py save <label> "<note>" [--from <git ref>] [--pin]
-#       Copies index.html (or the one at a git ref) to states/<date>-<label>/index.html, a page that opens
-#       that build with today's media. Keeps the newest KEEP states; pinned ones are never dropped.
+#   python3 tools/states.py save <label> "<note>" [--from <git ref>] [--pin] [--lab]
+#       Copies index.html (or the one at a git ref; with --lab, lab/index.html) to states/<date>-<label>/index.html,
+#       a page that opens that build with today's media. Keeps the newest KEEP states; pinned ones are never dropped.
 #   python3 tools/states.py fork
 #       Copies index.html to lab/index.html, the build experiments are tried on.
 #   python3 tools/states.py promote
@@ -55,8 +55,8 @@ def listing(states):
             '<h1>Saved states</h1><p>Each opens the gallery as it was at that point, newest first. Sounds, films and pictures are today\'s files.</p>'
             '<p class="top"><a href="../">Live site</a><a href="../lab/">Lab build</a></p>%s</main></body></html>\n') % rows
 
-def save(label, note, ref=None, pin=False):
-    src = git("show", ref + ":index.html") if ref else read("index.html")
+def save(label, note, ref=None, pin=False, path="index.html"):
+    src = git("show", ref + ":" + path) if ref else read(path)
     when = git("log", "-1", "--format=%cI", ref) if ref else datetime.datetime.now(datetime.timezone.utc).isoformat()
     t = datetime.datetime.fromisoformat(when.strip()).astimezone(datetime.timezone(datetime.timedelta(hours=9)))
     name = t.strftime("%m%d-%H%M-") + label
@@ -79,7 +79,7 @@ def save(label, note, ref=None, pin=False):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["save"]:
-        save(a[1], a[2], a[a.index("--from") + 1] if "--from" in a else None, "--pin" in a)
+        save(a[1], a[2], a[a.index("--from") + 1] if "--from" in a else None, "--pin" in a, "lab/index.html" if "--lab" in a else "index.html")
     elif a[:1] == ["fork"]:
         write("lab/index.html", stamp(read("index.html"), "../", "Lab build"))
     elif a[:1] == ["promote"]:
