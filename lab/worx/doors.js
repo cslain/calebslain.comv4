@@ -1033,7 +1033,7 @@ export function doors(lit){
      changed=true;let R=P;emit(clip(R,2,b.z0,true));R=clip(R,2,b.z0,false);emit(clip(R,2,b.z1,false));R=clip(R,2,b.z1,true);
      emit(clip(R,0,b.x0,true));R=clip(R,0,b.x0,false);emit(clip(R,0,b.x1,false));R=clip(R,0,b.x1,true);emit(clip(R,1,b.y0,true))}
     if(!changed)return;const ng=new THREE.BufferGeometry();names.forEach((n,k)=>ng.setAttribute(n,new THREE.BufferAttribute(new (A[k].array.constructor)(out[k]),sz[k],A[k].normalized)));
-    if(g.groups.length===1)ng.addGroup(0,out[0].length/sz[0],g.groups[0].materialIndex);ng.computeBoundingSphere();ng.computeBoundingBox();m.geometry=ng;cut++});
+    if(g.groups.length===1)ng.addGroup(0,out[0].length/sz[0],g.groups[0].materialIndex);ng.userData=g.userData;ng.name=g.name;ng.computeBoundingSphere();ng.computeBoundingBox();m.geometry=ng;cut++});
    window.__CUT=cut}
   // where the strands start: the outer edge of the big cog, then the outer edge of each cog that sits off the spine
   flow=d=>{const U=ceilArt.material.uniforms,ns=d?.g.userData.nodes||[];let n=0;const put=(uu,ss,am)=>{if(n<8)U.uO.value[n++].set(uu,ss,uu<0?Math.PI:0,am)};
