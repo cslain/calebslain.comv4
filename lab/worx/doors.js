@@ -974,8 +974,8 @@ export function doors(lit){
    vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:`uniform float uT,uA,uLT,uL0,uLen,uW,uSp;uniform int uN;uniform vec4 uO[8];uniform sampler2D uMap;varying vec2 vU;
     const vec3 G=vec3(.118,.918,.549);
-    float path(vec4 o,float s,float k){float q=max(s-o.y,0.),A=o.w+(abs(o.x)-o.w)*exp(-q/1.6),tw=uT*.35*(1.-exp(-q*.7));
-     float sway=.035*sin(1.6*s-uT*.7)*smoothstep(0.,1.,q);return A*cos(6.2832*q/2.6+o.z-tw)+sway;}
+    float path(vec4 o,float s,float k){float q=max(s-o.y,0.),A=o.w+(abs(o.x)-o.w)*exp(-q/1.6),ph=6.2832*q/2.6+o.z;
+     float sway=.035*sin(1.6*s-uT*.7)*smoothstep(0.,1.,q);return mix(o.x,A*cos(ph-uT*.35),smoothstep(0.,1.4,q))+sway;}
     void main(){float s=(1.-vU.y)*uLT,u=(vU.x-.5)*uW;vec3 c=vec3(0.);
      // the strands: each leaves the edge of a cog on the door and winds into a braid that keeps turning as it runs down to the basement
      for(int i=0;i<8;i++){if(i>=uN)break;vec4 o=uO[i];float k=float(i);if(s<o.y-.002)continue;
@@ -1040,8 +1040,8 @@ export function doors(lit){
    const m=ns.find(q=>q.main);if(m){put(m.r,m.s,.07);put(-m.r,m.s,.07)}
    for(const q of ns.filter(q=>!q.main&&Math.abs(q.u)>.04).sort((p,q)=>p.s-q.s)){const e=q.u+Math.sign(q.u)*q.r;put(e,q.s,.035+.03*(n%3))}
    U.uN.value=n;U.uSp.value=ns.length?Math.max(...ns.filter(q=>Math.abs(q.u)<.04).map(q=>q.s+q.r)):.9}}
- let cur=null;
+ let cur=null,T0=null;
  return {chakra:CHAKRA,openPad:(k,cb,open)=>openLockPad(k,cb,()=>{UNLOCK.t0=-1;UNLOCK.cb=open}),relock(){UNLOCK.k=0;UNLOCK.t0=null;UNLOCK.cb=null;UNLOCK.tEnd=null},playOpening(open){UNLOCK.k=0;UNLOCK.t0=-1;UNLOCK.cb=open;UNLOCK.tEnd=null},get unlocking(){return UNLOCK.t0!=null},hover(on){hoverOn=on},set hoverStyle(s){hoverStyle=s;hm.material=s==='rainbow'?rainbow:white},get hoverStyle(){return hoverStyle},names:['4.0 as built',...Object.keys(make)],
   show(n){cur=built[n]||null;flow?.(cur);const pk=padFor(n);pad=pads[pk]||null;for(const o of kpOrig)o.visible=!pad;for(const [k,p] of Object.entries(pads))p.g.visible=k===pk;for(const o of original)o.visible=!cur;for(const [k,d] of Object.entries(built))d.g.visible=k===n},
-  update(t,cam,ren){if(UNLOCK.t0===-1)UNLOCK.t0=t;if(UNLOCK.t0!=null){UNLOCK.k=Math.min(1,(t-UNLOCK.t0)/2.8);if(UNLOCK.k>=.82&&UNLOCK.cb){const f=UNLOCK.cb;UNLOCK.cb=null;f()}if(UNLOCK.k>=1&&UNLOCK.tEnd==null)UNLOCK.tEnd=t}hoverA+=((hoverOn&&hoverStyle!=='off'?1:0)-hoverA)*.15;hov.visible=hoverA>.01;white.color.setScalar(2.4*hoverA);rainbow.uniforms.uA.value=hoverA;rainbow.uniforms.uT.value=t;HUM.target=0;cur?.update?.(t,cam,ren);if(cur)for(const o of cur.tubes)o.material.color.copy(o.userData.tubeBase).multiplyScalar(CHAKRA.frame*(cur.tall?1-sm(.55,1,openK):1));if(ceilArt)ceilArt.material.uniforms.uT.value=t%1000;if(voidMat)voidMat.uniforms.uT.value=t%1000;HUM.apply();pad?.update(t,KP.light.color)}};
+  update(t,cam,ren){if(UNLOCK.t0===-1)UNLOCK.t0=t;if(UNLOCK.t0!=null){UNLOCK.k=Math.min(1,(t-UNLOCK.t0)/2.8);if(UNLOCK.k>=.82&&UNLOCK.cb){const f=UNLOCK.cb;UNLOCK.cb=null;f()}if(UNLOCK.k>=1&&UNLOCK.tEnd==null)UNLOCK.tEnd=t}hoverA+=((hoverOn&&hoverStyle!=='off'?1:0)-hoverA)*.15;hov.visible=hoverA>.01;white.color.setScalar(2.4*hoverA);rainbow.uniforms.uA.value=hoverA;rainbow.uniforms.uT.value=t;HUM.target=0;cur?.update?.(t,cam,ren);if(cur)for(const o of cur.tubes)o.material.color.copy(o.userData.tubeBase).multiplyScalar(CHAKRA.frame*(cur.tall?1-sm(.55,1,openK):1));T0??=t;if(ceilArt)ceilArt.material.uniforms.uT.value=t-T0;if(voidMat)voidMat.uniforms.uT.value=t-T0;HUM.apply();pad?.update(t,KP.light.color)}};
 }
