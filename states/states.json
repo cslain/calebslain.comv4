@@ -70,5 +70,13 @@
   "date": "Dec 14, 12:34 Tokyo",
   "commit": "79091ac",
   "pin": false
+ },
+ {
+  "dir": "1214-1547-lab-before-doors",
+  "label": "lab before doors",
+  "note": "The lab before the far-door work: open doorway to the white gallery, old floor mirror, no sliding doors",
+  "date": "Dec 14, 15:47 Tokyo",
+  "commit": "68621eb",
+  "pin": false
  }
 ]
