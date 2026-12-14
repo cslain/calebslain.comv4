@@ -1,0 +1,66 @@
+[
+ {
+  "dir": "1212-0821-sound-pass",
+  "label": "sound pass",
+  "note": "Campfire, hall tone, quieter white gallery, muffled Ford room",
+  "date": "Dec 12, 08:21 Tokyo",
+  "commit": "d3e12d0",
+  "pin": false
+ },
+ {
+  "dir": "1213-1300-radio",
+  "label": "radio",
+  "note": "Radio on the centre table playing the Frequencies songs",
+  "date": "Dec 13, 13:00 Tokyo",
+  "commit": "22ea6d2",
+  "pin": false
+ },
+ {
+  "dir": "1213-1503-lighting-looks",
+  "label": "lighting looks",
+  "note": "Golden-hour hall and train, moonlit R34L17Y room and desert",
+  "date": "Dec 13, 15:03 Tokyo",
+  "commit": "404954d",
+  "pin": false
+ },
+ {
+  "dir": "1213-1828-brighter-hall",
+  "label": "brighter hall",
+  "note": "Brighter main hall, raking sun in the white room, trackpad look fix, room tuner (T)",
+  "date": "Dec 13, 18:28 Tokyo",
+  "commit": "8571dff",
+  "pin": false
+ },
+ {
+  "dir": "1214-0202-waterfall-uplights",
+  "label": "waterfall uplights",
+  "note": "Waterfalls room with pool uplights, sharper white world",
+  "date": "Dec 14, 02:02 Tokyo",
+  "commit": "7f20d5f",
+  "pin": false
+ },
+ {
+  "dir": "1214-0937-radio-buttons",
+  "label": "radio buttons",
+  "note": "Radio buttons, curtain pleats moved into shading, multisampled white world and floor mirror",
+  "date": "Dec 14, 09:37 Tokyo",
+  "commit": "e4ece8a",
+  "pin": false
+ },
+ {
+  "dir": "1214-1026-before-taa",
+  "label": "before taa",
+  "note": "Last build with the old edge smoothing. Waterfalls settings, ceiling lines, Safari Close fix",
+  "date": "Dec 14, 10:26 Tokyo",
+  "commit": "e1a8de1",
+  "pin": false
+ },
+ {
+  "dir": "1214-1136-today",
+  "label": "today",
+  "note": "The Dec 14 copy: temporal antialiasing in the green gallery (Y toggles), Bio page from 3.5 with press",
+  "date": "Dec 14, 11:36 Tokyo",
+  "commit": "7ab2b3e",
+  "pin": true
+ }
+]
