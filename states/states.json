@@ -1,21 +1,5 @@
 [
  {
-  "dir": "1214-0937-radio-buttons",
-  "label": "radio buttons",
-  "note": "Radio buttons, curtain pleats moved into shading, multisampled white world and floor mirror",
-  "date": "Dec 14, 09:37 Tokyo",
-  "commit": "e4ece8a",
-  "pin": false
- },
- {
-  "dir": "1214-1026-before-taa",
-  "label": "before taa",
-  "note": "Last build with the old edge smoothing. Waterfalls settings, ceiling lines, Safari Close fix",
-  "date": "Dec 14, 10:26 Tokyo",
-  "commit": "e1a8de1",
-  "pin": false
- },
- {
   "dir": "1214-1136-today",
   "label": "today",
   "note": "The Dec 14 copy: temporal antialiasing in the green gallery (Y toggles), Bio page from 3.5 with press",
@@ -100,6 +84,14 @@
   "label": "lab before ambience fix",
   "note": "Before: hall ambience dials wired up, ceiling self-light on the ceiling dial, frame readout (K)",
   "date": "Dec 15, 16:18 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1652-lab before glow haze",
+  "label": "lab before glow haze",
+  "note": "Before: glow and grade kept at Low, soft glow threshold, lit room haze, clues to pieces",
+  "date": "Dec 15, 16:52 Tokyo",
   "commit": "",
   "pin": false
  }
