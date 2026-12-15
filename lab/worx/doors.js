@@ -246,7 +246,11 @@ function plasma(lit){
 
 // ---- Round two, riffing on the green neon door (Slain, 15:03): Blade Runner, abstract, cosmic secret, hum and suck, cryptographic mystery ----
 const tubeMat=(col,k=1.8)=>new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(k)});
-function tubeFrame(col,k,inset=.03,e=.012,HH=H){const hw=W/2-inset,hh=HH/2-inset;const fm=new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(2*hw,e,e).translate(0,hh,.02),new THREE.BoxGeometry(2*hw,e,e).translate(0,-hh,.02),new THREE.BoxGeometry(e,2*hh,e).translate(hw,0,.02),new THREE.BoxGeometry(e,2*hh,e).translate(-hw,0,.02)]),tubeMat(col,k));fm.userData.tubeBase=fm.material.color.clone();return fm}
+/* Slain 18:40: the frame's corners were notched: each bar ended on the other's centre line, so the upright stuck out half a tube past the end of the top bar and the top bar
+   stood half a tube above the upright. The top and bottom bars now run the full width and the uprights fit between them. sx, sy: the stretch the door will be given
+   (the vault's face is stretched to its opening), so all four bars come out the same thickness */
+function tubeGeo(inset=.03,e=.012,HH=H,sx=1,sy=1){const hw=W/2-inset,hh=HH/2-inset,ex=e/sx,ey=e/sy;return mergeGeometries([new THREE.BoxGeometry(2*hw+ex,ey,e).translate(0,hh,.02),new THREE.BoxGeometry(2*hw+ex,ey,e).translate(0,-hh,.02),new THREE.BoxGeometry(ex,2*hh-ey,e).translate(hw,0,.02),new THREE.BoxGeometry(ex,2*hh-ey,e).translate(-hw,0,.02)])}
+function tubeFrame(col,k,inset=.03,e=.012,HH=H){const fm=new THREE.Mesh(tubeGeo(inset,e,HH),tubeMat(col,k));fm.userData.tubeBase=fm.material.color.clone();return fm}
 function neonDoor(lit,cw=256,ch=662,k=1){const [c,x]=canvas(cw,ch),t=tex(c),g=new THREE.Group();g.add(leafBox(faceOnly(lit,glassLeaf(lit,t,k,0xffffff,0x030504))));return {c,x,t,g}}
 
 // ---- Round three (Slain, 15:12): the cipher wheels grow into three machines; hum and suck becomes seven drafts, each more refined, slower and more hypnotic than the last ----
@@ -494,7 +498,7 @@ const KPW=.13,KPH=.22,CODE=[1,9,0,7];
 function keypad(lit,kind){
  const [c,x]=canvas(256,434),tx=tex(c),g=new THREE.Group();
  g.add(new THREE.Mesh(new THREE.BoxGeometry(KPW,KPH,.01),faceOnly(lit,glassLeaf(lit,tx,1.25,0xffffff,0x030504))));
- const e=.0035,hw=KPW/2-.005,hh=KPH/2-.005;g.add(new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(2*hw,e,e).translate(0,hh,.007),new THREE.BoxGeometry(2*hw,e,e).translate(0,-hh,.007),new THREE.BoxGeometry(e,2*hh,e).translate(hw,0,.007),new THREE.BoxGeometry(e,2*hh,e).translate(-hw,0,.007)]),tubeMat(0x1eea8c,1.2)));
+ const e=.0035,hw=KPW/2-.005,hh=KPH/2-.005;g.add(new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(2*hw+e,e,e).translate(0,hh,.007),new THREE.BoxGeometry(2*hw+e,e,e).translate(0,-hh,.007),new THREE.BoxGeometry(e,2*hh-e,e).translate(hw,0,.007),new THREE.BoxGeometry(e,2*hh-e,e).translate(-hw,0,.007)]),tubeMat(0x1eea8c,1.2)));   /* square corners, as tubeGeo */
  g.rotation.y=-Math.PI/2;
  const KJ='一二三四五六七八九＊〇＃',KL='123456789*0#',keys=kind==='kanji'?KJ:KL;
  const rings=kind==='cipher'?[{r:12,w:11,kind:'glyph',set:'phaistos',n:9,per:2.9,dir:1},{r:24,w:10,kind:'glyph',set:'lineara',n:16,per:4.1,dir:-1},{r:35,w:11,kind:'glyph',set:'khitan',n:21,per:3.3,dir:1},{r:47,w:7,kind:'ticks',n:48,major:4,per:6.1,dir:-1,a:.7}].map(s=>({...s,sp:ringSprite(s)})):null;
@@ -821,7 +825,17 @@ function chakraDoor(lit,cfg){
   slotP.material.color.setScalar(.75+.5*Math.max(Dv.full,U1));flare.material.opacity=Math.max(Dv.full,U1*(1-U2*.6));
   if(cfg.belts&&tt-lastBelt>.033){lastBelt=tt;belts.draw(main.th*main.r,1);belts.mesh.material.color.setScalar(P.belts)}
   for(const p of planes)p.material.color.setScalar(P.planes);
-  for(const p of planes)p.material.color.setScalar(P.planes*p.userData.fade);
+  /* Slain 18:24: once the door opens the halos stop fading with depth. A wave of light runs out from the nearest halo to the deepest at 6 m a second; each halo flares
+     as it passes and then stays fully lit, so the whole run of rings shows how far back it goes. Closing the door lets them fall back to their fade */
+  {const op=window.__WXOPEN||0;if(op>.02){if(openT==null)openT=tt}else openT=null;const W=openT==null?-1:(tt-openT)*6-.3;
+   for(const p of planes){const d=p.userData.dz||0,f=p.userData.fade??1,lit=W<0?0:Math.min(1,Math.max(0,(W-d)/1.2)),flare=W<0?0:Math.exp(-(((W-d)/.45)**2));
+    p.material.color.setScalar(P.planes*(f+(1.25-f)*lit+1.4*flare))}
+   /* Slain 18:39: open, the halos grow, move further off and spread apart. The opening already carries them four times deeper, which left each one small and far (a narrow
+      tube of rings). Now, over about six seconds, each halo grows back to the size that keeps it on its circle from the doorway, at its new distance: the nearest a few metres
+      across, the deepest over a hundred, and the whole run goes 60% deeper again. Closing the door eases them back */
+   eK+=((openT==null?0:1)-eK)*Math.min(1,Math.max(0,tt-eLast)*.55);eLast=tt;
+   if(cfg.depths==='centred'){const E=eK*eK*(3-2*eK);for(const p of planes){const d=p.userData.dz||0,z0=d*P.depth*(1+3*U2),z1=z0*(1+.6*E);p.userData.s0??=p.scale.x;
+     p.position.z=FACE-z1;p.scale.setScalar(p.userData.s0*(1+E*((1.2+z1)/(1.2+d)-1)))}}}
   if(rain){const dt=rain.last<0?0:Math.min(.05,tt-rain.last);rain.last=tt;
    rain.drops.forEach((r,i)=>{const s=r.v*(.08+2.2*Math.max(0,Math.sin(tt*r.f+r.ph))**6);   /* Slain 15:05: the gusts stay (the steady fall looked worse) */r.y-=s*dt;if(r.y<-(r.bot??r.top)){r.y=r.top;r.x=-r.x}
     rain.M4.makeScale(.004+r.z*.0025,(.018+s*.5)*(1+r.z*.3),1).setPosition(r.x,r.y,FACE-r.z*P.depth);rain.im.setMatrixAt(i,rain.M4)});
@@ -860,22 +874,23 @@ const halosSerpent=lit=>chakraDoor(lit,{layout:columnLayout,depths:'serpent',dzM
 
 // ---------- the lock pad (Slain 20:11): what opens when you click the locked door. Three demos ----------
 // Dial: three rings of glyphs you drag round until the right ones sit under the slot. Keypad: kanji numerals. Seeds: eight wheels you turn to spell 苦しみは神の言葉.
+let openT=null,eK=0,eLast=0;   /* when the door began to open, for the halos' light-up wave (Slain 18:24), and how far they have opened out (18:39) */
 const PAD_CODE={dial:[3,7,11],dials:[1,9,0,7]};const UNLOCK={k:0,t0:null,cb:null};const KNUM=[...'〇一二三四五六七八九'];
 // the vault's face (Slain 09:44: "make it the HUM MOIRE"): the moiré door, built on its own for the vault leaf; its hum rises as you come near
-export function vaultFace(lit){return hum3(lit)}
+export function vaultFace(lit,sx=1,sy=1){const f=hum3(lit);f.g.traverse(o=>{if(o.userData.tubeBase){o.geometry.dispose();o.geometry=tubeGeo(.03,.012,H,sx,sy)}});return f}
 export function openLockPad(kind,onClose,onOpen){
  if(kind==='keypad'||kind==='dials')kind='dial';const codeOnWheels=true;if(kind==='dialGlow')kind='dial';
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,5,3,.74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font:12px ui-monospace,monospace;color:#8dffc6';
  const cv=document.createElement('canvas'),Wc=460,Hc=640,dpr=Math.min(2,devicePixelRatio||1);cv.width=Wc*dpr;cv.height=Hc*dpr;cv.style.cssText=`width:${Wc}px;height:${Hc}px;max-width:94vw;max-height:88vh;object-fit:contain;touch-action:none;cursor:default`;
  const tip=document.createElement('div');tip.style.cssText='position:fixed;bottom:18px;left:0;right:0;text-align:center;opacity:.7';tip.textContent={dial:'Turn each ring until its glowing glyph sits under the slot · Enter · Esc to leave',dials:'Drag, scroll or click each dial · Enter to try · Esc to leave',seeds:'Click a wheel to turn it · spell the line · Esc to leave'}[kind];
  ov.append(cv);/* Slain 13:17: no instruction line; the slot, marker and Enter button carry it */document.body.append(ov);const x=cv.getContext('2d');let open=true,t0=performance.now(),result=null,resT=0,shake=0;
- const close=()=>{if(!open)return;open=false;ov.remove();removeEventListener('keydown',key,true);onClose?.()};
- const key=e=>{e.stopImmediatePropagation();if(e.key==='Escape')close();if(e.key==='Enter')tryIt()};addEventListener('keydown',key,true);
+ const close=()=>{if(!open)return;open=false;ov.remove();removeEventListener('keydown',key,true);onClose?.();if(result===true)onOpen?.()};   /* Slain 18:28: solved, the pad stays up until a click (on it or off it), Enter or Esc; then the door opens */
+ const key=e=>{e.stopImmediatePropagation();if(e.key==='Escape')close();if(e.key==='Enter')result===true?close():tryIt()};addEventListener('keydown',key,true);
  ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});
  const P=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*Wc,(e.clientY-r.top)/r.height*Hc]};
  const glowText=(s,px,py,size,col='#8dffc6',blur=14)=>{x.save();x.font=`600 ${size}px ${JFONT}`;x.textAlign='center';x.textBaseline='middle';x.shadowColor='#1eea8c';x.shadowBlur=blur;x.fillStyle=col;x.fillText(s,px,py);x.restore()};
  const frame=()=>{x.strokeStyle='#1eea8c';x.lineWidth=2;x.shadowColor='#1eea8c';x.shadowBlur=16;x.strokeRect(10,10,Wc-20,Hc-20);x.shadowBlur=0;x.globalAlpha=.4;x.lineWidth=1;x.strokeRect(18,18,Wc-36,Hc-36);x.globalAlpha=1};
- const verdict=ok=>{result=ok;resT=performance.now();if(!ok)shake=1;if(ok)setTimeout(()=>{close();onOpen?.()},3600)};
+ const verdict=ok=>{result=ok;resT=performance.now();if(!ok)shake=1;};
  // ----- dial
  // the rings carry the riddle: read down the slot, outer to inner, the code spells O P E N in Cherokee, Old Sogdian, Cypriot and Meroitic, each with its date
  const rings=[{r:46,w:34,set:'lock',base:0,n:10,a:0,lat:'N',script:'Meroitic',when:'2nd c. BC'},{r:84,w:34,set:'lock',base:10,n:10,a:0,lat:'E',script:'Cypriot',when:'c. 800 BC'},{r:122,w:34,set:'lock',base:20,n:10,a:0,lat:'P',script:'Old Sogdian',when:'4th c.'},{r:160,w:36,set:'lock',base:30,n:10,a:0,lat:'O',script:'Cherokee',when:'1821'}];for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;
@@ -888,7 +903,7 @@ export function openLockPad(kind,onClose,onOpen){
  function tryIt(){if(kind==='dial'){const sel=rings.map(g=>((Math.round(-g.a/(TAU/g.n))%g.n)+g.n)%g.n);verdict(sel.every((v,i)=>v===CODE[i]))}
   else if(kind==='dials')verdict(D4.every((g,i)=>val(g)===PAD_CODE.dials[i]));else verdict(seeds.every((s,i)=>s.i===i))}
  window.__padSolve=()=>{rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n;g.target=null});tryIt()};   // test hook: sets the right combination
- cv.addEventListener('pointerdown',e=>{const [px,py]=P(e);if(result===true)return;
+ cv.addEventListener('pointerdown',e=>{const [px,py]=P(e);if(result===true){close();return}
   if(kind==='dial'){const d=Math.hypot(px-CXd,py-CYd),g=rings.find(g=>d>=g.r&&d<=g.r+g.w);if(g){drag={g,a0:Math.atan2(py-CYd,px-CXd),ga:g.a};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}
    if(py>522&&py<570&&Math.abs(px-Wc/2)<88)tryIt()}
   if(kind==='dials'){const g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;drag4={g,a0:Math.atan2(py-g.cy,px-g.cx),ga:g.a,moved:0};cv.setPointerCapture(e.pointerId)}if(py>540&&py<596&&Math.abs(px-Wc/2)<90)tryIt()}
@@ -901,7 +916,7 @@ export function openLockPad(kind,onClose,onOpen){
  cv.addEventListener('wheel',e=>{if(kind!=='dials')return;e.preventDefault();const [px,py]=P(e),g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;const st=TAU/10;g.target=Math.round((g.target??g.a)/st)*st+(e.deltaY>0?-st:st)}},{passive:false});
  (function draw(){if(!open)return;requestAnimationFrame(draw);const t=(performance.now()-t0)/1000,since=(performance.now()-resT)/1000;
   x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,Wc,Hc);x.fillStyle='rgba(1,4,2,.94)';x.fillRect(0,0,Wc,Hc);shake*=.9;x.save();x.translate(Math.sin(t*70)*shake*9,0);frame();
-  const ok=result===true&&since<3.7,bad=result===false&&since<1.4,hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
+  const ok=result===true,bad=result===false&&since<1.4,hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
   if(kind==='dial'){for(const g of rings){if(g.target!=null&&!drag){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}
     x.save();x.translate(CXd,CYd);x.strokeStyle=hi;x.lineWidth=1.4;x.shadowColor=hi;x.shadowBlur=10;x.beginPath();x.arc(0,0,g.r,0,TAU);x.stroke();x.beginPath();x.arc(0,0,g.r+g.w,0,TAU);x.stroke();x.shadowBlur=0;x.rotate(g.a);
     for(let i=0;i<g.n;i++){x.save();x.rotate(i/g.n*TAU);const under=Math.abs(wrap(g.a+i/g.n*TAU))<TAU/g.n/2;x.globalCompositeOperation='lighter';const isCode=codeOnWheels&&i===CODE[rings.indexOf(g)],pulse=isCode?.5+.5*Math.sin(t*3+rings.indexOf(g)):0;
@@ -1021,7 +1036,7 @@ export function doors(lit){
   // turn carries the door from upright to flush under the sloping ceiling; the bottom edge only ever rises
   const yS=xx=>ST.ceil-(xx-ST.ceilX)*ol,C=new THREE.Vector2(base.x,yS(base.x)-off/ca),arm=C.y-top;
   const dir=new THREE.Vector3(ca,-sa,0),nrm=new THREE.Vector3(-sa,-ca,0),A1=new THREE.Vector3(C.x+arm*ca,C.y-arm*sa,ST.ut);
-  window.__DOORPOSE=P=>{openK=P;if(!cur?.tall){D.rotation.set(0,0,0);D.position.copy(base);if(ceilArt){ceilArt.material.uniforms.uA.value=0;ceilArt.userData.back.material.opacity=0}fitSpace?.(-1);return false}
+  window.__DOORPOSE=P=>{openK=P;window.__WXOPEN=P;if(!cur?.tall){D.rotation.set(0,0,0);D.position.copy(base);if(ceilArt){ceilArt.material.uniforms.uA.value=0;ceilArt.userData.back.material.opacity=0}fitSpace?.(-1);return false}
    const k=P*P*(3-2*P),f=theta*k,c=Math.cos(f),s=Math.sin(f),bx=base.x-C.x,by=-C.y;
    D.rotation.set(0,0,f);D.position.set(C.x+c*bx-s*by,C.y+s*bx+c*by,base.z);
    if(ceilArt){ceilArt.material.uniforms.uA.value=sm(.7,1,P);ceilArt.userData.back.material.opacity=sm(.6,.95,P)}fitSpace?.(P);return true};
