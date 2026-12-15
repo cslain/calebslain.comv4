@@ -770,7 +770,7 @@ function chakraDoor(lit,cfg){
    lp(m,0,(331-MY)*UPM*.6,z,1/(1+i*.2));m.userData.spin=(i%2?1:-1)*(.012+.006*i);spin.push(m)}
   // centred: the realigned version kept as its own door. Sixteen halos on the main stack's own axis, each sized for its depth so that from about 1.2 m away,
   // square on, they read as evenly spaced concentric circles; each fainter, the last about 7 m back
-  if(cfg.depths==='centred')for(let i=0;i<16;i++){if(cfg.skipFirst&&i===0)continue;const z=.45+i*.42,k=(1.2+z)/1.2,A=124+i*19,wA=12+i*.6,r=A*k,w=wA*k;
+  if(cfg.depths==='centred')for(let i=0;i<16;i++){if(cfg.skipFirst&&i===0)continue;/* Slain 14:43: on Sixteen deep the outer eight (i 8-15) open out deeper, each gap wider than the last, the last about 13 m back, so they don't look stacked from the side */const z=.45+i*(cfg.haloStep||.42)+(cfg.haloStep?0:Math.pow(Math.max(0,i-7),1.5)*.3),k=(1.2+z)/1.2,A=124+i*19,wA=12+i*.6,r=A*k,w=wA*k;
    const m=glyphRing(r,w,SETS[i%SETS.length],Math.round(TAU*(r+w/2)/(w*1.25)));lp(m,0,(331-MY)*UPM,z,.95*Math.pow(.84,i));m.userData.spin=(i%2?1:-1)*(.01+.004*(i%5));spin.push(m)}
   // halos on the main stack's own axis
   const AY=(331-MY)*UPM,TIP=Math.max(...main.rings.map(r=>r.dz))*MUL,haloSprite=(r,w,set)=>ringSprite({r,w,kind:'glyph',set,n:Math.round(TAU*(r+w/2)/(w*1.25)),res:Math.min(1.1,1700/(2*(r+w))),edge:true});
