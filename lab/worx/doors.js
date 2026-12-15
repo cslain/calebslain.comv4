@@ -638,7 +638,7 @@ const stepped=(v,e=.75)=>{const k=Math.floor(v);return k+sm(e,1,v-k)};
 const MAIN_RINGS=[{r:16,w:11,kind:'glyph',set:'phaistos',n:8,k:1,dir:1,dz:.15},{r:28,w:13,kind:'glyph',set:'lineara',n:14,k:2,dir:-1,dz:.15},
  {r:42,w:8,kind:'ticks',n:60,major:5,k:1,dir:1,cont:1,dz:.08,a:.7},{r:51,w:13,kind:'glyph',set:'khitan',n:22,k:1,dir:1,dz:.08},
  {r:65,w:12,kind:'glyph',set:'cyprominoan',n:26,k:3,dir:-1,dz:.035},{r:78,w:8,kind:'glyph',set:'pigpen',n:34,k:1,dir:1,dz:.035,a:.85},
- {r:87,w:13,kind:'glyph',set:'meroitic',n:34,k:2,dir:-1,dz:0},{r:101,w:9,kind:'ticks',n:120,major:10,k:6,dir:1,cont:1,dz:0,a:.7}];
+ {r:87.8,w:11.4,kind:'glyph',set:'lineara',n:34,k:2,dir:-1,dz:0,gapK:.8},{r:101,w:9,kind:'ticks',n:120,major:10,k:6,dir:1,cont:1,dz:0,a:.7}];
 const CHAKRA_SETS=['siddham','tangut','grantha','egyptian','luwian','nushu','medefaidrin','orkhon','szekely','kikakui','bamum','ogham','signwriting','kanji','hentaigana','soyombo','albanian','glagolitic','brahmi','cuneiform','sharada','devanagari'];
 
 
@@ -724,7 +724,7 @@ function chakraDoor(lit,cfg){
  g.userData.nodes=nodes.map(n=>({u:(n.cx-128)*UPM,s:(H+DH)/2-((331-n.cy)*UPM+DH/2),r:n.r*UPM,main:!!n.main}));
  const Lmax=Math.max(...nodes.map(n=>n.lvl));let si=cfg.setOffset||0;
  for(const n of nodes){n.path=cfg.belts?null:gearPathFine(n.r,n.T,HT);n.rings=[];
-  if(n.main){n.rings=[...MAIN_RINGS.map((s,i)=>({...s,r:s.r*.9,w:s.w*.9,dz:MAIN_DZ[i]})),...CORE].map(s=>({...s,gap:GAP}));n.inner=8;continue}
+  if(n.main){n.rings=[...MAIN_RINGS.map((s,i)=>({...s,r:s.r*.9,w:s.w*.9,dz:MAIN_DZ[i]})),...CORE].map(s=>({...s,gap:GAP*(s.gapK||1)}));n.inner=8;continue}
   const R=n.r-(cfg.belts?3.5:HT+2.5);let inner=R;
   const spec=(r,w,dz)=>({r,w,dz,kind:'glyph',set:CHAKRA_SETS[si++%CHAKRA_SETS.length],n:Math.max(6,Math.round(TAU*(r+w/2)/(w*1.15))),dir:nodes.indexOf(n)%2?1:-1,k:1+(si%2),gap:0});
   if(R>13){const w1=R*.3;n.rings.push(spec(R-w1,w1,.02));inner=R-w1-1.5;if(R>30){const w2=R*.26;n.rings.push(spec(inner-w2,w2,.045));inner-=w2+1.5}}
@@ -758,7 +758,7 @@ function chakraDoor(lit,cfg){
  // the depth versions: the door opens onto a black void far bigger than the door itself. Layers of script hang metres back and off to the sides,
  // so looking in at an angle you find more of it, and slow droplets cling and slide through the whole volume
  let rain=null;const planes=[],spin=[];
- if(cfg.depths){well.visible=false;seed=1907;const R=rnd,SETS=['tangut','khitan','lineara','egyptian','nushu','siddham','cuneiform','phaistos','cyprominoan','meroitic','orkhon','kanji'];
+ if(cfg.depths){well.visible=false;seed=1907;const R=rnd,SETS=['tangut','khitan','meroitic','egyptian','nushu','siddham','cuneiform','phaistos','cyprominoan','lineara','orkhon','medefaidrin'];
   const lp=(m,x,y,z,fade)=>{m.position.set(x,y+DH/2,FACE-z);m.userData.dz=z;m.userData.abs=1;m.userData.fade=fade;root.add(m);deep.push(m);planes.push(m);return m};
   // script veils: tall columns of glyphs at seven depths, spreading wider the deeper they go
   if(cfg.depths==='veils')for(let i=0;i<7;i++){const z=.5+Math.pow(i,1.45)*.42,spread=.45+z*.55;
