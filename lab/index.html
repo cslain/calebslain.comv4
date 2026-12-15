@@ -12491,7 +12491,7 @@ const boot=async()=>{const G=window.__WXG;if(!G||!window.__WXD||busy)return;busy
  addEventListener('keydown',e=>{if(e.code!=='BracketRight'&&e.code!=='BracketLeft'||e.target.closest?.('input,textarea'))return;const n=D.names,i=n.indexOf(pick);show(n[(i+(e.code==='BracketRight'?1:n.length-1))%n.length],1)});
  const wellTick=await wellBoot(G).catch(e=>{console.warn('3D WORX well',e);return null});
  const DP=window.__WXD.getWorldPosition(window.__WXD.position.clone());
- window.__wxTick=()=>{if(G.inWhite())return;const t=performance.now()/1e3,e=G.eye();wellTick&&wellTick(t*1e3);if(!D.unlocking&&Math.hypot(e.x-DP.x,e.z-DP.z)>14)return;D.hover(!!ft.hint()&&!D.unlocking);D.update(t,ft.camera,G.rn)}};
+ window.__wxTick=()=>{if(G.inWhite())return;const t=performance.now()/1e3,e=G.eye();wellTick&&wellTick(t*1e3);if(!D.unlocking&&Math.hypot(e.x-DP.x,e.z-DP.z)>14)return;D.update(t,ft.camera,G.rn)}};
 window.__wxBoot=()=>boot().catch(e=>console.warn('3D WORX doors',e));window.__wxBoot();
 </script>
 </body>
