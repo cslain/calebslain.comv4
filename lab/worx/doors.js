@@ -579,15 +579,13 @@ function parallax(lit){const {x,t,g}=rotorDoor(lit),CX=128,CY=330,UNIT=256/.76;
    slot(x,CX,CY,78,111,m)});t.needsUpdate=true}}}
 
 // q. Gearwork: the stack's outer ring is toothed and drives a train of small gears up and down the door, turning only when the ring clicks
-// Slain 14:24: the chakra cogs' teeth were square blocks drawn with a fat line and looked chunky. Fine teeth now: each tapers from a wide root to a
-// narrow rounded tip, the gaps between them open and round-bottomed, drawn with a thin line, so two cogs read as interlocked. Each tooth keeps its centre
-// at 5/8 of a pitch, where the old square tooth sat, so the meshing phases (phi0) still put a tooth of one cog into a gap of the next
-function gearPathFine(r,teeth,h){const p=new Path2D(),P=TAU/teeth,rb=r-h;for(let k=0;k<teeth;k++){const c=(k+.625)*P;
-  if(!k)p.moveTo(Math.cos(c-.32*P)*rb,Math.sin(c-.32*P)*rb);
-  p.bezierCurveTo(Math.cos(c-.25*P)*(rb+h*.35),Math.sin(c-.25*P)*(rb+h*.35),Math.cos(c-.13*P)*(r-h*.15),Math.sin(c-.13*P)*(r-h*.15),Math.cos(c-.08*P)*r,Math.sin(c-.08*P)*r);
-  p.arc(0,0,r,c-.08*P,c+.08*P);
-  p.bezierCurveTo(Math.cos(c+.13*P)*(r-h*.15),Math.sin(c+.13*P)*(r-h*.15),Math.cos(c+.25*P)*(rb+h*.35),Math.sin(c+.25*P)*(rb+h*.35),Math.cos(c+.32*P)*rb,Math.sin(c+.32*P)*rb);
-  p.arc(0,0,rb,c+.32*P,c+.68*P)}p.closePath();return p}
+// Slain 14:40: lotus-petal teeth. Each tooth is an ogee petal drawn to a point; each gap is the same petal turned over, so it comes to a point too,
+// and a petal of one cog lies in the cusp between two petals of the next (the profile keeps f(u+½)=1-f(u)). Tooth centres stay at 5/8 of a pitch,
+// where the old square teeth sat, so the meshing phases (phi0) still hold. lotusVein: a fainter inner line inside each petal
+const lotusF=u=>{const a=Math.abs(u);if(a<.25){const s=a/.25;return .5+.5*Math.pow(1-s,1.8)}const s=(.5-a)/.25;return .5-.5*Math.pow(1-s,1.8)};
+function gearPathFine(r,teeth,h,vein=0){const p=new Path2D(),P=TAU/teeth,rb=r-h,N=28;let first=true;
+ for(let k=0;k<teeth;k++)for(let j=0;j<N;j++){const u=j/N-.5,a=(k+.625)*P+u*P,f=lotusF(u),rr=vein?rb+h*.62*Math.max(0,f-.5)*2-h*.05:rb+h*f;
+  if(first){p.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);first=false}else p.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}p.closePath();return p}
 function gearPath(r,teeth,h=2.6){const p=new Path2D();for(let i=0;i<=teeth*2;i++){const a=i/(teeth*2)*TAU,rr=i%2?r:r-h,a2=a+TAU/(teeth*4);p[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr);p.lineTo(Math.cos(a2)*rr,Math.sin(a2)*rr)}p.closePath();return p}
 function gearwork(lit){const {x,t,g}=rotorDoor(lit),R=build(STACK),CX=128,CY=330,RO=112;
  const outer=gearPath(RO,96,3);
@@ -675,7 +673,7 @@ function gapPlane(s,gap){const R2=s.r+s.w,{c,x,uw}=canvasU(2*R2+4),a0=Math.PI/2-
 // a cog, or a smooth grooved pulley; small cogs get a hub and three plain spokes
 function rimPlane(n,HT,pulley){const {c,x,uw}=canvasU(2*n.r+4);x.strokeStyle=G;x.lineWidth=2.3;
  if(pulley){x.beginPath();x.arc(0,0,n.r,0,TAU);x.stroke();x.globalAlpha=.55;x.beginPath();x.arc(0,0,n.r-2,0,TAU);x.stroke();x.globalAlpha=.3;for(let k=0;k<n.r*.8;k++){const a=k/(n.r*.8)*TAU;x.beginPath();x.moveTo(Math.cos(a)*(n.r-2),Math.sin(a)*(n.r-2));x.lineTo(Math.cos(a)*(n.r-3.4),Math.sin(a)*(n.r-3.4));x.stroke()}}
- else{x.lineWidth=1.1;x.lineJoin='round';x.stroke(n.path);x.globalAlpha=.4;x.lineWidth=.8;x.beginPath();x.arc(0,0,n.r-HT-1.4,0,TAU);x.stroke()}
+ else{x.lineWidth=1;x.lineJoin='miter';x.stroke(n.path);x.globalAlpha=.45;x.lineWidth=.6;x.stroke(gearPathFine(n.r,n.T,HT,1));x.globalAlpha=.4;x.lineWidth=.8;x.beginPath();x.arc(0,0,n.r-HT-1.4,0,TAU);x.stroke()}
  if(!n.rings.length&&!n.main){x.globalAlpha=.75;x.beginPath();x.arc(0,0,3.2,0,TAU);x.stroke();x.beginPath();for(let k=0;k<3;k++){const a=k/3*TAU+.5;x.moveTo(Math.cos(a)*3.2,Math.sin(a)*3.2);x.lineTo(Math.cos(a)*(n.r-HT-1.4),Math.sin(a)*(n.r-HT-1.4))}x.stroke()}
  x.globalAlpha=1;x.fillStyle=PALE;x.beginPath();x.arc(0,0,1.2,0,TAU);x.fill();return plane(c,uw)}
 // a glowing kanji: a soft green halo under a bright green core, never white
@@ -709,7 +707,7 @@ const portalMat=rt=>new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},r
   vec2 q=(vUv-.5)*vec2(1.,.55);c*=1.-uVig*smoothstep(.18,.62,length(q))*.85;
   gl_FragColor=vec4(max(c,0.),1.);}`});
 function chakraDoor(lit,cfg){
- const g=new THREE.Group(),CX=128,MY=162,PCH=6.6,HT=2.4,GAP=.22,P=CHAKRA;
+ const g=new THREE.Group(),CX=128,MY=162,PCH=6.6,HT=3.4,GAP=.22,P=CHAKRA;
  const bz=lit({color:0x040605,roughness:.55,metalness:.25,envMapIntensity:.4}),WL=cfg.well||.7,MUL=cfg.dzMul||1;
  const deepScene=new THREE.Scene(),root=new THREE.Group();root.matrixAutoUpdate=false;deepScene.add(root);const well=wellMesh();root.add(well);
  const rt=new THREE.WebGLRenderTarget(4,4,{samples:4,type:THREE.HalfFloatType}),face=new THREE.Mesh(new THREE.PlaneGeometry(W-.07,H+DH-.07),portalMat(rt));face.position.z=FACE;g.add(face);
