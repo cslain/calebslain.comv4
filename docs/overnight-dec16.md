@@ -56,7 +56,7 @@ Why the reload looked stripped: after a crash the page restarts phones at Low qu
 
 1. **Move `dev` to `main`.** Puts all of the above on the public lab link. Live page unchanged.
 2. **The door fix, branch `fix/phone-crash-worx`.** About 120 MB less on a phone, no change to the look. It edits 3D WORX's door file, so it needs your word or theirs.
-3. **The curtain fault is also on the live page.** One-line fix, needs your word.
+3. **The curtain fault and the glow buffer leak are also on the live page.** One-line fix each, needs your word.
 
 ### Trade-offs, not done
 
@@ -96,7 +96,8 @@ Detail: `docs/audit-dec16-findings.md`, W1 to W9.
 
 ## Open
 
-- Switching quality back and forth six times leaves about 1.1 GB held in the test browser. Not yet investigated.
+- Checked: the lab does not leak when quality changes. Four runs, every counter level. The 1.1 GB seen in one test run was the test browser's mouse-event pile-up.
+- The live page still has the glow buffer leak that the lab fix removed: 11 buffers kept on each change back to Medium (textures 189 to 299 over ten changes). A visitor meets it once unless they press G repeatedly. Same one-line fix as the lab, needs your word.
 - Cloudflare film switch: data and films load from the bucket; "picture after Enter" not yet rerun on the fixed suite. Off by default.
 - Saved states rotated out by overnight saves: "live falls lit", "pre-pad-solve", "lab before ambience fix", "lab before glow haze". All recoverable from git history. Pinned states intact.
 - `CLAUDE.md` open item 3 (Close in Safari) was closed by another chat in `4c48412`. The file needs updating.

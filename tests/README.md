@@ -44,7 +44,7 @@ First run needs `npm install` (three.js r170, which the lab page normally takes 
 | live | index.html | 2,855 | 3,290 |
 | phone | index.html, 390x844 | 1,796 | 1,856 |
 | lab | lab at 3188ba4 | 3,742 | 4,193 |
-| lab | dev at 71bf623 | 3,627 | 5,345 (the quality-rebuild check leaves 1.1 GB more in the page's process) |
+| lab | dev at 71bf623 | 3,627 | 5,345 (the extra is the headless pointer-lock pile-up, which grows with run time; the page does not leak on a quality change) |
 | lab films | lab at 3188ba4 | 3,999 | 3,999 |
 | lab films | dev at 71bf623 | 4,073 | 4,394 |
 
