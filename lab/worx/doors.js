@@ -636,7 +636,7 @@ function driver(t,D=6.5,h=1.2,Hh=5){const SP=6*D+5*h+Hh,k=Math.floor(t/SP);let r
 const stepped=(v,e=.75)=>{const k=Math.floor(v);return k+sm(e,1,v-k)};
 // main stack: k is how many turns of the driver a ring takes to come round, so they all meet every sixth turn
 const MAIN_RINGS=[{r:16,w:11,kind:'glyph',set:'phaistos',n:8,k:1,dir:1,dz:.15},{r:28,w:13,kind:'glyph',set:'lineara',n:14,k:2,dir:-1,dz:.15},
- {r:42,w:8,kind:'ticks',n:60,major:5,k:1,dir:1,cont:1,dz:.08,a:.7},{r:51,w:13,kind:'glyph',set:'khitan',n:22,k:1,dir:1,dz:.08},
+ {r:42,w:8,kind:'ticks',n:60,major:5,k:1,dir:1,cont:1,dz:.08,a:.7},{r:51,w:13,kind:'glyph',set:'medefaidrin',n:22,k:1,dir:1,dz:.08},
  {r:65,w:12,kind:'glyph',set:'cyprominoan',n:26,k:3,dir:-1,dz:.035},{r:78,w:8,kind:'glyph',set:'pigpen',n:34,k:1,dir:1,dz:.035,a:.85},
  {r:87.8,w:11.4,kind:'glyph',set:'lineara',n:34,k:2,dir:-1,dz:0,gapK:.8},{r:101,w:9,kind:'ticks',n:120,major:10,k:6,dir:1,cont:1,dz:0,a:.7}];
 const CHAKRA_SETS=['siddham','tangut','grantha','egyptian','luwian','nushu','medefaidrin','orkhon','szekely','kikakui','bamum','ogham','signwriting','kanji','hentaigana','soyombo','albanian','glagolitic','brahmi','cuneiform','sharada','devanagari'];
@@ -758,7 +758,7 @@ function chakraDoor(lit,cfg){
  // the depth versions: the door opens onto a black void far bigger than the door itself. Layers of script hang metres back and off to the sides,
  // so looking in at an angle you find more of it, and slow droplets cling and slide through the whole volume
  let rain=null;const planes=[],spin=[];
- if(cfg.depths){well.visible=false;seed=1907;const R=rnd,SETS=['tangut','khitan','meroitic','egyptian','nushu','siddham','cuneiform','phaistos','cyprominoan','lineara','orkhon','medefaidrin'];
+ if(cfg.depths){well.visible=false;seed=1907;const R=rnd,SETS=['tangut','khitan','meroitic','egyptian','nushu','siddham','cuneiform','phaistos','cyprominoan','lineara','orkhon','kanji'];
   const lp=(m,x,y,z,fade)=>{m.position.set(x,y+DH/2,FACE-z);m.userData.dz=z;m.userData.abs=1;m.userData.fade=fade;root.add(m);deep.push(m);planes.push(m);return m};
   // script veils: tall columns of glyphs at seven depths, spreading wider the deeper they go
   if(cfg.depths==='veils')for(let i=0;i<7;i++){const z=.5+Math.pow(i,1.45)*.42,spread=.45+z*.55;
