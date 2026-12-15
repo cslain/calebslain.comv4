@@ -12461,7 +12461,13 @@ addEventListener('unhandledrejection',e=>{const r=e.reason;__wxErr('unhandled: '
 let busy=0;
 
 const boot=async()=>{const G=window.__WXG;if(!G||!window.__WXD||busy)return;busy=1;
- const {doors,openLockPad}=await import('./lab/worx/doors.js');
+ /* Safari gave "Importing a module script failed" here (Dec 15 13:53). On a failure each piece is tried on its own and the results shown in the
+    red box, then doors.js is tried once more at a fresh address */
+ let DM;try{DM=await import('./lab/worx/doors.js')}catch(e0){const say=m=>window.__wxErr&&__wxErr(m);say('doors.js: '+(e0&&e0.message||e0));
+  for(const [n,f] of [['three',()=>import('three')],['BufferGeometryUtils',()=>import('three/addons/utils/BufferGeometryUtils.js')],['glyphs.js',()=>import('./lab/worx/glyphs/glyphs.js')]]){try{await f();say(n+' ok')}catch(e){say(n+' FAILED: '+(e&&e.message||e))}}
+  for(const u of ['lab/worx/doors.js','lab/worx/glyphs/glyphs.js','lab/worx/glyphs/atlas.webp']){try{const r=await fetch(u,{cache:'no-store'});const b=await r.arrayBuffer();say(u+' '+r.status+' '+(r.headers.get('content-type')||'')+' '+b.byteLength+' bytes')}catch(e){say(u+' fetch FAILED: '+(e&&e.message||e))}}
+  DM=await import('./lab/worx/doors.js?r='+Date.now());say('doors.js loaded at a fresh address')}
+ const {doors,openLockPad}=DM;
  const D=doors(G.lit);if(!D)return;window.__WX=D;
  const K='lab-worx-door',ft=G.ft;let pick='Rotor: chakra';try{const s=localStorage.getItem(K);if(D.names.includes(s))pick=s}catch{}
  /* 3D WORX levels: the test page's exact settings, as its "Copy all levels" button gives them. lab/worx/levels.json is the lab's copy;
