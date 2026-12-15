@@ -2,19 +2,31 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Meter, waitForMemory } from './mem.mjs';
 const require = createRequire(import.meta.url);
 
+// Chromium flags. --in-process-gpu runs the graphics code inside the browser process, so the pictures it shares with the page
+// are held once instead of showing up in two processes (measured: about 0.8 GB less on the lab). Flags tried that changed nothing:
+// --disable-dev-shm-usage (the 16 GB /dev/shm is not the limit), --js-flags=--max-old-space-size (the page's script heap is not
+// where the memory is). See tests/README.md, "Memory". TEST_CHROME_ARGS adds more (space separated) for trying a flag.
 export const ARGS = ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader',
-  '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'];
+  '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required', '--in-process-gpu',
+  ...(process.env.TEST_CHROME_ARGS || '').split(' ').filter(Boolean)];
+export const FILM_URL = /\.mp4(\?|$)/;
+// Desktop picture size. 960x540 draws a quarter fewer pixels than 1280x720; TEST_VIEWPORT=1280x720 puts it back.
+export const VIEWPORT = (() => { const [w, h] = (process.env.TEST_VIEWPORT || '960x540').split('x').map(Number); return { width: w || 960, height: h || 540 }; })();
 
 // hold: a RegExp of local requests to keep waiting until release() is called (to play a slow line).
 // trackMedia: keeps every video the page calls play() on in window.__media (to count the ones playing).
-export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false, trackMedia = false, hold = null }) {
+// films: false answers every film request with a refusal, so no video is decoded (most checks are not about films).
+export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false, trackMedia = false, hold = null, films = true, label = '' }) {
   const { chromium, devices } = require('playwright');
+  await waitForMemory({ label: label || url });   // never start a browser while the machine's memory limit is nearly used up
   const browser = await chromium.launch({ args: ARGS });
+  const mem = new Meter(process.pid);   // the browser's processes are children of this one
   const ctx = await browser.newContext(mobile
     ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }
-    : { viewport: { width: 1280, height: 720 }, ...(process.env.TEST_DPR ? { deviceScaleFactor: +process.env.TEST_DPR } : {}) });   // TEST_DPR=0.5: a quarter of the picture memory, for a crowded machine
+    : { viewport: VIEWPORT, ...(process.env.TEST_DPR ? { deviceScaleFactor: +process.env.TEST_DPR } : {}) });   // TEST_DPR=0.5: a quarter of the picture memory, for a crowded machine
   const page = await ctx.newPage();
   page.setDefaultTimeout(180000); // frames are slow under software rendering
   const log = { pageErrors: [], console: [], failed: [], badStatus: [], dataStatus: null };
@@ -53,10 +65,11 @@ export async function openPage({ root, base, url, mobile = false, out, allowHost
     const seen = window.__media = new Set(), play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () { if (this instanceof HTMLVideoElement) seen.add(this); return play.apply(this, arguments); };
   });
+  if (!films) await page.route(FILM_URL, route => route.abort('blockedbyclient'));
   const held = [];
   let released = !hold;
   if (hold) await page.route(hold, route => (released ? route.continue() : held.push(route)));
   const release = async () => { released = true; for (const r of held.splice(0)) await r.continue().catch(() => {}); };
   await page.goto(base + url, { waitUntil: 'commit', timeout: 120000 });
-  return { browser, ctx, page, log, held, release };
+  return { browser, ctx, page, log, held, release, mem };
 }

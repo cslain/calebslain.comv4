@@ -9,8 +9,9 @@ export default async function* reporter(source) {
       const ok = ev.type === 'test:pass';
       const secs = +((ev.data.details.duration_ms || 0) / 1000).toFixed(1);
       const err = ok ? null : String((ev.data.details.error && (ev.data.details.error.cause || ev.data.details.error).message) || 'failed').split('\n').slice(0, 6).join('\n');
-      results.push({ name: ev.data.name, ok, secs, error: err });
-      yield `${ok ? 'PASS' : 'FAIL'}  ${ev.data.name} (${secs}s)\n${err ? '      ' + err.replace(/\n/g, '\n      ') + '\n' : ''}`;
+      const skipped = ok && ev.data.skip != null && ev.data.skip !== false;   // a test left out on purpose (say why in the line)
+      results.push({ name: ev.data.name, ok, secs, error: err, ...(skipped ? { skipped: typeof ev.data.skip === 'string' ? ev.data.skip : true } : {}) });
+      yield `${skipped ? 'SKIP' : ok ? 'PASS' : 'FAIL'}  ${ev.data.name} (${secs}s)${skipped && typeof ev.data.skip === 'string' ? ' ' + ev.data.skip : ''}\n${err ? '      ' + err.replace(/\n/g, '\n      ') + '\n' : ''}`;
     } else if (ev.type === 'test:diagnostic' && ev.data.message.startsWith('NOTE')) {
       yield ev.data.message + '\n';
     }

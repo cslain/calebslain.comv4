@@ -12,14 +12,16 @@ const TYPES = {
   '.wav': 'audio/wav', '.glb': 'model/gltf-binary', '.txt': 'text/plain', '.xml': 'application/xml',
 };
 
-export function startServer({ root, port = 0 }) {
+// overlay: { dir } serves /lab/* from <dir>/lab/* instead of the repo (TEST_LAB_REF, see labref.mjs); a file missing there is a 404.
+export function startServer({ root, port = 0, overlay = null }) {
   const server = http.createServer((req, res) => {
     try {
       const url = new URL(req.url, 'http://x');
       let rel = decodeURIComponent(url.pathname);
       if (rel.endsWith('/')) rel += 'index.html';
-      const file = path.join(root, path.normalize(rel));
-      if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+      const top = overlay && rel.startsWith('/lab/') ? overlay.dir : root;
+      const file = path.join(top, path.normalize(rel));
+      if (!file.startsWith(top)) { res.writeHead(403).end(); return; }
       let st;
       try { st = fs.statSync(file); } catch { res.writeHead(404).end('not found'); return; }
       if (st.isDirectory()) { res.writeHead(301, { Location: rel + '/' }).end(); return; }

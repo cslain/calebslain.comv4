@@ -12,8 +12,9 @@ const args = process.argv.slice(2);
 const fast = args.includes('--fast');
 const serial = args.includes('--serial') || process.env.TEST_SERIAL === '1';
 const onlyArg = args.find(a => a.startsWith('--only='));
-const targets = fast ? [] : (onlyArg ? onlyArg.slice(7).split(',') : ['live', 'lab', 'phone', 'cdn']);
-for (const t of targets) if (!['live', 'lab', 'phone', 'cdn'].includes(t)) { console.error('unknown target ' + t); process.exit(2); }
+// lab-films is the lab's second browser (films play); naming `lab` runs both.
+const targets = fast ? [] : (onlyArg ? onlyArg.slice(7).split(',').flatMap(t => (t === 'lab' ? ['lab', 'lab-films'] : [t])) : ['live', 'lab', 'lab-films', 'phone', 'cdn']);
+for (const t of targets) if (!['live', 'lab', 'lab-films', 'phone', 'cdn'].includes(t)) { console.error('unknown target ' + t); process.exit(2); }
 
 fs.mkdirSync(OUT, { recursive: true });
 if (!fs.existsSync(path.join(root, 'node_modules/three/package.json')) && targets.length) {
@@ -40,9 +41,11 @@ function runSuite(label, file, env) {
   });
 }
 
+for (const f of fs.readdirSync(OUT)) if (/^memory-.*\.json$/.test(f)) fs.rmSync(path.join(OUT, f));
 const jobs = [['static', 'tests/static.test.mjs', {}]];
 jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a few seconds; part of the fast tier
-[...targets].sort().forEach((t, i) => jobs.push([t, t === 'cdn' ? 'tests/cdn.test.mjs' : 'tests/browser.test.mjs', { TARGET: t, PORT: String(basePort + i) }]));
+[...targets].sort().forEach((t, i) => jobs.push([t, t === 'cdn' ? 'tests/cdn.test.mjs' : 'tests/browser.test.mjs',
+  { TARGET: t === 'lab-films' ? 'lab' : t, GROUP: t === 'lab-films' ? 'films' : 'core', PORT: String(basePort + i) }]));
 // The phone target also walks the lab to the lock door and checks its memory (tests/phone-memory.test.mjs, Dec 16 iPhone crash).
 if (targets.includes('phone')) jobs.push(['phone-memory', 'tests/phone-memory.test.mjs', { PORT: String(basePort + 5) }]);
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
@@ -55,8 +58,18 @@ const all = done.flat();
 const total = +((Date.now() - startedAt) / 1000).toFixed(1);
 const w = Math.max(...all.map(r => r.name.length), 10);
 console.log('\n' + 'test'.padEnd(w) + '  result  seconds');
-for (const r of all) console.log(r.name.padEnd(w) + '  ' + (r.ok ? 'pass  ' : 'FAIL  ') + '  ' + r.secs);
+for (const r of all) console.log(r.name.padEnd(w) + '  ' + (r.skipped ? 'skip  ' : r.ok ? 'pass  ' : 'FAIL  ') + '  ' + r.secs);
 const failed = all.filter(r => !r.ok).length;
-console.log(`\n${all.length - failed} passed, ${failed} failed, ${total}s total`);
-fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify({ when: new Date().toISOString(), total_seconds: total, passed: all.length - failed, failed, results: all }, null, 1));
+// Memory: what each browser held (tests/lib/mem.mjs). MB, proportional size (shared pages counted once); resident in brackets.
+const memRows = fs.readdirSync(OUT).filter(f => /^memory-.*\.json$/.test(f)).sort().map(f => { try { return JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8')); } catch { return null; } }).filter(Boolean);
+if (memRows.length) {
+  console.log('\nmemory held by the test browser, MB (resident in brackets); the machine limit is shared by every job on it, see tests/README.md');
+  console.log('target'.padEnd(12) + 'at Enter'.padStart(14) + 'peak'.padStart(14) + '  budget  at the peak, resident by process');
+  for (const m of memRows) {
+    const e = m.steps.find(r => /real Enter button/.test(r.name));
+    console.log(m.label.padEnd(12) + (e ? `${e.peakPssMB} (${e.peakMB})` : '-').padStart(14) + `${m.peakPssMB} (${m.peakRssMB})`.padStart(14) + `  ${m.budgetMB ? m.budgetMB.enter + '/' + m.budgetMB.total : '-'}`.padEnd(9) + ' ' + Object.entries(m.peakBy || {}).map(([k, v]) => `${k} ${v}`).join(', '));
+  }
+}
+console.log(`\n${all.length - failed - all.filter(r => r.skipped).length} passed, ${all.filter(r => r.skipped).length} skipped, ${failed} failed, ${total}s total`);
+fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify({ when: new Date().toISOString(), total_seconds: total, passed: all.length - failed, failed, memory: memRows, results: all }, null, 1));
 process.exit(failed ? 1 : 0);

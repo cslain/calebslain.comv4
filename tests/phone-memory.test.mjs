@@ -21,6 +21,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './lib/server.mjs';
 import { ARGS } from './lib/page.mjs';
+import { waitForMemory } from './lib/mem.mjs';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,6 +52,7 @@ const MB = b => +(b / 1048576).toFixed(1);
 // One browser at a time: the phone profile first, then (after it is closed) the computer profile.
 async function open(profile) {
   const { chromium } = require('playwright');
+  await waitForMemory({ label: 'phone-memory' });   // the machine's memory limit is shared: wait for room first
   browser = await chromium.launch({ args: ARGS });
   const ctx = await browser.newContext(profile === 'phone'
     ? { userAgent: UA, viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }

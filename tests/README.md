@@ -7,11 +7,47 @@ Checks that the site loads and the basics work. Headless Chromium with software 
 | Command | What it does | Time |
 |---|---|---|
 | `npm run test:fast` | Files and data (no browser), plus the light cipher-door demo page (`tests/cipher-demo.test.mjs`, a few seconds) | about 15 s |
-| `npm test` | Fast tier, then live, lab and phone pages in parallel | about 20 min (one page at a time) |
-| `npm run test:live` / `test:lab` / `test:phone` | One page only | 5 to 10 min |
+| `npm test` | Fast tier, then live, lab (two browsers, see Memory), phone and the bucket check, one browser at a time | about 30 min |
+| `npm run test:live` / `test:lab` / `test:phone` | One page only (`test:lab` is the lab's two groups) | 4 to 14 min |
 | `tests/run-bg.sh [ref]` | Runs `npm test` in a separate checkout (default `origin/dev`), so it never touches your working files. Results in `../.calebslain-test-runner/results/<sha>/` | about 20 min |
 
-First run needs `npm install` (three.js r170, which the lab page normally takes from a CDN; run.mjs does it for you). Set `TEST_PORT` to move the local server. `TEST_DPR=0.5` draws the page at half its pixel density (a quarter of the picture memory) when other jobs crowd the machine and the lab page gets killed for memory. Pages run one at a time. `TEST_PARALLEL=2` or `3` runs them side by side, which is faster but each page needs 3 to 4 GB; on a 14 GB machine a page got killed for memory, so only use it on a roomy one.
+First run needs `npm install` (three.js r170, which the lab page normally takes from a CDN; run.mjs does it for you). Set `TEST_PORT` to move the local server. Pages run one at a time. `TEST_PARALLEL=2` or `3` runs them side by side; each browser needs 4 to 5 GB and the limit below is shared, so only use it on a roomy machine.
+
+| Option | Effect |
+|---|---|
+| `TEST_LAB_REF=<commit>` | Serve the lab folder as it was at that commit (unpacked under `tests/.out/labref/`, the working tree is not touched). Lab checks for features newer than that commit show as `SKIP` with the reason. The fast tier still reads the working tree. |
+| `TEST_VIEWPORT=1280x720` | Desktop picture size (default 960x540, same shape, a quarter fewer pixels). |
+| `TEST_DPR=0.5` | Pixel density, for a very crowded machine. |
+| `TEST_NEED_MB`, `TEST_WAIT_MS` | How much free memory a browser waits for before it starts (default 6500) and how long it waits (default 45 min). |
+| `TEST_CHROME_ARGS="--flag ..."` | Extra Chromium flags, to try one. |
+
+## Memory
+
+**The limit is not what `free` shows.** Every process started from the agent's shell (all agents' browsers, builds, tests) sits in one memory cgroup with a limit of about 14.3 GB (`/sys/fs/cgroup/memory/process_api/*/claude-code-bash/memory.limit_in_bytes`). Page cache and `/dev/shm` count toward it. When the group is full the kernel kills its biggest process, the test's Chromium (`dmesg`: "Memory cgroup out of memory: Killed process chrome-headless"), and the tests report "Target crashed". `free` reports the whole virtual machine (16 GB), so it can show 6 to 8 GB available while the group is already at its limit. `/dev/shm` is a 16 GB tmpfs and is not the limit (`--disable-dev-shm-usage` changed nothing). Two browsers at once (yours and another agent's) are enough to hit it: one software-rendered lab page is 4 to 7 GB.
+
+**Where it goes** (lab at 3188ba4, 1280x720, films on, graphics in their own process, resident memory at Enter and later): about 1.5 GB in the graphics process (SwiftShader holds the textures and picture buffers in ordinary memory), 3 to 5 GB in the page's own process (decoded images, canvases, decoded film frames), about 1 GB in the browser process (the films arrive as blobs, and every screenshot adds 0.3 to 0.6 GB for a moment). Making the picture smaller helped less than expected (1280x720 to 960x540 saved about 0.5 GB). The page's script heap is not the problem (`--js-flags=--max-old-space-size=1024` changed nothing).
+
+**What the harness does about it**
+- Peak memory is read from `/proc` twice a second for every browser (`tests/lib/mem.mjs`) and printed in the summary table, per target: at Enter, over the whole run, and by process. "Held" is the proportional size (shared pages counted once, so it adds up to what the kernel's limit sees); resident memory is in brackets. `tests/.out/memory-<target>.json` has every step.
+- **Budgets** (`tests/lib/budget.mjs`): two tests per target fail with the figure and a plain message when the browser holds more than the budget at Enter or over the run. That is the page getting heavier, not the harness; it should fail as a number instead of a crash.
+- Before a browser starts, the harness waits until the group has 6.5 GB of room (`TEST_NEED_MB`), and `run-bg.sh` does the same. It gives up after 45 minutes and says so.
+- Graphics run inside the browser process (`--in-process-gpu`): about 0.8 GB less, because the pictures the two processes share are held once.
+- Desktop pictures are 960x540.
+- The lab runs as two groups, each in a fresh browser: `lab` (films refused: nothing is decoded; it holds every other check) and `lab films` (films play: hall films pause under a project page and in a hidden tab, advertising cards get a late film). Live and phone refuse films too. Refusing films saved about 2 GB (resident, 1280x720).
+- Screenshots and the picture checks are unchanged.
+
+**Measured Dec 15** (MB held, peak; this machine, nothing else running in the group, software rendering):
+
+| Target | Page | At Enter | Whole run |
+|---|---|---|---|
+| live | index.html | 2,855 | 3,290 |
+| phone | index.html, 390x844 | 1,796 | 1,856 |
+| lab | lab at 3188ba4 | 3,742 | 4,193 |
+| lab | dev at 71bf623 | 3,627 | 5,345 (the quality-rebuild check leaves 1.1 GB more in the page's process) |
+| lab films | lab at 3188ba4 | 3,999 | 3,999 |
+| lab films | dev at 71bf623 | 4,073 | 4,394 |
+
+The earlier harness (1280x720, separate graphics process, every film playing) measured the same lab at 3188ba4 at 5.1 GB resident at Enter and 7.5 GB after walking through the hall, which is what the limit could not hold next to another browser.
 
 Results end in a table and in `tests/.out/summary.json`. Screenshots of every stage are in `tests/.out/<live|lab|phone>/` (not committed). Look at them when something fails.
 
@@ -22,6 +58,7 @@ Results end in a table and in `tests/.out/summary.json`. Screenshots of every st
 - Lab only: the red curtains' gold tie-backs (ring, wall arm, tassel) are one piece, the arm reaches the wall and the ring fits the cloth. It reads the real scene through a test hook (`openPage({ hook: true })` adds `window.__T`), see `tests/lib/curtain.mjs`.
 - Phone (390x844, touch, live page): ready, intro with TAP, tap enters, picture drawn.
 - Memory, lab page (`tests/phone-memory.test.mjs`, runs with the phone target): an estimate of what the page holds (textures, picture buffers, geometry, 2D canvases, playing films), from the page's own graphics calls. On an iPhone 17 Pro profile it walks from the spawn to the lock door under a total budget. On that profile and on a computer profile it also measures three moments apart: gallery ready, the 3D WORX door module started, Enter pressed. Pressing Enter must add next to nothing; what the door module holds once started (about 320 MB phone, 400 MB computer) has its own budget.
+- Memory: the browser's size at Enter and over the run stays under its budget (see Memory).
 
 ## Not covered
 
@@ -36,6 +73,6 @@ Once the page holds the pointer (it asks for pointer lock when ENTER is clicked)
 
 ## Add a test
 
-Browser tests are in `tests/browser.test.mjs`, one `T('name', async () => {...})` each, run in order on the already-loaded page. Useful helpers there: `pose(x, z, yaw)` stands somewhere, `aimAt(pred)` turns until a painting is under the reticle, `shot(name)` saves a screenshot, `analyse(page, png)` says whether a picture is flat. `window.__gallery` has `setPose`, `where`, `focus`, `canStand`, `open`, `close`. Page-free checks go in `tests/static.test.mjs`. A test must fail when the thing it checks breaks; do not weaken one to get green.
+Browser tests are in `tests/browser.test.mjs`, one `T('name', async () => {...})` each, run in order on the already-loaded page. `T` runs in every group, `TC` only in the core group (films refused), `TL` only on the lab, `TF` only in the lab's films group; `TLN`/`TF` checks for features newer than the oldest lab we test against (3188ba4) are skipped under `TEST_LAB_REF`. Useful helpers there: `pose(x, z, yaw)` stands somewhere, `aimAt(pred)` turns until a painting is under the reticle, `shot(name)` saves a screenshot, `analyse(page, png)` says whether a picture is flat. `window.__gallery` has `setPose`, `where`, `focus`, `canStand`, `open`, `close`. Page-free checks go in `tests/static.test.mjs`. A test must fail when the thing it checks breaks; do not weaken one to get green.
 
 Selectors: `#enter`, `#jump` (intro buttons), `#intro.gone` (entered), `#modal` (hidden attribute) with `#mtitle` and `#mclose` (project page), `#about` with `#aclose`, `#hud`, `#loadmsg` (load error text).
