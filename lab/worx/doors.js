@@ -4,7 +4,8 @@
 // (x across the leaf toward the handle side, y up, z out of its face) and turned onto the door. Showing a style hides 4.0's own leaf.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import GMETA from './glyphs/glyphs.js?v=1215b';   // lab: a fresh address, since Safari kept failing the plain one (Dec 15 13:58) while fetching it fine
+// lab: the glyph manifest is read as text and parsed, not imported. Safari fetched glyphs.js fine but would not load it as a module (Dec 15 13:59)
+const GMETA=await fetch(new URL('./glyphs/glyphs.js',import.meta.url)).then(r=>r.text()).then(t=>JSON.parse(t.slice(t.indexOf('export default ')+15).trim().replace(/;$/,'')));
 // The alien glyph atlas (glyphs/atlas.webp): white glyphs on clear, tinted once per colour on first use
 const GLY=await new Promise(res=>{const i=new Image();i.onload=()=>res({img:i,meta:GMETA,tints:{}});i.onerror=()=>{console.warn('glyph atlas failed to load');res(null)};i.src='lab/worx/glyphs/atlas.webp'});
 function glyphTint(col){if(!GLY)return null;if(!GLY.tints[col]){const c=document.createElement('canvas');c.width=GLY.img.width;c.height=GLY.img.height;const x=c.getContext('2d');x.drawImage(GLY.img,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);GLY.tints[col]=c}return GLY.tints[col]}
