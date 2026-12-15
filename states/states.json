@@ -16,20 +16,12 @@
   "pin": true
  },
  {
-  "dir": "1215-1022-worx-pipe",
-  "label": "worx pipe",
-  "note": "Lab before the 3D WORX levels file and the test's picture chain near the door",
-  "date": "Dec 15, 10:22 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1215-1215-lab-falls-lit",
   "label": "lab falls lit",
   "note": "Lab with the waterfalls room's lighting-lab port (uplights, haze), before reverting it",
   "date": "Dec 15, 12:15 Tokyo",
   "commit": "9653f33",
-  "pin": false
+  "pin": true
  },
  {
   "dir": "1215-1319-worx-vault-port",
@@ -100,6 +92,14 @@
   "label": "pre train settings 2030",
   "note": "before Slain's 20:30 train settings: train light defaults, levels.json",
   "date": "Dec 15, 20:32 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-2359-pre-evening-assets",
+  "label": "pre evening assets",
+  "note": "before the Dec 15 evening 3D WORX assets: radiators, plants, hourglass, vault arch, halos opening out, lock pad staying",
+  "date": "Dec 15, 23:59 Tokyo",
   "commit": "",
   "pin": false
  }

@@ -21,7 +21,11 @@ export function vault(G){const S=window.__STAIR;if(!S)return null;const lit=G.li
   const g=new THREE.ExtrudeGeometry(s,{depth:FD,bevelEnabled:false,curveSegments:6});g.rotateY(-Math.PI/2);const m=new THREE.Mesh(g,steel);m.position.set(CI-.02+FD,At,VZ);root.add(m);
   const sill=new THREE.Mesh(new THREE.BoxGeometry(FD+.04,.06,HW*2),dark);sill.position.set(CI+FD/2,At+.03,VZ);root.add(sill);
   /* Slain 16:03: the front neon ran exactly behind the closed leaf's edges, so from an angle the leaf hid its top and sides. It now stands clear of the leaf by 8 cm at each side and 12 cm above */
-  {const o=neonRect(HW*2+.36,OH+.17,.14,.006);o.position.set(CI-.026,At+.012+(OH+.17)/2,VZ);root.add(o)}
+  /* Slain 18:40: the front neon is an arch: its sides run straight down into the floor. As a full rectangle its bottom bar and round bottom corners lay on the floor and were cut off by the door */
+  {const w=HW*2+.5,h=OH+.4,rr=.12,tb=.006,/* wide and tall enough that the closed door, which stands 15 cm proud of the wall, does not hide its corners from where a visitor stands */g=new THREE.Group(),A=(y,z,o)=>{o.position.set(0,y,z);g.add(o)};
+   A(h/2,0,new THREE.Mesh(new THREE.BoxGeometry(tb*2,tb*2,w-2*rr),neon));for(const sz of [1,-1]){A(-rr/2,sz*w/2,new THREE.Mesh(new THREE.BoxGeometry(tb*2,h-rr,tb*2),neon));
+    const c=new THREE.Mesh(new THREE.TorusGeometry(rr,tb,6,12,Math.PI/2),neon);c.rotation.y=Math.PI/2;c.rotation.x=sz>0?Math.PI/2:0;c.position.set(0,h/2-rr,sz*(w/2-rr));g.add(c)}
+   g.position.set(CI-.026,At-.02+h/2,VZ);root.add(g)}
   {const o=neonRect(HW*2+.2,OH+.1,.12,.006);o.position.set(XB+.006,At+.06+OH/2,VZ);root.add(o)}
   for(const s2 of [-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(FD+.06,.006,.024),neon);l.position.set(CI+FD/2,At+.063,VZ+s2*(HW-.03));root.add(l)}
   // lab only, for now: the back of the recess is closed, black, until the stairs down are built behind it
@@ -31,13 +35,13 @@ export function vault(G){const S=window.__STAIR;if(!S)return null;const lit=G.li
  const bx=(w,h,dd,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,dd),m);o.position.set(x,y,z);leaf.add(o);return o};
  const lz=HW+.06;   // the leaf's centre, measured from the hinge
  bx(.16,OH+.1,HW*2+.1,steel,.1,.06+OH/2,lz);bx(.2,OH-.02,HW*2-.02,dark,.28,.06+OH/2,lz);
- const face=vaultFace(lit);face.g.rotation.y=-Math.PI/2;face.g.scale.set((HW*2+.06)/.76,(OH+.06)/1.962,1);face.g.position.set(.012,.06+OH/2,lz);leaf.add(face.g);
+ const face=vaultFace(lit,(HW*2+.06)/.76,(OH+.06)/1.962);face.g.rotation.y=-Math.PI/2;face.g.scale.set((HW*2+.06)/.76,(OH+.06)/1.962,1);face.g.position.set(.012,.06+OH/2,lz);leaf.add(face.g);
  const bolts=[];for(let i=0;i<5;i++)for(const s of [-1,1]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.2,14),chrome);b.position.set(.28,.3+i*.42,lz+s*(HW-.01));leaf.add(b);bolts.push({m:b,s})}
  for(const y of [.35,OH-.25]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.3,14),dark);h.position.set(.02,.06+y,-.01);door.add(h)}
  const glow=new THREE.Mesh(new THREE.PlaneGeometry(HW*2,OH).rotateY(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x1eea8c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));glow.position.set(CI+.02,OY+OH/2,VZ);root.add(glow);
  // the train's own pieces in the way: every triangle inside a box is clipped out, keeping attributes, userData and name
- const cutBox=(b)=>{const skip=new Set();root.traverse(o=>skip.add(o));let n=0;const W=new THREE.Vector3();
-  scene.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||skip.has(m)||m.material?.isShaderMaterial)return;const g=m.geometry;if(!g?.attributes?.position||g.groups.length>1)return;m.updateMatrixWorld(true);
+ const cutBox=(b,except)=>{const skip=new Set();root.traverse(o=>skip.add(o));let n=0;const W=new THREE.Vector3();
+  scene.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||skip.has(m)||m===except||m.material?.isShaderMaterial)return;const g=m.geometry;if(!g?.attributes?.position||g.groups.length>1)return;m.updateMatrixWorld(true);
    const bb=new THREE.Box3().setFromBufferAttribute(g.attributes.position).applyMatrix4(m.matrixWorld);if(bb.max.x<=b.x0||bb.min.x>=b.x1||bb.max.z<=b.z0||bb.min.z>=b.z1||bb.max.y<=b.y0||bb.min.y>=b.y1)return;
    const G2=g.index?g.toNonIndexed():g,names=Object.keys(G2.attributes),A=names.map(k=>G2.attributes[k]),sz=A.map(a=>a.itemSize),N=G2.attributes.position.count,out=names.map(()=>[]);let changed=false;
    const vert=i=>{const v=[];A.forEach((a,k)=>{for(let c=0;c<sz[k];c++)v.push(a.array[i*sz[k]+c])});W.fromBufferAttribute(G2.attributes.position,i).applyMatrix4(m.matrixWorld);v.w=[W.x,W.y,W.z];return v};
@@ -52,7 +56,7 @@ export function vault(G){const S=window.__STAIR;if(!S)return null;const lit=G.li
    if(g.groups.length===1)ng.addGroup(0,out[0].length/sz[0],g.groups[0].materialIndex);ng.userData=g.userData;ng.name=g.name;ng.computeBoundingSphere();ng.computeBoundingBox();m.geometry=ng;n++});return n};
  cutBox({x0:CI-.03,x1:XB+.1,y0:At+.004,y1:At+2.496,z0:VZ-.85,z1:VZ+.85});
  // the boxes on the floor between the vault and the room (its swing and the walk up to it) are cut, and their blocks taken out of the walking test
- {const C={x0:CI-1.6,x1:CI-.03,y0:At+.004,y1:At+1.4,z0:VZ-1.0,z1:VZ+.85};cutBox(C);const B=window.__WXBLK;if(B)for(let i=B.length-1;i>=0;i--){const b=B[i];if(b.x1>C.x0&&b.x0<C.x1&&b.z1>C.z0&&b.z0<C.z1)B.splice(i,1)}}
+ {const C={x0:CI-1.6,x1:CI-.03,y0:At+.004,y1:At+1.4,z0:VZ-1.0,z1:VZ+.85};cutBox(C);/* Slain 18:40: thin pale lines on the floor here were the bottom 4 mm of the cut boxes, left standing as outlines 2 mm above the floor. A second cut takes everything from below the floor up to there, sparing only the floor itself (found by looking straight down) */{scene.updateMatrixWorld(true);const fl=new THREE.Raycaster(new THREE.Vector3(CI-.8,At+1,VZ),new THREE.Vector3(0,-1,0),0,1.3).intersectObjects(scene.children,true).map(h=>h.object).find(o=>{const b=new THREE.Box3().setFromObject(o);return b.max.x-b.min.x>3&&b.max.z-b.min.z>3});fl&&cutBox({...C,y0:At-.05,y1:At+.0045},fl)}const B=window.__WXBLK;if(B)for(let i=B.length-1;i>=0;i--){const b=B[i];if(b.x1>C.x0&&b.x0<C.x1&&b.z1>C.z0&&b.z0<C.z1)B.splice(i,1)}}
  // the PIN pad: four digits, 3116. No instruction line (Slain 13:17, on the lock pads)
  const pin=onOpen=>{if(document.getElementById('vpin'))return;const PIN='3116';let v='',state='';window.__WXH?.modal?.(true);
   const ov=document.createElement('div');ov.id='vpin';ov.innerHTML=`<style>#vpin{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,5,3,.74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font:12px ui-monospace,monospace;color:#8dffc6}
