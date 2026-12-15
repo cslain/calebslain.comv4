@@ -953,8 +953,39 @@ export function openLockPad(kind,onClose,onOpen){
   x.restore()})();
 }
 
+export function etchPane(){const E=window.__ETCH;if(!E||!GLY)return false;let pick='lotus';try{pick=localStorage.getItem('train-test-glass')||'lotus'}catch{}if(pick==='vase')return false;
+ const c=E.c,S=2,W=384,H=547;   /* Slain 15:52/15:59: the pane is 0.66 x 0.94 m, so the canvas takes its shape (was 384 x 448, which squashed the mandala sideways) */
+ c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.setTransform(S,0,0,S,0,0);x.clearRect(0,0,W,H);
+ x.fillStyle='rgba(235,235,225,0.16)';x.fillRect(0,0,W,H);
+ const art=(LINE,FILL,G1,G2,dx)=>{x.save();x.translate(dx,dx);x.strokeStyle=LINE;x.lineCap='round';x.lineJoin='round';
+x.lineCap='round';x.lineJoin='round';
+ x.lineWidth=2;x.strokeRect(10,10,W-20,H-20);
+ const cx=W/2,cy=236,K=1.05;   // the mandala: the mock's 300 px panel scaled to the pane
+ for(const rr of [34,58,84,112]){x.lineWidth=1.3;x.beginPath();x.arc(cx,cy,rr*K,0,TAU);x.stroke()}
+ const P=(a,r)=>[cx+Math.sin(a)*r,cy-Math.cos(a)*r],n=24,R0=118*K,h=22*K;
+ for(let k=0;k<n;k++){const a=k/n*TAU,a0=a-TAU/n/2,a1=a+TAU/n/2;x.lineWidth=1.6;x.beginPath();x.moveTo(...P(a0,R0));x.bezierCurveTo(...P(a0+.02,R0+h*.7),...P(a-.03,R0+h*.9),...P(a,R0+h));x.bezierCurveTo(...P(a+.03,R0+h*.9),...P(a1-.02,R0+h*.7),...P(a1,R0));x.stroke();
+  x.lineWidth=.9;x.beginPath();x.moveTo(...P(a,R0+4));x.lineTo(...P(a,R0+h*.7));x.stroke()}
+ x.lineWidth=1.3;x.beginPath();x.moveTo(cx,cy+R0+h);x.lineTo(cx,H-52);x.stroke();for(const rr of [9,16]){x.beginPath();x.arc(cx,H-40,rr,0,TAU);x.stroke()}
+ const ring=(set,r,size,n,off=0)=>{for(let k=0;k<n;k++){const a=k/n*TAU+off;x.save();x.translate(...P(a,r));x.rotate(a);drawGlyph(x,set,k*3+1,0,0,size,FILL);x.restore()}};
+ x.globalAlpha=G1;ring('siddham',46*K,15*K,10);ring('meroitic',71*K,15*K,16);ring('orkhon',98*K,14*K,22);x.globalAlpha=G2;drawGlyph(x,'bija',0,cx,cy,30*K,FILL);x.globalAlpha=1;
+ x.restore()};
+ art('rgba(255,255,250,.5)','rgba(255,255,250,1)',.5,.6,0);   /* Slain 16:31: no drop shadow; back to the 15:52 strength now that the draw order is fixed */
+ E.tx.dispose();E.tx.needsUpdate=true;
+ /* Slain 16:28: the design vanished wherever the lake window, the curtains or the chord cards were behind the pane. The pane writes no depth, so see-through things behind it
+    that drew later painted over it. It now draws after every other see-through surface */
+ {let top=window.__WXD||window.__DOOR;while(top&&top.parent)top=top.parent;top?.traverse?.(o=>{if(o.isMesh&&o.material&&(Array.isArray(o.material)?o.material:[o.material]).some(m=>m.map===E.tx))o.renderOrder=60})}
+ return true}
+/* Slain 16:51 (test main.js lockHit): the keypad and the door are separate click targets. A ray from the eye, 2.6 m, against the visible keypad meshes and the
+   current door's portal face (inside its neon border; doors without one fall back to the leaf). 4.0's train hint calls this in place of its 30-degree cone. */
+const _rc=new THREE.Raycaster(),_o=new THREE.Vector3(),_d=new THREE.Vector3();
+const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+function lockHit(pos,dir){const D=window.__WXD,KP=window.__KEYPAD;if(!D)return null;_rc.set(_o.set(pos.x,pos.y,pos.z),_d.set(dir.x,dir.y,dir.z).normalize());_rc.far=2.6;
+ const faces=[],leaf=[],pads=[];D.traverse(o=>{if(!o.isMesh||!shown(o))return;if(KP&&KP.g.getObjectById?.(o.id))return;if(o.material?.uniforms?.uVig)faces.push(o);else leaf.push(o)});
+ KP&&KP.g.traverse(o=>{if(o.isMesh&&shown(o))pads.push(o)});
+ const near=a=>{const h=_rc.intersectObjects(a,false);return h.length?h[0].distance:Infinity};
+ const dp=near(pads),dd=faces.length?near(faces):near(leaf);if(dp===Infinity&&dd===Infinity)return null;return dp<dd?'pad':'door'}
 export function doors(lit){
- const D=window.__WXD;if(!D)return null;
+ const D=window.__WXD;if(!D)return null;etchPane();window.__wxLockHit=lockHit;
  const original=[...D.children];
  // Slain kept only the green neon door (14:51); the other builders stay in this file for reference but are not offered
  // Slain 15:31 kept these; volvelle, rotor tower and hum drafts 1, 2, 4 and 6 stay in the file for reference but are not offered

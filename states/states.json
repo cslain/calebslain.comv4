@@ -8,14 +8,6 @@
   "pin": true
  },
  {
-  "dir": "1214-1234-lab-before-train",
-  "label": "lab before train",
-  "note": "Lab build with the flat curtains and calmer relief (A1 to A6), before the train's lake, light dials, swags and oak ceiling",
-  "date": "Dec 14, 12:34 Tokyo",
-  "commit": "79091ac",
-  "pin": false
- },
- {
   "dir": "1214-1547-lab-before-doors",
   "label": "lab before doors",
   "note": "The lab before the far-door work: open doorway to the white gallery, old floor mirror, no sliding doors",
@@ -92,6 +84,14 @@
   "label": "lab before glow haze",
   "note": "Before: glow and grade kept at Low, soft glow threshold, lit room haze, clues to pieces",
   "date": "Dec 15, 16:52 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1707-pre-train-props",
+  "label": "pre train props",
+  "note": "before porting glass, candle, radiator, piano luggage, keypad/door click targets from the 3D WORX test (Slain 17:06)",
+  "date": "Dec 15, 17:07 Tokyo",
   "commit": "",
   "pin": false
  }
