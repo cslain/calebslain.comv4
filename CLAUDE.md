@@ -77,7 +77,7 @@ Code rules that have each cost a day (full list in `claude/lab-todo.md`): every 
 
 **Open, most pressing first:**
 
-1. **The host is slow.** At 22:10 his Chrome got 10 Mbit/s from other hosts and 0.2 to 0.4 from `cslain.github.io`. The site is 1.2 GB, 1.1 GB of it the sphere room's films. Likely throttling, not confirmed. I recommended moving the films to a host built for video before live traffic. He has not answered.
+1. **The host is slow.** At 22:10 his Chrome got 10 Mbit/s from other hosts and 0.2 to 0.4 from `cslain.github.io`. Cause not established. The published site is about 530 MB (the sphere room's films 430 MB), under GitHub Pages' 1 GB limit. Dec 15 had 59 deploys, 12 of them in one hour against a soft limit of 10 builds an hour. Bandwidth used is not visible to us (soft limit 100 GB a month). An earlier version of this file said the site was 1.2 GB; that counted untracked files in one clone and was wrong. Moving the films to a host built for video is still the recommendation before live traffic; he has not answered.
 2. **Offered, not started:** hold every film until the gallery data is in (two films start in the first second and compete with it). Split the paintings out of the 5 MB `data/gallery2.json`.
 3. **Close button in Safari** does not hand the look back (his words: the biggest problem on the site). Lab fix `42f3dc0` moves the Close buttons down 72 px in Safari, on the theory that Safari's "pointer is hidden" banner covers them. He has not tested it. Next ideas are in the notes.
 4. **Frame rate.** Facing the train from the hall draws about 700 objects against 100 to 200 the other ways. Seven or eight films play at spawn. The waterfalls cost per pixel. The standing list is in `claude/lab-todo.md` (D6, D13, D4a).
