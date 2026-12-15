@@ -822,7 +822,7 @@ function chakraDoor(lit,cfg){
   for(const p of planes)p.material.color.setScalar(P.planes);
   for(const p of planes)p.material.color.setScalar(P.planes*p.userData.fade);
   if(rain){const dt=rain.last<0?0:Math.min(.05,tt-rain.last);rain.last=tt;
-   rain.drops.forEach((r,i)=>{const s=r.v*(.08+2.2*Math.max(0,Math.sin(tt*r.f+r.ph))**6);r.y-=s*dt;if(r.y<-(r.bot??r.top)){r.y=r.top;r.x=-r.x}
+   rain.drops.forEach((r,i)=>{/* Slain 15:02: no more gusts (each drop used to surge and stall on its own sine); every drop falls at a steady speed, slower the further back it is */const s=(.11+r.v)/(1+r.z*.15);r.y-=s*dt;if(r.y<-(r.bot??r.top)){r.y=r.top;r.x=-r.x}
     rain.M4.makeScale(.004+r.z*.0025,(.018+s*.5)*(1+r.z*.3),1).setPosition(r.x,r.y,FACE-r.z*P.depth);rain.im.setMatrixAt(i,rain.M4)});
    rain.im.instanceMatrix.needsUpdate=true;rain.im.material.color.setScalar(P.rain)}
   if(rain?.mirrors?.length)for(const q of rain.mirrors){const r=q.src,a=r.mesh.rotation.z;q.m.rotation.z=q.flip?-a:a;q.m.material.color.setScalar(P.rings*q.fade);q.m.material.opacity=r.a??1}
