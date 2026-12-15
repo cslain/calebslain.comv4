@@ -105,3 +105,12 @@ test('lab: Safari Close buttons sit below the banner and on or below the look gu
   assert.ok(+guard[1] >= 50, `look guard is ${guard[1]} px, inside the 49 px banner`);
   assert.ok(+top[1] >= +guard[1], `Close is at ${top[1]} px, above the ${guard[1]} px guard line`);
 });
+
+// The loading bar counts the gallery data's bytes against this figure. When it was too small (3.25 MB against
+// 5.0 MB) the bar reached its mark with a third of the data still to come and sat still.
+test('lab: the loading bar\'s data size (__PAINT_BYTES) matches data/gallery2.json within 2%', () => {
+  const m = read('lab/index.html').match(/window\.__PAINT_BYTES=(\d+)/);
+  assert.ok(m, '__PAINT_BYTES not found');
+  const size = fs.statSync(path.join(root, 'data/gallery2.json')).size;
+  assert.ok(Math.abs(+m[1] - size) / size <= 0.02, `__PAINT_BYTES is ${m[1]}, the file is ${size} bytes`);
+});
