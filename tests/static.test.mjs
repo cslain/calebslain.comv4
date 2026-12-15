@@ -82,3 +82,16 @@ test('lab/worx/levels.json parses', () => {
   const j = JSON.parse(read('lab/worx/levels.json'));
   assert.ok(j && typeof j === 'object' && Object.keys(j).length > 0);
 });
+
+// Safari slides a 49 px banner over the top of the page when the look is handed back. A pointer left in
+// that strip freezes the look, so the page refuses the look above a guard line and Close must sit on or
+// below that line: a click on a Close button above it would only ever get "Click to look around".
+test('lab: Safari Close buttons sit below the banner and on or below the look guard', () => {
+  const s = read('lab/index.html');
+  const top = s.match(/body\.saf #aclose, body\.saf #rclose, body\.saf #mclose \{ top: (\d+)px/);
+  const guard = s.match(/&&__my<(\d+)\)\{/);
+  assert.ok(top, 'the Safari Close rule (body.saf ... top) was not found');
+  assert.ok(guard, 'the look guard (__my<N) was not found');
+  assert.ok(+guard[1] >= 50, `look guard is ${guard[1]} px, inside the 49 px banner`);
+  assert.ok(+top[1] >= +guard[1], `Close is at ${top[1]} px, above the ${guard[1]} px guard line`);
+});
