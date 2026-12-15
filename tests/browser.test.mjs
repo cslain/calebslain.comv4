@@ -47,7 +47,7 @@ const errorsNow = () => log.pageErrors.length;
 
 test.before(async () => {
   srv = await startServer({ root, port: +process.env.PORT || 0 });
-  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: URL_PATH, mobile: PHONE, hook: TARGET === 'lab' });
+  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: URL_PATH, mobile: PHONE, hook: TARGET === 'lab', trackMedia: LAB });   // lab: every video the page plays is noted, to count the ones playing
   ({ page, log } = env);
 });
 test.after(async () => {
@@ -59,6 +59,13 @@ test.after(async () => {
 
 const T = (name, fn, timeout = SLOW) => test(`${TARGET}: ${name}`, { timeout }, fn);
 const TL = (name, fn, timeout) => LAB && T(name, fn, timeout);   // lab fixes not yet on the live page
+// Videos playing now: the hall films, and every other video the page has played (the sphere film aside).
+const playing = () => page.evaluate(() => {
+  let sph = null; try { sph = window.__gallery.sphereVideo(); } catch {}
+  const hall = window.__gallery.films().filter(f => !f.paused).length;
+  const other = [...(window.__media || [])].filter(v => !v.paused && v !== sph && !v.closest?.('[aria-hidden]')).length;
+  return { hall, other };
+});
 
 T('loads: data request answers 200 and the gallery becomes ready', async () => {
   await page.waitForFunction(() => window.__gallery && window.__gallery.ready === true, null, { timeout: READY_TIMEOUT, polling: 1000 });
@@ -148,6 +155,58 @@ if (PHONE) {
     assert.equal(await visible('#modal'), false);
     // After Close the view hands back to the visitor (pointer lock or the resume card is not asked here: Safari is the weak spot, see README).
     await shot('project-closed');
+  });
+
+  // The 3D picture is not drawn while a page is open, so the hall films are paused under it and carry on after Close.
+  TL('hall films pause while a project page is open and play again after Close', async () => {
+    await pose(0, 5, 0);
+    await page.waitForFunction(() => window.__gallery.films().some(f => !f.paused), null, { timeout: 60_000, polling: 500 });
+    const before = (await playing()).hall;
+    const title = await aimAt(() => true);
+    assert.ok(title, 'no painting to aim at');
+    await page.mouse.click(640, 360);
+    await page.waitForFunction(() => !document.getElementById('modal').hidden, null, { timeout: 30_000 });
+    await frames(3);
+    const during = (await playing()).hall;
+    await page.click('#mclose');
+    await page.waitForFunction(() => document.getElementById('modal').hidden, null, { timeout: 30_000 });
+    await frames(2);
+    const after = (await playing()).hall;
+    console.log(`NOTE [${TARGET}] hall films playing: before ${before}, page open ${during}, two frames after Close ${after}`);
+    assert.equal(during, 0, `${during} hall films kept playing under the open page`);
+    assert.ok(after > 0, 'no hall film playing again after Close');
+  });
+
+  // A hidden tab draws nothing (and runs no frames), so the films are paused and play again when it returns.
+  TL('films pause in a hidden tab and play again when it comes back', async () => {
+    for (const [name, x, z, yaw] of [['hall', 0, 5, 0], ['white gallery', 0, -50, 0]]) {
+      await pose(x, z, yaw);
+      await page.waitForFunction(() => window.__gallery.films().some(f => !f.paused) || [...(window.__media || [])].some(v => !v.paused),
+        null, { timeout: 60_000, polling: 500 });
+      await page.waitForTimeout(1500);
+      const before = await playing();
+      // A hidden page gets no animation frames: hold them back, let the frame already asked for run, then hide.
+      await page.evaluate(() => { window.__rafQ = []; window.__raf0 = window.requestAnimationFrame; window.requestAnimationFrame = cb => (window.__rafQ.push(cb), 0); });
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.waitForTimeout(1500);
+      const hidden = await playing();
+      await page.evaluate(() => {
+        delete document.hidden; delete document.visibilityState;
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.requestAnimationFrame = window.__raf0;
+        for (const cb of window.__rafQ.splice(0)) requestAnimationFrame(cb);
+      });
+      await frames(2);
+      const back = await playing();
+      console.log(`NOTE [${TARGET}] ${name}: films playing (hall + other) before ${before.hall}+${before.other}, hidden ${hidden.hall}+${hidden.other}, back ${back.hall}+${back.other}`);
+      assert.equal(hidden.hall + hidden.other, 0, `${name}: films kept playing in the hidden tab`);
+      assert.ok(back.hall + back.other >= before.hall + before.other, `${name}: fewer films playing after the tab came back`);
+    }
   });
 
   T('clicking the About portrait opens About; Close closes it', async () => {

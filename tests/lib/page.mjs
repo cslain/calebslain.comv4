@@ -7,7 +7,8 @@ const require = createRequire(import.meta.url);
 export const ARGS = ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader',
   '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'];
 
-export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false }) {
+// trackMedia: keeps every video the page calls play() on in window.__media (to count the ones playing).
+export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false, trackMedia = false }) {
   const { chromium, devices } = require('playwright');
   const browser = await chromium.launch({ args: ARGS });
   const ctx = await browser.newContext(mobile
@@ -46,6 +47,10 @@ export async function openPage({ root, base, url, mobile = false, out, allowHost
     let body = await r.text();
     if (body.includes(k)) body = body.replace(k, 'window.__T=c=>eval(c);' + k);
     await route.fulfill({ status: r.status(), headers: { ...r.headers(), 'content-length': String(Buffer.byteLength(body)) }, body });
+  });
+  if (trackMedia) await ctx.addInitScript(() => {
+    const seen = window.__media = new Set(), play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { if (this instanceof HTMLVideoElement) seen.add(this); return play.apply(this, arguments); };
   });
   await page.goto(base + url, { waitUntil: 'commit', timeout: 120000 });
   return { browser, ctx, page, log };
