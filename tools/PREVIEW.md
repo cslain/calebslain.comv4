@@ -8,8 +8,8 @@
 2. Download the repo (about 1.2 GB, give it a few minutes):
 
 ```
-git clone https://github.com/cslain/calebslain.comv4.git ~/calebslain-preview
-cd ~/calebslain-preview
+git clone https://github.com/cslain/calebslain.comv4.git ~/Dev/calebslain.comv4
+cd ~/Dev/calebslain.comv4
 git switch dev
 npm install
 ```
@@ -19,7 +19,7 @@ npm install
 ## Every time
 
 ```
-cd ~/calebslain-preview
+cd ~/Dev/calebslain.comv4
 npm run dev
 ```
 
@@ -41,4 +41,4 @@ If port 5173 is busy, it picks the next free one and prints the right links.
 
 ## Without Node
 
-`python3 ~/calebslain-preview/tools/preview.py` does the same job with no Node (links on port 8000, and you reload Safari yourself).
+`python3 ~/Dev/calebslain.comv4/tools/preview.py` does the same job with no Node (links on port 8000, and you reload Safari yourself).
