@@ -8,7 +8,9 @@ import GMETA from './glyphs/glyphs.js';
 // The alien glyph atlas (glyphs/atlas.webp): white glyphs on clear, tinted once per colour on first use
 const GLY=await new Promise(res=>{const i=new Image();i.onload=()=>res({img:i,meta:GMETA,tints:{}});i.onerror=()=>{console.warn('glyph atlas failed to load');res(null)};i.src='lab/worx/glyphs/atlas.webp'});
 function glyphTint(col){if(!GLY)return null;if(!GLY.tints[col]){const c=document.createElement('canvas');c.width=GLY.img.width;c.height=GLY.img.height;const x=c.getContext('2d');x.drawImage(GLY.img,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);GLY.tints[col]=c}return GLY.tints[col]}
-function drawGlyph(x,set,i,cx,cy,size,col='#1eea8c'){const s=GLY?.meta.sets[set];if(!s)return;const j=s.start+((i%s.count)+s.count)%s.count,C=GLY.meta.cell,cols=GLY.meta.cols;x.drawImage(glyphTint(col),(j%cols)*C,Math.floor(j/cols)*C,C,C,cx-size/2,cy-size/2,size,size)}
+function drawGlyph(x,set,i,cx,cy,size,col='#1eea8c'){const s=GLY?.meta.sets[set];if(!s)return;const j=s.start+((i%s.count)+s.count)%s.count,C=GLY.meta.cell,cols=GLY.meta.cols;x.drawImage(glyphCell(col,j),cx-size/2,cy-size/2,size,size)}
+/* Dec 16 (phone crash): one glyph cell tinted at a time and kept (96 px, 36 KB each). glyphTint made a 3072 x 4032 canvas (50 MB) per colour and kept it for the visit */
+const GCELL={};function glyphCell(col,j){const k=col+'|'+j;let c=GCELL[k];if(!c){const C=GLY.meta.cell,cols=GLY.meta.cols;c=document.createElement('canvas');c.width=c.height=C;const x=c.getContext('2d');x.drawImage(GLY.img,(j%cols)*C,Math.floor(j/cols)*C,C,C,0,0,C,C);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,C,C);GCELL[k]=c}return c}
 
 const W=.76,H=1.962,T=.03,DH=.1693;   // TALL DOOR build: the portal doors are DH taller, growing upward, so the main mandala's centre meets a 1.66 m eye
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
@@ -659,7 +661,7 @@ const addMat=(map,col=0xffffff)=>new THREE.MeshBasicMaterial({map,color:col,tran
 function plane(c,uw,uh=uw){const tx=tex(c);tx.anisotropy=8;return new THREE.Mesh(new THREE.PlaneGeometry(uw*UPM,uh*UPM),addMat(tx))}
 const place=(o,ux,uy,dz)=>{o.position.set((ux-128)*UPM,(331-uy)*UPM+DH/2,FACE-dz);o.userData.dz=dz;return o};
 function canvasU(uw,uh=uw,res=RES){const w=Math.ceil(uw*res),h=Math.ceil(uh*res),[c,x]=canvas(w,h);x.setTransform(res,0,0,res,w/2,h/2);return {c,x,uw:w/res,uh:h/res}}
-let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{const t=new THREE.CanvasTexture(glyphTint(G));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})());
+let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{/* Dec 16: tinted straight at the largest size the renderer takes (2048 on phones, where three.js shrank the 3072 x 4032 sheet itself through one more canvas) */const mx=window.__WXG?.rn?.capabilities?.maxTextureSize||16384,k=Math.min(1,mx/Math.max(GLY.img.width,GLY.img.height)),c=document.createElement('canvas');c.width=Math.floor(GLY.img.width*k);c.height=Math.floor(GLY.img.height*k);{const x=c.getContext('2d');x.drawImage(GLY.img,0,0,c.width,c.height);x.globalCompositeOperation='source-in';x.fillStyle=G;x.fillRect(0,0,c.width,c.height)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})());
 function glyphRing(r,w,set,n,noOuter,gk=.86,gm=.5){const s=GLY.meta.sets[set],C=GLY.meta.cell,cols=GLY.meta.cols,W0=GLY.img.width,H0=GLY.img.height,geo=new THREE.PlaneGeometry(1,1),off=new Float32Array(n*2);
  const mat=new THREE.MeshBasicMaterial({map:atlasTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
  mat.onBeforeCompile=sh=>{sh.uniforms.uCell={value:new THREE.Vector2(C/W0,C/H0)};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 uvOff;uniform vec2 uCell;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=uv*uCell+uvOff;')};mat.customProgramCacheKey=()=>'wxGlyphRing';
@@ -711,11 +713,14 @@ const portalMat=rt=>new THREE.ShaderMaterial({uniforms:{map:{value:rt.texture},r
   float lum=dot(c,vec3(.3,.6,.1));c+=(h2(gl_FragCoord.xy+fr*vec2(17.,31.))-.5)*uGrain*.14*(.35+.65*smoothstep(0.,.6,lum));
   vec2 q=(vUv-.5)*vec2(1.,.55);c*=1.-uVig*smoothstep(.18,.62,length(q))*.85;
   gl_FragColor=vec4(max(c,0.),1.);}`});
+/* Dec 16 (phone crash): the door's depth picture was drawn every frame within 14 m whichever way the visitor faced; now only while its face is in the view */
+const PHONE='ontouchstart'in window&&navigator.maxTouchPoints>0&&!matchMedia('(pointer: fine)').matches,FR=new THREE.Frustum(),FM=new THREE.Matrix4();
+const faceSeen=(face,cam)=>{cam.updateMatrixWorld();FM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);FR.setFromProjectionMatrix(FM);face.updateWorldMatrix(true,false);return FR.intersectsObject(face)};
 function chakraDoor(lit,cfg){
  const g=new THREE.Group(),CX=128,MY=162,PCH=6.6,HT=3.4,GAP=.22,P=CHAKRA;
  const bz=lit({color:0x040605,roughness:.55,metalness:.25,envMapIntensity:.4}),WL=cfg.well||.7,MUL=cfg.dzMul||1;
  const deepScene=new THREE.Scene(),root=new THREE.Group();root.matrixAutoUpdate=false;deepScene.add(root);const well=wellMesh();root.add(well);
- const rt=new THREE.WebGLRenderTarget(4,4,{samples:4,type:THREE.HalfFloatType}),face=new THREE.Mesh(new THREE.PlaneGeometry(W-.07,H+DH-.07),portalMat(rt));face.position.z=FACE;g.add(face);
+ const rt=new THREE.WebGLRenderTarget(4,4,{samples:PHONE?2:4,type:THREE.HalfFloatType})/* Dec 16: 2 samples on phones, as the gallery's own picture there */,face=new THREE.Mesh(new THREE.PlaneGeometry(W-.07,H+DH-.07),portalMat(rt));face.position.z=FACE;g.add(face);
  const HT2=H+DH;for(const [w,h,px,py] of [[W,.035,0,(HT2-.035)/2],[W,.035,0,-(HT2-.035)/2],[.035,HT2,(W-.035)/2,0],[.035,HT2,-(W-.035)/2,0]])g.add(new THREE.Mesh(new THREE.BoxGeometry(w,h,.03).translate(px,py,0),bz));
  g.add(tubeFrame(0x1eea8c,1,.03,.008,HT2));g.userData.tall=1;
  const deep=[];   // every plane that sits in depth, so the depth dial can move it
@@ -850,7 +855,7 @@ function chakraDoor(lit,cfg){
     V.set(Math.cos(ang)*rad,AYc+Math.sin(ang)*rad,FACE-z);M.compose(V,q,S3.setScalar(size));im.setMatrixAt(cnt[ki]++,M);const c=1.25*Math.min(1,f*7)/(1+z*.3);im.setColorAt(cnt[ki]-1,new THREE.Color(c,c,c))}
    H.K.forEach((im,i)=>{im.count=cnt[i];im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.material.color.setScalar(P.belts)})}
   // render what lies behind the face, from this camera, into the texture the face shows
-  if(ren&&cam){const s=ren.getDrawingBufferSize(new THREE.Vector2());if(rt.width!==s.x||rt.height!==s.y)rt.setSize(s.x,s.y);face.material.uniforms.res.value.copy(s);const U=face.material.uniforms;U.uT.value=tt;U.uGrain.value=P.grain;U.uHal.value=P.halation;U.uCA.value=P.chroma;U.uVig.value=P.vignette;U.uWeave.value=P.weave;U.uFlick.value=P.flicker;
+  if(ren&&cam&&(!rt.__drawn||faceSeen(face,cam))){rt.__drawn=1;/* the first draw always happens: the load-time dry run builds the shaders with it */const s=ren.getDrawingBufferSize(new THREE.Vector2());if(rt.width!==s.x||rt.height!==s.y)rt.setSize(s.x,s.y);face.material.uniforms.res.value.copy(s);const U=face.material.uniforms;U.uT.value=tt;U.uGrain.value=P.grain;U.uHal.value=P.halation;U.uCA.value=P.chroma;U.uVig.value=P.vignette;U.uWeave.value=P.weave;U.uFlick.value=P.flicker;
    g.updateWorldMatrix(true,false);root.matrix.copy(g.matrixWorld);root.matrixWorldNeedsUpdate=true;cam.updateMatrixWorld();
    const prev=ren.getRenderTarget(),cc=ren.getClearColor(new THREE.Color()),ca=ren.getClearAlpha();ren.setRenderTarget(rt);ren.setClearColor(0x000000,1);ren.clear();ren.render(deepScene,cam);ren.setRenderTarget(prev);ren.setClearColor(cc,ca)}
  }}}
