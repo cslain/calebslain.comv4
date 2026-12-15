@@ -12557,7 +12557,9 @@ const boot=async()=>{const G=window.__WXG;if(!G||!window.__WXD||busy)return;busy
  let pipeOn=false;const pipeNo=/[?&]wxpipe=0/.test(location.search)||(()=>{try{return localStorage.getItem('lab-worx-pipe')==='off'}catch{return false}})();
  const setPipe=on=>{if(on===pipeOn)return;pipeOn=on;window.__wxPipe=on?{pr:window.__wxPipeReq||Math.min(window.devicePixelRatio||1,1.3)}:null;setTimeout(()=>window.__WXH&&window.__WXH.or(),0)};/* outside the frame: the resize redraws a frame, and this runs inside one */
  window.__wxTick=()=>{const t=performance.now()/1e3,e=G.eye(),dd=Math.hypot(e.x-DP.x,e.z-DP.z);setPipe(!pipeNo&&!G.inWhite()&&dd<(pipeOn?16:14));if(G.inWhite())return;VT&&VT.update(t);if(!D.unlocking&&Math.hypot(e.x-DP.x,e.z-DP.z)>14)return;D.update(t,ft.camera,G.rn)}};
-setTimeout(()=>{if(!window.__WX)window.__wxErr&&__wxErr('the door styles had not started 90 s after the page opened (WXG '+!!window.__WXG+', WXD '+!!window.__WXD+')')},90000);
+/* Counts only seconds in which the page drew a frame: the loader waits on animation frames, which stop while the page is hidden,
+   so a load left in the background used to trip this at 90 s by the clock (Slain 15:53). */
+{let n=0,beat=0,done=!1;const raf=()=>{beat=1;done||requestAnimationFrame(raf)};requestAnimationFrame(raf);const iv=setInterval(()=>{if(window.__WX){done=!0;clearInterval(iv);return}if(!beat)return;beat=0;if(++n<90)return;done=!0;clearInterval(iv);window.__wxErr&&__wxErr('the door styles had not started after 90 s of the page drawing (WXG '+!!window.__WXG+', WXD '+!!window.__WXD+')')},1000)}
 window.__wxBoot=()=>boot().catch(e=>{console.warn('3D WORX doors',e);window.__wxErr&&__wxErr('boot: '+(e&&(e.stack||e.message)||e))});window.__wxBoot();
 </script>
 </body>
