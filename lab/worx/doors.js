@@ -1098,6 +1098,8 @@ vec3 portal(){float fr=floor(uT*24.);vec2 px=1./uRes;
  float hl=dot(hal/12.,vec3(.3,.6,.1));c+=vec3(1.,.28,.12)*hl*uHal*1.6;c*=1.+uFlick*.09*(fh1(fr*1.7)*2.-1.);
  float lum=dot(c,vec3(.3,.6,.1));c+=(fh2(gl_FragCoord.xy+fr*vec2(17.,31.))-.5)*uGrain*.14*(.35+.65*smoothstep(0.,.6,lum));return max(c,0.);}
 void main(){V=normalize(vP-cameraPosition);cosv=max(dot(V,-uNrm),.06);
+ /* Slain 16:18: from inside the carriage this window into the door's depth showed through the train's side windows. Seen from the carriage it may only show through the doorway: the ray to it must cross the doorway's plane (x .97) inside the opening */
+ if(cameraPosition.x<.97){float t=(.97-cameraPosition.x)/max(vP.x-cameraPosition.x,1e-4);vec3 q=cameraPosition+(vP-cameraPosition)*t;if(abs(q.z-uO.z)>.42||q.y>2.2||q.y<-.05)discard;}
  vec3 c=vec3(.0015,.0025,.0022);float s0=dot(vP-uO,uDir);
  c=portal();c=mix(c,vec3(.004,.006,.005),step(uMar,abs(vP.z-uO.z)));   // the door's dark margin inside its tube, carried on
 // the edges: corner seams where the ceiling meets the walls, a line where it meets the doorway, a line where it ends over the basement
