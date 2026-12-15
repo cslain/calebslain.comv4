@@ -12488,7 +12488,7 @@ const boot=async()=>{const G=window.__WXG;if(!G||!window.__WXD||busy)return;busy
   DM=await import(__wxURL('./lab/worx/doors.js?r='+Date.now()));say('doors.js loaded at a fresh address')}
  const {doors,openLockPad}=DM;
  const D=doors(G.lit);if(!D)return;window.__WX=D;
- const K='lab-worx-door',ft=G.ft;let pick='Rotor: chakra';try{const s=localStorage.getItem(K);if(D.names.includes(s))pick=s}catch{}
+ const K='lab-worx-door',ft=G.ft;let pick='Halos: centred, sixteen deep';try{const s=localStorage.getItem(K);if(D.names.includes(s))pick=s}catch{}
  /* 3D WORX levels: the test page's exact settings, as its "Copy all levels" button gives them. lab/worx/levels.json is the lab's copy;
     a block pasted anywhere in the lab (Cmd+V) is kept in this browser. The newer of the two (by its "copied" time) is used.
     A block is applied in full once, when it is new: door style, train lights, exposure, glow. After that [ ] and the tuner (T) move
