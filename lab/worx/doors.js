@@ -798,7 +798,7 @@ function chakraDoor(lit,cfg){
   const {c:rc,x:rx}=canvasU(6,64,8);const gd=rx.createLinearGradient(0,-32,0,26);gd.addColorStop(0,'rgba(170,255,220,0)');gd.addColorStop(1,'rgba(170,255,220,.5)');rx.fillStyle=gd;rx.fillRect(-.7,-32,1.4,58);
   rx.fillStyle='rgba(225,255,240,1)';rx.beginPath();rx.arc(0,28,2.2,0,TAU);rx.fill();
   const N=1700,im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),addMat(tex(rc)),N);im.frustumCulled=false;root.add(im);
-  const drops=Array.from({length:N},()=>{const z=.08+Math.pow(R(),1.5)*(cfg.depths==='serpent'||cfg.depths==='fade'?11:6),spread=.38+z*.62;const top=(.95+z*.45)+.3,bot=5.4+z*.3;return {x:(R()*2-1)*spread,y:top-R()*(top+bot),z,v:.04+R()*.1,ph:R()*TAU,f:.25+R()*.5,top,bot}});   // Slain 11:53: they fall on past the door's foot, all along the ceiling's window
+  const drops=Array.from({length:N},()=>{const z=.08+Math.pow(R(),1.5)*(cfg.depths==='serpent'||cfg.depths==='fade'?11:6),spread=.5+z*.75;const top=(.95+z*.45)+.3,bot=5.4+z*.3;/* Slain 15:05: spread wider and thinned in the middle, so more falls in the black to either side and less over the rings */return {x:(R()<.5?-1:1)*spread*(.2+.8*Math.sqrt(R())),y:top-R()*(top+bot),z,v:.04+R()*.1,ph:R()*TAU,f:.25+R()*.5,top,bot}});   // Slain 11:53: they fall on past the door's foot, all along the ceiling's window
   const M4=new THREE.Matrix4(),col=new THREE.Color();drops.forEach((r,i)=>im.setColorAt(i,col.setScalar(1.7/(1+r.z*.45))));
   rain={im,drops,M4,last:-1};Object.assign(rain,{mirrors,locked,helix})}
  // the reading slot over the main stack, and its flare when everything lines up
@@ -822,7 +822,7 @@ function chakraDoor(lit,cfg){
   for(const p of planes)p.material.color.setScalar(P.planes);
   for(const p of planes)p.material.color.setScalar(P.planes*p.userData.fade);
   if(rain){const dt=rain.last<0?0:Math.min(.05,tt-rain.last);rain.last=tt;
-   rain.drops.forEach((r,i)=>{/* Slain 15:02: no more gusts (each drop used to surge and stall on its own sine); every drop falls at a steady speed, slower the further back it is */const s=(.11+r.v)/(1+r.z*.15);r.y-=s*dt;if(r.y<-(r.bot??r.top)){r.y=r.top;r.x=-r.x}
+   rain.drops.forEach((r,i)=>{const s=r.v*(.08+2.2*Math.max(0,Math.sin(tt*r.f+r.ph))**6);   /* Slain 15:05: the gusts stay (the steady fall looked worse) */r.y-=s*dt;if(r.y<-(r.bot??r.top)){r.y=r.top;r.x=-r.x}
     rain.M4.makeScale(.004+r.z*.0025,(.018+s*.5)*(1+r.z*.3),1).setPosition(r.x,r.y,FACE-r.z*P.depth);rain.im.setMatrixAt(i,rain.M4)});
    rain.im.instanceMatrix.needsUpdate=true;rain.im.material.color.setScalar(P.rain)}
   if(rain?.mirrors?.length)for(const q of rain.mirrors){const r=q.src,a=r.mesh.rotation.z;q.m.rotation.z=q.flip?-a:a;q.m.material.color.setScalar(P.rings*q.fade);q.m.material.opacity=r.a??1}
