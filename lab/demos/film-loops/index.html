@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Film loops: current and lighter copies</title>
+<style>body{font:16px/1.4 -apple-system,Helvetica,sans-serif;margin:16px;background:#111;color:#eee}
+.pair{display:flex;gap:8px;flex-wrap:wrap}figure{margin:0;flex:1 1 300px}video{width:100%;background:#000;display:block}
+figcaption{font-size:14px;color:#aaa}button{font-size:16px;padding:8px 14px}h2{margin:20px 0 4px;font-size:18px}p{margin:2px 0 8px;color:#bbb}</style></head><body>
+<h1>Film loops: current and lighter copies</h1>
+<p>Left is what the gallery uses now. Right is a lighter copy. Nothing here is live. Both play together.</p>
+<button id="go">Play all</button>
+<section><h2>wall2/r34.mp4</h2>
+<p>Before: 4.19 MB, 1920x1080 &nbsp; After: 0.83 MB, 960x540 &nbsp; Similarity 0.988 (1.000 = identical)</p>
+<div class="pair"><figure><video muted loop playsinline preload="auto" data-src="../../../media/wall2/r34.mp4"></video><figcaption>Current</figcaption></figure>
+<figure><video muted loop playsinline preload="auto" data-src="candidates/wall2/r34.mp4"></video><figcaption>Lighter copy</figcaption></figure></div></section>
+<section><h2>wall2/demon.mp4</h2>
+<p>Before: 1.15 MB, 1280x640 &nbsp; After: 0.70 MB, 960x480 &nbsp; Similarity 0.993 (1.000 = identical)</p>
+<div class="pair"><figure><video muted loop playsinline preload="auto" data-src="../../../media/wall2/demon.mp4"></video><figcaption>Current</figcaption></figure>
+<figure><video muted loop playsinline preload="auto" data-src="candidates/wall2/demon.mp4"></video><figcaption>Lighter copy</figcaption></figure></div></section>
+<section><h2>wall2/magvr.mp4</h2>
+<p>Before: 0.63 MB, 1280x640 &nbsp; After: 0.43 MB, 960x480 &nbsp; Similarity 0.997 (1.000 = identical)</p>
+<div class="pair"><figure><video muted loop playsinline preload="auto" data-src="../../../media/wall2/magvr.mp4"></video><figcaption>Current</figcaption></figure>
+<figure><video muted loop playsinline preload="auto" data-src="candidates/wall2/magvr.mp4"></video><figcaption>Lighter copy</figcaption></figure></div></section>
+<section><h2>wall2/iao.mp4</h2>
+<p>Before: 1.43 MB, 1280x720 &nbsp; After: 0.93 MB, 960x540 &nbsp; Similarity 0.992 (1.000 = identical)</p>
+<div class="pair"><figure><video muted loop playsinline preload="auto" data-src="../../../media/wall2/iao.mp4"></video><figcaption>Current</figcaption></figure>
+<figure><video muted loop playsinline preload="auto" data-src="candidates/wall2/iao.mp4"></video><figcaption>Lighter copy</figcaption></figure></div></section>
+<section><h2>wall2/mfd.mp4</h2>
+<p>Before: 1.31 MB, 1280x720 &nbsp; After: 0.76 MB, 960x540 &nbsp; Similarity 0.990 (1.000 = identical)</p>
+<div class="pair"><figure><video muted loop playsinline preload="auto" data-src="../../../media/wall2/mfd.mp4"></video><figcaption>Current</figcaption></figure>
+<figure><video muted loop playsinline preload="auto" data-src="candidates/wall2/mfd.mp4"></video><figcaption>Lighter copy</figcaption></figure></div></section>
+
+<script>
+var vs=[].slice.call(document.querySelectorAll('video'));
+vs.forEach(function(v){v.src=v.getAttribute('data-src');});
+function sync(){[].slice.call(document.querySelectorAll('.pair')).forEach(function(p){var a=p.querySelectorAll('video');if(Math.abs(a[0].currentTime-a[1].currentTime)>0.08){a[1].currentTime=a[0].currentTime;}});}
+function play(){vs.forEach(function(v){v.currentTime=0;var r=v.play();if(r&&r.catch)r.catch(function(){});});}
+document.getElementById('go').onclick=play;
+setInterval(sync,500);
+vs.forEach(function(v){var p=v.play();if(p&&p.catch)p.catch(function(){});});
+</script></body></html>
