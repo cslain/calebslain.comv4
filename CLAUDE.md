@@ -2,6 +2,8 @@
 
 Written Dec 15, 2026, 22:20 Tokyo, from the "SLAINSITE 4.0" chat. Read this first, then `docs/lab-dec15-notes.md` in this repo (Dec 15 in detail).
 
+**How the agent works (manager and subagents, worktrees, models, automated tests) is set in `AgentWorkflow.md`. That file changes only with Slain's approval.**
+
 Docs named `claude/...` below live in the claude.ai Project "calebslain.com", not in this repo. If you cannot open that Project, ask Slain to have them copied here. This repo is public: keep credentials, personal details and private notes out of it.
 
 ## Who you are working for

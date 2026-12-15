@@ -1,0 +1,49 @@
+# Agent workflow
+
+The one source of truth for how the managing agent works on this repo. Slain set these rules on Dec 15, 2026.
+
+**This file changes only with Slain's approval.** An agent may propose an edit in chat. It may not commit one until he says yes. Where this file and `CLAUDE.md` disagree about process, this file wins. `CLAUDE.md` still holds the project facts and the non-negotiable rules (live changes need his word, hold pushes while 3D WORX is pushing, no credentials, no commercial music).
+
+## 1. The manager orchestrates
+
+The agent Slain talks to is the manager. It does not write site code itself.
+
+- It reads enough to brief well, splits the work, hands each piece to a subagent, checks what comes back, and reports to Slain.
+- It may do the small things that cost more to hand off than to do: reading files, running the tests, checking a diff, merging, and editing this file once he has approved the change.
+- It reports the way `CLAUDE.md` asks: result first, short, honest about what was and was not seen.
+
+## 2. Subagents work in their own worktrees
+
+- Every subagent gets its own git worktree and its own branch, started from the latest `origin/main`. No two agents share a working folder.
+- One job per subagent, with a brief that stands alone: the goal, the files it may touch, the files it may not, how to check the result, and what to report.
+- When the job is done and checked, the subagent fetches, rebases on `origin/main`, and merges into `main`. It never force-pushes. If the rebase touches `states/`, it checks those files for conflict markers.
+- A subagent pushes only the files its brief allowed. If the diff holds anything else, it stops and reports.
+- Lab work (`lab/`) merges without asking. Anything that changes the live page (`index.html` at the root, promoting the lab, the public artifact) waits for Slain's word, as before.
+
+## 3. The cheapest model that does the job well
+
+The manager picks each subagent's model for cost against need, and says which it picked when that is useful.
+
+| Job | Model |
+|---|---|
+| Finding things, reading, listing, simple checks, running the tests and reading the result | Haiku |
+| Most building: tests, tooling, ordinary fixes with a clear cause, docs | Sonnet |
+| Hard problems in the minified page: shaders, render order, frame rate, bugs with no known cause | Opus |
+| Anything where a wrong answer is costly and the above have failed | The manager's own model, as a last resort |
+
+Start low. Move up a tier only when the cheaper model has failed or the job plainly needs it.
+
+## 4. Automated tests
+
+- The suite lives in `tests/`. It covers the fundamentals for both the live page and the lab: the page loads, Enter works, the picture is drawn, moving works, clicking opens what it should and Close closes it, both worlds render, the phone layout loads.
+- **The tests run in the background in their own instance**: a separate worktree, its own port, its own browser (`tests/run-bg.sh`). A test run never touches another agent's working folder and never blocks one.
+- The fast checks run before every merge to `main`. The full suite runs in the background after every merge to `main`, and before any promotion of the lab to live.
+- **The suite grows with the work.** Each new feature or fix gets a test in the same job when a test can catch it. Each bug Slain reports gets a test that fails before the fix and passes after, when it can be reproduced here.
+- A failing test is never skipped, weakened or deleted to get a pass. The manager reports it to Slain with the evidence.
+- The tests run in headless Chrome with software rendering. They cannot run Safari, a trackpad or a real phone. A pass means "works in headless Chrome". Reports say so.
+
+## 5. What Slain hears
+
+- A job that will run past ten minutes is announced before it starts.
+- After each merge: one line on what changed, and the test result once the background run finishes.
+- Failures, held work and anything unverified go near the top.
