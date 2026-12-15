@@ -1,8 +1,8 @@
 {
- "copied": "2026-12-15T08:15:00.000Z",
+ "copied": "2026-12-15T11:30:00.000Z",
  "build": "4.0 train test · TALL DOOR",
  "version": 2,
- "note": "Slain's own levels from the test page: lights, door and chakra from his pasted blocks (Dec 15 17:13), the rest read off his panel screenshots (14:16). Door: Halos: centred, sixteen deep. Hover glow off, stairwell train wood, lock pad cipher dial, outside reversed. 'outsideBakedLake' is his baked-lake block, kept for when that lake comes to the lab; the lab's outside is its own lake renderer and has none of these dials.",
+ "note": "Slain's own levels from the test page. Lights and the baked-lake block from his paste of Dec 15 20:30; chakra from 17:13; the rest read off his panel screenshots (14:16). Door: Halos: centred, sixteen deep. Hover glow off, stairwell train wood, lock pad cipher dial, outside reversed. Train Exposure is 1.49 (his 20:30 paste; a 1.39 he dialled in the lab at 18:08 is superseded). 'outsideBakedLake' is kept for when that lake comes to the lab; the lab's outside is its own lake renderer and has none of these dials.",
  "lights": {
   "Exposure": 1.49,
   "Ambient, lower": 1.66,
@@ -54,7 +54,7 @@
   "Warm / cool": 0,
   "Sky and peaks": 1,
   "Haze": 1.08,
-  "Shore mist": 1.71,
+  "Shore mist": 1.74,
   "Mist height": -1.36,
   "Waterline mist": 0.26,
   "Coast mist on water": 0.42,
