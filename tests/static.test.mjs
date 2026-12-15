@@ -35,6 +35,16 @@ test('the lab page has <base href="../">', () => {
   assert.match(read('lab/index.html'), /<base href="\.\.\/">/);
 });
 
+test('the lab intro card is the old design: CALEB SLAIN title, both buttons, hall blurred at least 4 px', () => {
+  const s = read('lab/index.html');
+  const card = s.slice(s.indexOf('<div id="intro"'), s.indexOf('<div id="keypad"'));
+  assert.match(card, /<h1>CALEB SLAIN<\/h1>/, 'intro title is not CALEB SLAIN');
+  assert.match(card, /id="enter"[^>]*>.*to explore the gallery/, 'intro has no "to explore the gallery" button');
+  assert.match(card, /id="jump"[^>]*>.*to portfolio view/, 'intro has no "to portfolio view" button');
+  const blur = [...s.matchAll(/#intro\s*\{[^}]*backdrop-filter:\s*blur\((\d+(?:\.\d+)?)px/g)].map(m => +m[1]);
+  assert.ok(blur.length && Math.max(...blur) >= 4, 'intro backdrop blur is under 4 px');
+});
+
 const gallery = () => JSON.parse(read('data/gallery2.json'));
 
 test('gallery data parses and has films, pictures and sizes', () => {

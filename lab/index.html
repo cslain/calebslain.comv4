@@ -381,24 +381,19 @@ body.onscreen #reticle { width: 9px; height: 9px; margin: -4.5px; background: #1
 
   /* Safari on a computer: when the look is handed back, Safari slides a 49 px banner ("Your mouse pointer is hidden") in over the top of the page and the page moves down under it. A pointer resting in that top strip (where Close used to be, 14 to 45 px down) ends up over the banner, and Safari then sends the page no movement at all: the look is granted but frozen. So Close sits below the strip, and 28 px in from the right, clear of the page's scrollbar when macOS shows one. Slain confirmed the fix at 72 px on Dec 15 and asked for it higher: 52 px is just under the banner. The look is refused above the same line (__my<52 in kh), so the two numbers move together */
   body.saf #aclose, body.saf #rclose, body.saf #mclose { top: 52px; right: 28px; }
-  /* intro, Dec 15 (Slain picked mockup A, 4.5 px): the hall stays dark and soft behind a compact card in the lower left. These rules override the wide layout above */
-  #intro { align-items: flex-start; justify-content: flex-end; padding: clamp(24px, 4.4vw, 64px); background: linear-gradient(90deg, rgba(2,7,5,.84), rgba(2,7,5,.62)); -webkit-backdrop-filter: blur(4.5px) saturate(.85); backdrop-filter: blur(4.5px) saturate(.85); }
-  #intro .sp { display: none; }
-  #intro .label { width: min(380px, 100%); margin: 0; font-size: 11px; letter-spacing: .06em; }
-  #intro .ihead { display: block; margin: 0 0 18px; padding-bottom: 22px; border-bottom: 1px solid rgba(30,234,140,.35); }
-  #intro .ihead h1 { font: 500 22px/1.25 var(--mono); letter-spacing: .32em; white-space: normal; }
-  #intro .ihead p { margin: 10px 0 0; text-align: left; font-size: 11px; line-height: 1.7; color: rgba(200,255,225,.72); }
-  #intro .irows { grid-template-columns: 1fr; row-gap: 9px; }
-  #intro .r { grid-template-columns: 7.8em minmax(0, 1fr); column-gap: 16px; font-size: 10.5px; letter-spacing: .08em; color: rgba(200,255,225,.75); }
-  #intro .r .k { gap: 3px; }
-  #intro kbd { font: 400 9.5px/1 var(--mono); letter-spacing: .04em; border-width: 1px; border-color: rgba(30,234,140,.55); border-radius: 3px; padding: 3px 6px 2px; }
-  #intro #ways { width: min(380px, 100%); display: flex; gap: 10px; margin: 28px 0 0; font-size: 11px; }
-  #intro #ways .or { display: none; }
-  #intro #enter, #intro #jump { padding: 12px 18px 11px; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; border-width: 1px; border-radius: 0; background: rgba(30,234,140,.08); }
-  #intro #jump { background: none; border-color: rgba(255,255,255,.4); color: #e8fff2; }
-  /* Rainbow outline on hover, as on the old landing card (Slain, Dec 15 17:07). The two rules above outranked the hover rule's background, which is what draws the outline, so only its glow showed */
-  #intro #enter:hover, #intro #jump:hover, #intro #enter:focus-visible, #intro #jump:focus-visible { border-width: 2px; padding: 11px 17px 10px; border-color: transparent; background: linear-gradient(rgba(5,10,8,.94), rgba(5,10,8,.94)) padding-box, linear-gradient(90deg, #1eea8c, #5fe8ff, #8f9bff, #d58bff, #ff8fcf, #ffd27a, #1eea8c, #5fe8ff, #8f9bff) border-box; background-size: 100% 100%, 300% 100%; }
-  #intro #enter b, #intro #jump b { font-weight: 500; }
+  /* intro, Dec 16: the old landing card is back (title and blurb on top, key hints in two columns, two wide buttons), drawn about 18% smaller and with more air around it, over the hall kept dark and soft (4.5 px blur). The button hover is the base rule above (rainbow outline). Phones keep the base layout */
+  #intro { background: rgba(2,7,5,.7); -webkit-backdrop-filter: blur(4.5px) saturate(.85); backdrop-filter: blur(4.5px) saturate(.85); }
+  @media (min-width: 761px) {
+    #intro .label { width: min(960px, 70vw); margin-bottom: 5em; font-size: clamp(12px, .9vw, 14px); }
+    #intro .ihead { margin-bottom: 4.1em; }
+    #intro .ihead h1 { font-size: 1.5em; }
+    #intro .irows { row-gap: 1.3em; }
+    #intro .r { grid-template-columns: 10.4em minmax(0, 1fr); }
+    #intro .r.right { grid-template-columns: auto minmax(0, 1fr); }
+    #intro kbd { padding: .28em .55em .26em; }
+    #intro #ways { width: min(960px, 70vw); gap: 1.3em; font-size: calc(1.12 * clamp(12px, .9vw, 14px)); }
+    #intro #enter, #intro #jump { padding: .82em 1em .76em; }
+  }
 </style>
 </head>
 <body>
@@ -430,23 +425,24 @@ body.onscreen #reticle { width: 9px; height: 9px; margin: -4.5px; background: #1
   <i class="sp two"></i>
   <div class="label">
     <div class="ihead">
-      <h1>THE SECRET GALLERY</h1>
-      <p>Films &amp; docs in the green gallery.<br>Branded work in the white gallery.</p>
+      <h1>CALEB SLAIN</h1>
+      <p>Films &amp; docs in the green gallery.<br>Branded in the white gallery.</p>
     </div>
     <div class="irows">
-      <div class="r desk"><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>walk</span></div>
-      <div class="r desk"><span class="k"><kbd>Shift</kbd></span><span>walk faster</span></div>
-      <div class="r desk"><span class="k"><kbd>Mouse</kbd></span><span>look around</span></div>
-      <div class="r desk"><span class="k"><kbd>N</kbd><kbd>L</kbd></span><span>night &middot; flashlight</span></div>
-      <div class="r desk"><span class="k"><kbd>Esc</kbd></span><span>exit</span></div>
-      <div class="r tch"><span class="k"><kbd>Left thumb</kbd></span><span>walk</span></div>
-      <div class="r tch"><span class="k"><kbd>Right thumb</kbd></span><span>look around</span></div>
+      <div class="r desk"><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>or ARROWS to walk</span></div>
+      <div class="r right desk"><span class="k"><kbd>Shift</kbd></span><span>to walk faster</span></div>
+      <div class="r desk"><span class="k"><kbd>Mouse</kbd></span><span>to look around</span></div>
+      <div class="r right desk"><span class="k"><kbd>Esc</kbd></span><span>to exit</span></div>
+      <div class="r desk"><span class="k"><kbd>N</kbd></span><span>for night</span></div>
+      <div class="r right desk"><span class="k"><kbd>L</kbd></span><span>toggle flashlight on/off</span></div>
+      <div class="r tch"><span class="k"><kbd>Left thumb</kbd></span><span>to walk</span></div>
+      <div class="r right tch"><span class="k"><kbd>Right thumb</kbd></span><span>to look around</span></div>
     </div>
   </div>
   <div id="ways">
-    <button id="enter" type="button" disabled><b>Enter gallery</b></button>
+    <button id="enter" type="button" disabled><b><span class="desk">ENTER</span><span class="tch">TAP</span></b> to explore the gallery</button>
     <i class="or">or</i>
-    <button id="jump" type="button" disabled><b>Portfolio view</b></button>
+    <button id="jump" type="button" disabled><b>SKIP</b> to portfolio view</button>
   </div>
   <i class="sp"></i>
 </div>
