@@ -1,13 +1,5 @@
 [
  {
-  "dir": "1213-1503-lighting-looks",
-  "label": "lighting looks",
-  "note": "Golden-hour hall and train, moonlit R34L17Y room and desert",
-  "date": "Dec 13, 15:03 Tokyo",
-  "commit": "404954d",
-  "pin": false
- },
- {
   "dir": "1213-1828-brighter-hall",
   "label": "brighter hall",
   "note": "Brighter main hall, raking sun in the white room, trackpad look fix, room tuner (T)",
@@ -92,6 +84,14 @@
   "label": "worx vault port",
   "note": "Before porting the test's stairwell, ceiling window, lock pad scripts and vault door (no subway) into the lab",
   "date": "Dec 15, 13:19 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1415-live-falls-lit",
+  "label": "live falls lit",
+  "note": "Live site with the waterfalls room's lighting-lab port (uplights, haze), before reverting it",
+  "date": "Dec 15, 14:15 Tokyo",
   "commit": "",
   "pin": false
  }
