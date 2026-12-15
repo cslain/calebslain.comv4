@@ -1,13 +1,5 @@
 [
  {
-  "dir": "1212-0821-sound-pass",
-  "label": "sound pass",
-  "note": "Campfire, hall tone, quieter white gallery, muffled Ford room",
-  "date": "Dec 12, 08:21 Tokyo",
-  "commit": "d3e12d0",
-  "pin": false
- },
- {
   "dir": "1213-1300-radio",
   "label": "radio",
   "note": "Radio on the centre table playing the Frequencies songs",
@@ -93,6 +85,14 @@
   "note": "Lab before the 3D WORX levels file and the test's picture chain near the door",
   "date": "Dec 15, 10:22 Tokyo",
   "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1215-lab-falls-lit",
+  "label": "lab falls lit",
+  "note": "Lab with the waterfalls room's lighting-lab port (uplights, haze), before reverting it",
+  "date": "Dec 15, 12:15 Tokyo",
+  "commit": "9653f33",
   "pin": false
  }
 ]
