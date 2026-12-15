@@ -59,7 +59,7 @@ test.before(async () => {
   srv = await startServer({ root, port: +process.env.PORT || 0, overlay: LAB_REF });
   if (LAB_REF) console.log(`NOTE [${LABEL}] lab folder served from commit ${LAB_REF.short} (TEST_LAB_REF)`);
   env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: URL_PATH, mobile: PHONE, hook: TARGET === 'lab', trackMedia: FILMS, label: LABEL,
-    films: FILMS,
+    films: FILMS, lock: process.env.TEST_POINTER_LOCK !== '0',
     hold: FILMS ? /\/media\/adv\/[^?#]*\.mp4/ : null });   // films group: every video the page plays is noted; the advertising films wait for the portfolio test (a slow line)
   ({ page, log } = env);
 });

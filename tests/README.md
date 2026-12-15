@@ -19,6 +19,7 @@ First run needs `npm install` (three.js r170, which the lab page normally takes 
 | `TEST_VIEWPORT=1280x720` | Desktop picture size (default 960x540, same shape, a quarter fewer pixels). |
 | `TEST_DPR=0.5` | Pixel density, for a very crowded machine. |
 | `TEST_NEED_MB`, `TEST_WAIT_MS` | How much free memory a browser waits for before it starts (default 6500) and how long it waits (default 45 min). |
+| `TEST_POINTER_LOCK=0` | Refuse the pointer lock (the page falls back to drag-to-look). Verified Dec 15 on live: held memory at Enter 2,855 to 2,280 MB, whole run 3,387 to 2,329 MB, which confirms the mouse-event pile-up (see Known below). Not the default: the key-walk, film-painting click and About checks need the real lock and fail without it (3 failures), and releasing the lock after Enter (`document.exitPointerLock`) saved 330 MB but made the painting click fail too. All browser tests therefore run with the real lock; only phone-memory's computer profile refuses it. |
 | `TEST_CHROME_ARGS="--flag ..."` | Extra Chromium flags, to try one. |
 
 ## Memory

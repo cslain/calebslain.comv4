@@ -19,7 +19,7 @@ export const VIEWPORT = (() => { const [w, h] = (process.env.TEST_VIEWPORT || '9
 // hold: a RegExp of local requests to keep waiting until release() is called (to play a slow line).
 // trackMedia: keeps every video the page calls play() on in window.__media (to count the ones playing).
 // films: false answers every film request with a refusal, so no video is decoded (most checks are not about films).
-export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false, trackMedia = false, hold = null, films = true, label = '' }) {
+export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false, trackMedia = false, hold = null, films = true, label = '', lock = process.env.TEST_POINTER_LOCK !== '0' ? true : false }) {
   const { chromium, devices } = require('playwright');
   await waitForMemory({ label: label || url });   // never start a browser while the machine's memory limit is nearly used up
   const browser = await chromium.launch({ args: ARGS });
@@ -27,6 +27,9 @@ export async function openPage({ root, base, url, mobile = false, out, allowHost
   const ctx = await browser.newContext(mobile
     ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }
     : { viewport: VIEWPORT, ...(process.env.TEST_DPR ? { deviceScaleFactor: +process.env.TEST_DPR } : {}) });   // TEST_DPR=0.5: a quarter of the picture memory, for a crowded machine
+  // lock: false answers requestPointerLock with a refusal, as a browser may; the page falls back to drag-to-look. Headless Chromium queues
+  // mouse events faster than a software-drawn page takes them once the lock is held (+1.9 GB in 30 s measured Dec 16), see tests/README.md.
+  if (!lock) await ctx.addInitScript(() => { Element.prototype.requestPointerLock = () => Promise.reject(new Error('refused by the test harness')); });
   const page = await ctx.newPage();
   page.setDefaultTimeout(180000); // frames are slow under software rendering
   const log = { pageErrors: [], console: [], failed: [], badStatus: [], dataStatus: null };
