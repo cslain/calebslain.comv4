@@ -378,6 +378,23 @@ body.onscreen #reticle { width: 9px; height: 9px; margin: -4.5px; background: #1
   /* on touchscreens no text can be selected anywhere (the script, bio and project pages included), so a tap that misses a
      button, such as Close, never starts a selection; long-pressing a link still opens its menu */
   @media (pointer: coarse) { *, *::before, *::after { user-select: none !important; -webkit-user-select: none !important; -webkit-touch-callout: none; } a { -webkit-touch-callout: default; } }
+
+  /* intro, Dec 15 (Slain picked mockup A, 4.5 px): the hall stays dark and soft behind a compact card in the lower left. These rules override the wide layout above */
+  #intro { align-items: flex-start; justify-content: flex-end; padding: clamp(24px, 4.4vw, 64px); background: linear-gradient(90deg, rgba(2,7,5,.84), rgba(2,7,5,.62)); -webkit-backdrop-filter: blur(4.5px) saturate(.85); backdrop-filter: blur(4.5px) saturate(.85); }
+  #intro .sp { display: none; }
+  #intro .label { width: min(380px, 100%); margin: 0; font-size: 11px; letter-spacing: .06em; }
+  #intro .ihead { display: block; margin: 0 0 18px; padding-bottom: 22px; border-bottom: 1px solid rgba(30,234,140,.35); }
+  #intro .ihead h1 { font: 500 22px/1.25 var(--mono); letter-spacing: .32em; white-space: normal; }
+  #intro .ihead p { margin: 10px 0 0; text-align: left; font-size: 11px; line-height: 1.7; color: rgba(200,255,225,.72); }
+  #intro .irows { grid-template-columns: 1fr; row-gap: 9px; }
+  #intro .r { grid-template-columns: 7.8em minmax(0, 1fr); column-gap: 16px; font-size: 10.5px; letter-spacing: .08em; color: rgba(200,255,225,.75); }
+  #intro .r .k { gap: 3px; }
+  #intro kbd { font: 400 9.5px/1 var(--mono); letter-spacing: .04em; border-width: 1px; border-color: rgba(30,234,140,.55); border-radius: 3px; padding: 3px 6px 2px; }
+  #intro #ways { width: min(380px, 100%); display: flex; gap: 10px; margin: 28px 0 0; font-size: 11px; }
+  #intro #ways .or { display: none; }
+  #intro #enter, #intro #jump { padding: 12px 18px 11px; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; border-width: 1px; border-radius: 0; background: rgba(30,234,140,.08); }
+  #intro #jump { background: none; border-color: rgba(255,255,255,.4); color: #e8fff2; }
+  #intro #enter b, #intro #jump b { font-weight: 500; }
 </style>
 </head>
 <body>
@@ -409,24 +426,23 @@ body.onscreen #reticle { width: 9px; height: 9px; margin: -4.5px; background: #1
   <i class="sp two"></i>
   <div class="label">
     <div class="ihead">
-      <h1>CALEB SLAIN</h1>
-      <p>Films &amp; docs in the green gallery.<br>Branded in the white gallery.</p>
+      <h1>THE SECRET GALLERY</h1>
+      <p>Films &amp; docs in the green gallery.<br>Branded work in the white gallery.</p>
     </div>
     <div class="irows">
-      <div class="r desk"><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>or ARROWS to walk</span></div>
-      <div class="r right desk"><span class="k"><kbd>Shift</kbd></span><span>to walk faster</span></div>
-      <div class="r desk"><span class="k"><kbd>Mouse</kbd></span><span>to look around</span></div>
-      <div class="r right desk"><span class="k"><kbd>Esc</kbd></span><span>to exit</span></div>
-      <div class="r desk"><span class="k"><kbd>N</kbd></span><span>for night</span></div>
-      <div class="r right desk"><span class="k"><kbd>L</kbd></span><span>toggle flashlight on/off</span></div>
-      <div class="r tch"><span class="k"><kbd>Left thumb</kbd></span><span>to walk</span></div>
-      <div class="r right tch"><span class="k"><kbd>Right thumb</kbd></span><span>to look around</span></div>
+      <div class="r desk"><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>walk</span></div>
+      <div class="r desk"><span class="k"><kbd>Shift</kbd></span><span>walk faster</span></div>
+      <div class="r desk"><span class="k"><kbd>Mouse</kbd></span><span>look around</span></div>
+      <div class="r desk"><span class="k"><kbd>N</kbd><kbd>L</kbd></span><span>night &middot; flashlight</span></div>
+      <div class="r desk"><span class="k"><kbd>Esc</kbd></span><span>exit</span></div>
+      <div class="r tch"><span class="k"><kbd>Left thumb</kbd></span><span>walk</span></div>
+      <div class="r tch"><span class="k"><kbd>Right thumb</kbd></span><span>look around</span></div>
     </div>
   </div>
   <div id="ways">
-    <button id="enter" type="button" disabled><b><span class="desk">ENTER</span><span class="tch">TAP</span></b> to explore the gallery</button>
+    <button id="enter" type="button" disabled><b>Enter gallery</b></button>
     <i class="or">or</i>
-    <button id="jump" type="button" disabled><b>SKIP</b> to portfolio view</button>
+    <button id="jump" type="button" disabled><b>Portfolio view</b></button>
   </div>
   <i class="sp"></i>
 </div>
