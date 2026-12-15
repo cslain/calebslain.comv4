@@ -1,12 +1,12 @@
 {
- "copied": "2026-12-14T03:56:00.000Z",
+ "copied": "2026-12-15T05:16:00.000Z",
  "build": "4.0 train test · TALL DOOR",
  "version": 2,
- "note": "Placeholder: the test's defaults (Slain's look, Dec 14). Replace with the block from the test's \"Copy all levels\" button. The door is left as each browser has it until a real copy arrives. outsideDirection -1: the world outside runs the other way (Slain, Dec 15 10:41).",
+ "note": "Slain's own levels from the test page, read off his panel screenshots (Dec 15 14:16). Door: Halos: centred, sixteen deep. Hover glow off, stairwell train wood, lock pad cipher dial, outside reversed. The test's baked-lake and mountain-render dials are not here: the lab's outside is its own lake renderer.",
  "lights": {
   "Exposure": 1.49,
-  "Ambient, lower": 2.43,
-  "Ambient, upper": 1.31,
+  "Ambient, lower": 1.66,
+  "Ambient, upper": 0.16,
   "Reflections, lower": 0.44,
   "Reflections, upper": 0,
   "Split height": 1.3,
@@ -17,30 +17,33 @@
   "Lamp glow": 0.91,
   "Bloom": 0.43
  },
- "door": null,
+ "door": "Halos: centred, sixteen deep",
  "chakra": {
-  "frame": 1,
+  "frame": 1.18,
+  "cycle": 6.48,
+  "pause": 1.2,
+  "rest": 5.03,
+  "depth": 1.65,
+  "rings": 1,
+  "rims": 1,
+  "kanji": 1,
+  "gap": 1.4,
+  "pulse": 1,
+  "belts": 1,
+  "rain": 1,
+  "planes": 1,
   "grain": 0.4,
   "halation": 0.6,
   "chroma": 0.5,
   "vignette": 0.45,
   "weave": 0.25,
-  "flicker": 0.2,
-  "cycle": 6.5,
-  "pause": 1.2,
-  "rest": 5,
-  "depth": 1,
-  "rings": 1,
-  "rims": 1,
-  "kanji": 1,
-  "gap": 1,
-  "pulse": 1,
-  "belts": 1,
-  "rain": 1,
-  "planes": 1
+  "flicker": 0.2
  },
  "picture": {
   "setting": 1.3
  },
- "outsideDirection": -1
+ "outsideDirection": -1,
+ "hoverGlow": "off",
+ "stairWalls": "wood",
+ "lockPad": "dial"
 }
