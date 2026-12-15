@@ -396,6 +396,8 @@ body.onscreen #reticle { width: 9px; height: 9px; margin: -4.5px; background: #1
   #intro #ways .or { display: none; }
   #intro #enter, #intro #jump { padding: 12px 18px 11px; font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; border-width: 1px; border-radius: 0; background: rgba(30,234,140,.08); }
   #intro #jump { background: none; border-color: rgba(255,255,255,.4); color: #e8fff2; }
+  /* Rainbow outline on hover, as on the old landing card (Slain, Dec 15 17:07). The two rules above outranked the hover rule's background, which is what draws the outline, so only its glow showed */
+  #intro #enter:hover, #intro #jump:hover, #intro #enter:focus-visible, #intro #jump:focus-visible { border-width: 2px; padding: 11px 17px 10px; border-color: transparent; background: linear-gradient(rgba(5,10,8,.94), rgba(5,10,8,.94)) padding-box, linear-gradient(90deg, #1eea8c, #5fe8ff, #8f9bff, #d58bff, #ff8fcf, #ffd27a, #1eea8c, #5fe8ff, #8f9bff) border-box; background-size: 100% 100%, 300% 100%; }
   #intro #enter b, #intro #jump b { font-weight: 500; }
 </style>
 </head>
