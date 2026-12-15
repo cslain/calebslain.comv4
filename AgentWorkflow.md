@@ -14,11 +14,22 @@ The agent Slain talks to is the manager. It does not write site code itself.
 
 ## 2. Subagents work in their own worktrees
 
-- Every subagent gets its own git worktree and its own branch, started from the latest `origin/main`. No two agents share a working folder.
+- Every subagent gets its own git worktree and its own branch, started from the latest `origin/dev`. No two agents share a working folder.
 - One job per subagent, with a brief that stands alone: the goal, the files it may touch, the files it may not, how to check the result, and what to report.
-- When the job is done and checked, the subagent fetches, rebases on `origin/main`, and merges into `main`. It never force-pushes. If the rebase touches `states/`, it checks those files for conflict markers.
+- When the job is done and checked, the subagent fetches, rebases on `origin/dev`, and merges into `dev`. It never force-pushes. If the rebase touches `states/`, it checks those files for conflict markers.
 - A subagent pushes only the files its brief allowed. If the diff holds anything else, it stops and reports.
-- Lab work (`lab/`) merges without asking. Anything that changes the live page (`index.html` at the root, promoting the lab, the public artifact) waits for Slain's word, as before.
+- Work merges into `dev` without asking. Nothing here goes to `main` without Slain's word.
+
+## 2a. Branches
+
+| Branch | What it is | Who updates it |
+|---|---|---|
+| `dev` | Work in progress. Slain's Mac preview (`npm run dev`) follows it. | Subagents, when a job is done and checked |
+| `main` | The published site and the public lab link (GitHub Pages). | From `dev`, on Slain's word. 3D WORX also pushes here directly. |
+
+- The manager merges `main` into `dev` whenever `main` moves (3D WORX pushes), so `dev` always holds everything on `main`. A plain merge, never a rebase or force-push of either branch.
+- `dev` goes to `main` by a plain merge after the full test suite passes on `dev` and Slain says so.
+- Changing the live page (`index.html` at the root, promoting the lab, the public artifact) still needs his word on its own, as in `CLAUDE.md`.
 
 ## 3. The cheapest model that does the job well
 
@@ -37,7 +48,7 @@ Start low. Move up a tier only when the cheaper model has failed or the job plai
 
 - The suite lives in `tests/`. It covers the fundamentals for both the live page and the lab: the page loads, Enter works, the picture is drawn, moving works, clicking opens what it should and Close closes it, both worlds render, the phone layout loads.
 - **The tests run in the background in their own instance**: a separate worktree, its own port, its own browser (`tests/run-bg.sh`). A test run never touches another agent's working folder and never blocks one.
-- The fast checks run before every merge to `main`. The full suite runs in the background after every merge to `main`, and before any promotion of the lab to live.
+- The fast checks run before every merge to `dev`. The full suite runs in the background after every merge to `dev`, before `dev` goes to `main`, and before any promotion of the lab to live.
 - **The suite grows with the work.** Each new feature or fix gets a test in the same job when a test can catch it. Each bug Slain reports gets a test that fails before the fix and passes after, when it can be reproduced here.
 - A failing test is never skipped, weakened or deleted to get a pass. The manager reports it to Slain with the evidence.
 - The tests run in headless Chrome with software rendering. They cannot run Safari, a trackpad or a real phone. A pass means "works in headless Chrome". Reports say so.

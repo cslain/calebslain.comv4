@@ -10,8 +10,11 @@
 ```
 git clone https://github.com/cslain/calebslain.comv4.git ~/calebslain-preview
 cd ~/calebslain-preview
+git switch dev
 npm install
 ```
+
+`git switch dev` puts the folder on the work-in-progress branch, so you see changes before they are published.
 
 ## Every time
 
