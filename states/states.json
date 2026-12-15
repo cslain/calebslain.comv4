@@ -94,5 +94,13 @@
   "date": "Dec 15, 16:17 Tokyo",
   "commit": "",
   "pin": false
+ },
+ {
+  "dir": "1215-1618-lab before ambience fix",
+  "label": "lab before ambience fix",
+  "note": "Before: hall ambience dials wired up, ceiling self-light on the ceiling dial, frame readout (K)",
+  "date": "Dec 15, 16:18 Tokyo",
+  "commit": "",
+  "pin": false
  }
 ]
