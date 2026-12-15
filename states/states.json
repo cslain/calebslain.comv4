@@ -1,13 +1,5 @@
 [
  {
-  "dir": "1213-1300-radio",
-  "label": "radio",
-  "note": "Radio on the centre table playing the Frequencies songs",
-  "date": "Dec 13, 13:00 Tokyo",
-  "commit": "22ea6d2",
-  "pin": false
- },
- {
   "dir": "1213-1503-lighting-looks",
   "label": "lighting looks",
   "note": "Golden-hour hall and train, moonlit R34L17Y room and desert",
@@ -93,6 +85,14 @@
   "note": "Lab with the waterfalls room's lighting-lab port (uplights, haze), before reverting it",
   "date": "Dec 15, 12:15 Tokyo",
   "commit": "9653f33",
+  "pin": false
+ },
+ {
+  "dir": "1215-1319-worx-vault-port",
+  "label": "worx vault port",
+  "note": "Before porting the test's stairwell, ceiling window, lock pad scripts and vault door (no subway) into the lab",
+  "date": "Dec 15, 13:19 Tokyo",
+  "commit": "",
   "pin": false
  }
 ]

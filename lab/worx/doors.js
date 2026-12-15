@@ -790,15 +790,15 @@ function chakraDoor(lit,cfg){
   // droplets in the manner of the Blade Runner door: each clings, then slides a little, then clings again, a bright bead under a short trail
   const {c:rc,x:rx}=canvasU(6,64,8);const gd=rx.createLinearGradient(0,-32,0,26);gd.addColorStop(0,'rgba(170,255,220,0)');gd.addColorStop(1,'rgba(170,255,220,.5)');rx.fillStyle=gd;rx.fillRect(-.7,-32,1.4,58);
   rx.fillStyle='rgba(225,255,240,1)';rx.beginPath();rx.arc(0,28,2.2,0,TAU);rx.fill();
-  const N=700,im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),addMat(tex(rc)),N);im.frustumCulled=false;root.add(im);
-  const drops=Array.from({length:N},()=>{const z=.08+Math.pow(R(),1.5)*(cfg.depths==='serpent'||cfg.depths==='fade'?11:6),spread=.38+z*.62;return {x:(R()*2-1)*spread,y:(R()*2-1)*(.95+z*.45)+.2,z,v:.04+R()*.1,ph:R()*TAU,f:.25+R()*.5,top:(.95+z*.45)+.3}});
+  const N=1700,im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),addMat(tex(rc)),N);im.frustumCulled=false;root.add(im);
+  const drops=Array.from({length:N},()=>{const z=.08+Math.pow(R(),1.5)*(cfg.depths==='serpent'||cfg.depths==='fade'?11:6),spread=.38+z*.62;const top=(.95+z*.45)+.3,bot=5.4+z*.3;return {x:(R()*2-1)*spread,y:top-R()*(top+bot),z,v:.04+R()*.1,ph:R()*TAU,f:.25+R()*.5,top,bot}});   // Slain 11:53: they fall on past the door's foot, all along the ceiling's window
   const M4=new THREE.Matrix4(),col=new THREE.Color();drops.forEach((r,i)=>im.setColorAt(i,col.setScalar(1.7/(1+r.z*.45))));
   rain={im,drops,M4,last:-1};Object.assign(rain,{mirrors,locked,helix})}
  // the reading slot over the main stack, and its flare when everything lines up
  const slotP=(()=>{const {c,x,uw}=canvasU(220);x.strokeStyle=PALE;x.lineWidth=1.2;x.strokeRect(-5,-92,10,78);x.beginPath();x.moveTo(0,-97);x.lineTo(-5,-105);x.lineTo(5,-105);x.closePath();x.fillStyle=PALE;x.fill();return put(plane(c,uw),CX,MY,.001)})();
  const flare=(()=>{const {c,x,uw}=canvasU(232);x.fillStyle=WHITE;x.globalAlpha=.3;x.fillRect(-5,-92,10,78);x.globalAlpha=.6;x.strokeStyle=WHITE;x.lineWidth=1;x.beginPath();x.arc(0,0,110,0,TAU);x.stroke();const m=put(plane(c,uw),CX,MY,.001);m.material.opacity=0;return m})();
  let lastBelt=-1;
- return {g,update(tt,cam,ren){
+ return {g,rt,face,update(tt,cam,ren){
   const Dv=driver(tt,P.cycle,P.pause,P.rest),u=Dv.u,fr=u-Math.floor(u);
   main.th=u*TAU/6;if(cfg.belts){const s=main.th*main.r;for(const n of nodes)if(!n.main)n.th=n.sgn*s/n.r}else for(const n of nodes)if(!n.main)n.th=-n.par.th*n.par.r/n.r+n.phi0;
   const Pl=Lmax*(1-(Dv.rest>0||Dv.full>0?1:fr)),glow=n=>P.pulse*(n.main?Math.max(Dv.rest,Dv.full):Math.max(Math.exp(-((n.lvl-Pl)**2)*1.6),Dv.full*.8));
@@ -815,7 +815,7 @@ function chakraDoor(lit,cfg){
   for(const p of planes)p.material.color.setScalar(P.planes);
   for(const p of planes)p.material.color.setScalar(P.planes*p.userData.fade);
   if(rain){const dt=rain.last<0?0:Math.min(.05,tt-rain.last);rain.last=tt;
-   rain.drops.forEach((r,i)=>{const s=r.v*(.08+2.2*Math.max(0,Math.sin(tt*r.f+r.ph))**6);r.y-=s*dt;if(r.y<-r.top){r.y=r.top;r.x=-r.x}
+   rain.drops.forEach((r,i)=>{const s=r.v*(.08+2.2*Math.max(0,Math.sin(tt*r.f+r.ph))**6);r.y-=s*dt;if(r.y<-(r.bot??r.top)){r.y=r.top;r.x=-r.x}
     rain.M4.makeScale(.004+r.z*.0025,(.018+s*.5)*(1+r.z*.3),1).setPosition(r.x,r.y,FACE-r.z*P.depth);rain.im.setMatrixAt(i,rain.M4)});
    rain.im.instanceMatrix.needsUpdate=true;rain.im.material.color.setScalar(P.rain)}
   if(rain?.mirrors?.length)for(const q of rain.mirrors){const r=q.src,a=r.mesh.rotation.z;q.m.rotation.z=q.flip?-a:a;q.m.material.color.setScalar(P.rings*q.fade);q.m.material.opacity=r.a??1}
@@ -853,12 +853,14 @@ const halosSerpent=lit=>chakraDoor(lit,{layout:columnLayout,depths:'serpent',dzM
 // ---------- the lock pad (Slain 20:11): what opens when you click the locked door. Three demos ----------
 // Dial: three rings of glyphs you drag round until the right ones sit under the slot. Keypad: kanji numerals. Seeds: eight wheels you turn to spell 苦しみは神の言葉.
 const PAD_CODE={dial:[3,7,11],dials:[1,9,0,7]};const UNLOCK={k:0,t0:null,cb:null};const KNUM=[...'〇一二三四五六七八九'];
+// the vault's face (Slain 09:44: "make it the HUM MOIRE"): the moiré door, built on its own for the vault leaf; its hum rises as you come near
+export function vaultFace(lit){return hum3(lit)}
 export function openLockPad(kind,onClose,onOpen){
  if(kind==='keypad'||kind==='dials')kind='dial';const codeOnWheels=true;if(kind==='dialGlow')kind='dial';
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,5,3,.74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font:12px ui-monospace,monospace;color:#8dffc6';
  const cv=document.createElement('canvas'),Wc=460,Hc=640,dpr=Math.min(2,devicePixelRatio||1);cv.width=Wc*dpr;cv.height=Hc*dpr;cv.style.cssText=`width:${Wc}px;height:${Hc}px;max-width:94vw;max-height:88vh;object-fit:contain;touch-action:none;cursor:grab`;
  const tip=document.createElement('div');tip.style.cssText='position:fixed;bottom:18px;left:0;right:0;text-align:center;opacity:.7';tip.textContent={dial:'Turn each ring until its glowing glyph sits under the slot · Enter · Esc to leave',dials:'Drag, scroll or click each dial · Enter to try · Esc to leave',seeds:'Click a wheel to turn it · spell the line · Esc to leave'}[kind];
- ov.append(cv,tip);document.body.append(ov);const x=cv.getContext('2d');let open=true,t0=performance.now(),result=null,resT=0,shake=0;
+ ov.append(cv);/* Slain 13:17: no instruction line; the slot, marker and Enter button carry it */document.body.append(ov);const x=cv.getContext('2d');let open=true,t0=performance.now(),result=null,resT=0,shake=0;
  const close=()=>{if(!open)return;open=false;ov.remove();removeEventListener('keydown',key,true);onClose?.()};
  const key=e=>{e.stopImmediatePropagation();if(e.key==='Escape')close();if(e.key==='Enter')tryIt()};addEventListener('keydown',key,true);
  ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});
@@ -867,9 +869,9 @@ export function openLockPad(kind,onClose,onOpen){
  const frame=()=>{x.strokeStyle='#1eea8c';x.lineWidth=2;x.shadowColor='#1eea8c';x.shadowBlur=16;x.strokeRect(10,10,Wc-20,Hc-20);x.shadowBlur=0;x.globalAlpha=.4;x.lineWidth=1;x.strokeRect(18,18,Wc-36,Hc-36);x.globalAlpha=1};
  const verdict=ok=>{result=ok;resT=performance.now();if(!ok)shake=1;if(ok)setTimeout(()=>{close();onOpen?.()},3600)};
  // ----- dial
- // the rings carry the riddle: read down the slot, outer to inner, the code spells O P E N in Glagolitic, Old Hungarian, Ogham and Old Permic
- const rings=[{r:46,w:34,set:'lock',base:0,n:10,a:0,lat:'N',script:'Old Permic'},{r:84,w:34,set:'lock',base:10,n:10,a:0,lat:'E',script:'Ogham'},{r:122,w:34,set:'lock',base:20,n:10,a:0,lat:'P',script:'Old Hungarian'},{r:160,w:36,set:'lock',base:30,n:10,a:0,lat:'O',script:'Glagolitic'}];for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;
- let drag=null;const CXd=Wc/2,CYd=300;
+ // the rings carry the riddle: read down the slot, outer to inner, the code spells O P E N in Cherokee, Old Sogdian, Cypriot and Meroitic, each with its date
+ const rings=[{r:46,w:34,set:'lock',base:0,n:10,a:0,lat:'N',script:'Meroitic',when:'2nd c. BC'},{r:84,w:34,set:'lock',base:10,n:10,a:0,lat:'E',script:'Cypriot',when:'c. 800 BC'},{r:122,w:34,set:'lock',base:20,n:10,a:0,lat:'P',script:'Old Sogdian',when:'4th c.'},{r:160,w:36,set:'lock',base:30,n:10,a:0,lat:'O',script:'Cherokee',when:'1821'}];for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;
+ let drag=null;const CXd=Wc/2,CYd=268;
  // ----- four dials, read left to right, top to bottom
  const D4=[[128,232],[332,232],[128,430],[332,430]].map(([cx,cy])=>({cx,cy,a:-Math.floor(Math.random()*10)*TAU/10,target:null}));const DR=84;let drag4=null;
  const val=g=>((Math.round(-g.a/(TAU/10))%10)+10)%10;
@@ -880,7 +882,7 @@ export function openLockPad(kind,onClose,onOpen){
  window.__padSolve=()=>{rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n;g.target=null});tryIt()};   // test hook: sets the right combination
  cv.addEventListener('pointerdown',e=>{const [px,py]=P(e);if(result===true)return;
   if(kind==='dial'){const d=Math.hypot(px-CXd,py-CYd),g=rings.find(g=>d>=g.r&&d<=g.r+g.w);if(g){drag={g,a0:Math.atan2(py-CYd,px-CXd),ga:g.a};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}
-   if(py>520&&py<580&&Math.abs(px-Wc/2)<90)tryIt()}
+   if(py>522&&py<570&&Math.abs(px-Wc/2)<88)tryIt()}
   if(kind==='dials'){const g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;drag4={g,a0:Math.atan2(py-g.cy,px-g.cx),ga:g.a,moved:0};cv.setPointerCapture(e.pointerId)}if(py>540&&py<596&&Math.abs(px-Wc/2)<90)tryIt()}
   if(kind==='seeds')seeds.forEach((s,i)=>{const sx=Wc/2,sy=86+i*62;if(Math.hypot(px-sx,py-sy)<27){s.i=(s.i+1)%8;s.spin=1;result=null;if(seeds.every((q,k)=>q.i===k))tryIt()}})});
  cv.addEventListener('pointermove',e=>{if(drag4){const [px,py]=P(e),g=drag4.g,na=drag4.ga+(Math.atan2(py-g.cy,px-g.cx)-drag4.a0);drag4.moved+=Math.abs(na-g.a);g.a=na;return}if(!drag)return;const [px,py]=P(e);drag.g.a=drag.ga+(Math.atan2(py-CYd,px-CXd)-drag.a0)});
@@ -888,7 +890,7 @@ export function openLockPad(kind,onClose,onOpen){
  cv.addEventListener('wheel',e=>{if(kind!=='dials')return;e.preventDefault();const [px,py]=P(e),g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;const st=TAU/10;g.target=Math.round((g.target??g.a)/st)*st+(e.deltaY>0?-st:st)}},{passive:false});
  (function draw(){if(!open)return;requestAnimationFrame(draw);const t=(performance.now()-t0)/1000,since=(performance.now()-resT)/1000;
   x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,Wc,Hc);x.fillStyle='rgba(1,4,2,.94)';x.fillRect(0,0,Wc,Hc);shake*=.9;x.save();x.translate(Math.sin(t*70)*shake*9,0);frame();
-  const ok=result===true&&since<3,bad=result===false&&since<1.4,hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
+  const ok=result===true&&since<3.7,bad=result===false&&since<1.4,hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
   if(kind==='dial'){for(const g of rings){if(g.target!=null&&!drag){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}
     x.save();x.translate(CXd,CYd);x.strokeStyle=hi;x.lineWidth=1.4;x.shadowColor=hi;x.shadowBlur=10;x.beginPath();x.arc(0,0,g.r,0,TAU);x.stroke();x.beginPath();x.arc(0,0,g.r+g.w,0,TAU);x.stroke();x.shadowBlur=0;x.rotate(g.a);
     for(let i=0;i<g.n;i++){x.save();x.rotate(i/g.n*TAU);const under=Math.abs(wrap(g.a+i/g.n*TAU))<TAU/g.n/2;x.globalCompositeOperation='lighter';const isCode=codeOnWheels&&i===CODE[rings.indexOf(g)],pulse=isCode?.5+.5*Math.sin(t*3+rings.indexOf(g)):0;
@@ -901,11 +903,21 @@ export function openLockPad(kind,onClose,onOpen){
       x.shadowColor='#1eea8c';for(let k=0;k<3;k++){x.shadowBlur=(14+20*br)*(1-k*.25);drawGlyph(x,g.set,g.base+i,0,cy0,g.w*.72*sc,G)}}
      else{const glow=ok?26:under?7:0;if(glow){x.shadowColor='#1eea8c';x.shadowBlur=glow}x.globalAlpha=ok||under?1:.42;drawGlyph(x,g.set,g.base+i,0,cy0,g.w*.66,G);if(ok){x.shadowBlur=14;drawGlyph(x,g.set,g.base+i,0,cy0,g.w*.66,G)}}
      x.restore();x.restore()}x.restore()}
-   x.strokeStyle=ok?'#fff':'#c8ffe4';x.lineWidth=2;x.shadowColor='#1eea8c';x.shadowBlur=12;x.strokeRect(CXd-19,CYd-200,38,158);x.shadowBlur=0;x.fillStyle=x.strokeStyle;x.beginPath();x.moveTo(CXd,CYd-206);x.lineTo(CXd-8,CYd-220);x.lineTo(CXd+8,CYd-220);x.fill();
-   if(ok){const f=Math.min(1,since/.9);x.save();x.globalAlpha=f;rings.forEach(g=>glowText(g.lat,CXd+38,CYd-(g.r+g.w/2),22,'#c8ffe4',14));
-    glowText('OPEN',CXd,CYd+2,30,'#ffffff',26);x.font='11px ui-monospace,monospace';x.fillStyle='#8dffc6';x.textAlign='center';x.fillText(rings.slice().reverse().map(g=>g.lat+' '+g.script).join('  ·  '),CXd,CYd+228);x.restore()}
-   else glowText(bad?'拒否':'錠',CXd,CYd,28,bad?'#ff6a5a':'#8dffc6',14);
-   x.strokeStyle=hi;x.lineWidth=1.5;x.strokeRect(Wc/2-90,520,180,60);glowText('ENTER  入',Wc/2,551,20)}
+   // Slain 09:44: the slot is a clean wedge, one glyph wide, through all four rings; the centre holds one character; the four scripts sit along the bottom
+   {const sw=TAU/10,ro=rings[3].r+rings[3].w+5,rin=rings[0].r-3,a0=-Math.PI/2-sw/2,a1=-Math.PI/2+sw/2,c2=ok?'#ffffff':'#c8ffe4';x.save();x.translate(CXd,CYd);
+    x.beginPath();x.arc(0,0,ro,a0,a1);x.arc(0,0,rin,a1,a0,true);x.closePath();x.globalAlpha=.08;x.fillStyle='#1eea8c';x.fill();x.globalAlpha=1;
+    x.strokeStyle=c2;x.lineWidth=1.2;x.shadowColor='#1eea8c';x.shadowBlur=10;x.lineJoin='round';x.stroke();x.shadowBlur=0;
+    x.fillStyle=c2;x.beginPath();x.moveTo(0,-ro-5);x.lineTo(-6,-ro-15);x.lineTo(6,-ro-15);x.closePath();x.fill();x.restore()}
+   if(ok)glowText('開',CXd,CYd+2,38,'#ffffff',26);else glowText(bad?'拒否':'錠',CXd,CYd+1,bad?22:30,bad?'#ff6a5a':'#8dffc6',14);
+   // bottom: the word and its four scripts once it opens, the Enter button before
+   x.save();x.strokeStyle='#1eea8c';x.globalAlpha=.35;x.lineWidth=1;x.beginPath();x.moveTo(44,496);x.lineTo(Wc-44,496);x.stroke();x.restore();
+   if(ok){const f=Math.min(1,since/.9),cols=rings.slice().reverse();x.save();x.globalAlpha=f;
+    cols.forEach((g,i)=>{const cx=Wc/2+(i-1.5)*96;x.save();x.shadowColor='#1eea8c';x.shadowBlur=14;drawGlyph(x,g.set,g.base+CODE[rings.indexOf(g)],cx,522,30,G);x.restore();
+     glowText(g.lat,cx,566,30,'#ffffff',18);x.font='600 9px ui-monospace,monospace';x.fillStyle='#8dffc6';x.textAlign='center';x.textBaseline='middle';
+     x.save();x.letterSpacing='1.5px';x.fillText(g.script.toUpperCase(),cx,596);x.restore();if(g.when){x.save();x.font='500 9px ui-monospace,monospace';x.globalAlpha=.6;x.letterSpacing='.5px';x.fillText(g.when,cx,610);x.restore()}
+     if(i){x.save();x.strokeStyle='#1eea8c';x.globalAlpha=.25;x.beginPath();x.moveTo(cx-48,512);x.lineTo(cx-48,614);x.stroke();x.restore()}});x.restore()}
+   else{const bx0=Wc/2-86,by0=522,bw=172,bh=46,rr=23;x.save();x.beginPath();x.moveTo(bx0+rr,by0);x.arcTo(bx0+bw,by0,bx0+bw,by0+bh,rr);x.arcTo(bx0+bw,by0+bh,bx0,by0+bh,rr);x.arcTo(bx0,by0+bh,bx0,by0,rr);x.arcTo(bx0,by0,bx0+bw,by0,rr);x.closePath();
+    x.globalAlpha=.08;x.fillStyle=hi;x.fill();x.globalAlpha=1;x.strokeStyle=hi;x.lineWidth=1.4;x.shadowColor=hi;x.shadowBlur=10;x.stroke();x.restore();glowText('ENTER   入',Wc/2,by0+bh/2+1,17)}}
   if(kind==='dials'){x.strokeStyle='#1eea8c';x.lineWidth=1.2;x.strokeRect(70,54,Wc-140,70);
    D4.forEach((g,i)=>{if(g.target!=null&&!(drag4&&drag4.g===g)){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}const v=val(g);
     glowText(KNUM[v],Wc/2-96+i*64,90,30,ok?'#ffffff':bad?'#ff6a5a':'#8dffc6',ok?22:12);
@@ -938,7 +950,13 @@ export function doors(lit){
  let pad=null;
  const built={};
  for(const [k,f] of Object.entries(make)){const d=f(lit);d.tall=!!d.g.userData.tall;d.tubes=[];d.g.traverse(o=>{if(o.userData?.tubeBase&&!k.startsWith('Hum'))d.tubes.push(o)});d.g.rotation.y=-Math.PI/2;d.g.position.set(0,.989+(d.g.userData.tall?DH/2:0),.38);d.g.visible=false;
-  d.g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});D.add(d.g);built[k]=d}
+  d.g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});D.add(d.g);built[k]=d;
+  // Slain 10:28: on a tall door the frame's top and sides stay lit when it lies open (they meet the ceiling's seams); the bottom bar is its own
+  // piece and dissolves while the door lifts, so the open ceiling has no line across it
+  d.bottoms=[];const FW=.003,FD=.016;if(d.tall)for(const t of d.tubes){const bb=new THREE.Box3().setFromBufferAttribute(t.geometry.attributes.position),e=bb.max.z-bb.min.z,zc=(bb.max.z+bb.min.z)/2;let hw=bb.max.x-e/2,hh=bb.max.y-e/2;
+   // Slain 11:38: the neon has depth, not width: a fin 3 mm across the face and 16 mm deep
+   {const hwE=W/2-FW/2-.001,dd=hwE-hw;hw=hwE;hh+=dd}t.geometry.dispose();t.geometry=mergeGeometries([new THREE.BoxGeometry(2*hw+FW,FW,FD).translate(0,hh,zc),new THREE.BoxGeometry(FW,2*hh,FD).translate(hw,0,zc),new THREE.BoxGeometry(FW,2*hh,FD).translate(-hw,0,zc)]);
+   const bm=new THREE.Mesh(new THREE.BoxGeometry(2*hw+FW,FW,FD).translate(0,-hh,zc),t.material.clone());bm.userData.base=t.userData.tubeBase.clone();t.add(bm);d.bottoms.push(bm)}}
  // a dark plate just behind the leaf so no light shows through the gap round the door
  for(const d of Object.values(built)){const b=new THREE.Mesh(d.tall?new THREE.PlaneGeometry(W-.004,H+DH-.004):new THREE.PlaneGeometry(W+.08,H+.045),new THREE.MeshBasicMaterial({color:0x010201,side:THREE.DoubleSide}));b.position.z=-.022;d.g.add(b)}
  // the hover glow: a bright outline round the door when you look at it, white or rainbow so it stands apart from the green
@@ -949,18 +967,18 @@ export function doors(lit){
   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform float uT,uA;varying vec3 vP;vec3 hsv(float h){return clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}void main(){float h=fract(atan(vP.y*.39,vP.x)/6.2832+uT*.12);gl_FragColor=vec4(hsv(h)*2.2*uA,1.);}'});
  const hm=new THREE.Mesh(hgeo,white);hov.add(hm);hov.visible=false;let hoverOn=false,hoverA=0,hoverStyle='white';
- const ST=window.__STAIR;let ceilArt=null,openK=0,flow=null,voidMat=null;
+ const ST=window.__STAIR;let ceilArt=null,openK=0,flow=null,voidMat=null,fitSpace=null,spaceU=null,artPick=0,stNeon=[];
  if(ST){const top=.989+H/2+DH,ol=ST.rise/ST.going,a=Math.atan(ol),theta=Math.PI/2-a,base=D.position.clone(),ca=Math.cos(a),sa=Math.sin(a),off=.04;
   // Slain 01:14: one movement on a hinge. The pivot sits directly above the leaf, on the line the leaf will rest along, so a single
   // turn carries the door from upright to flush under the sloping ceiling; the bottom edge only ever rises
   const yS=xx=>ST.ceil-(xx-ST.ceilX)*ol,C=new THREE.Vector2(base.x,yS(base.x)-off/ca),arm=C.y-top;
   const dir=new THREE.Vector3(ca,-sa,0),nrm=new THREE.Vector3(-sa,-ca,0),A1=new THREE.Vector3(C.x+arm*ca,C.y-arm*sa,ST.ut);
-  window.__DOORPOSE=P=>{openK=P;if(!cur?.tall){D.rotation.set(0,0,0);D.position.copy(base);if(ceilArt){ceilArt.material.uniforms.uA.value=0;ceilArt.userData.back.material.opacity=0}return false}
+  window.__DOORPOSE=P=>{openK=P;if(!cur?.tall){D.rotation.set(0,0,0);D.position.copy(base);if(ceilArt){ceilArt.material.uniforms.uA.value=0;ceilArt.userData.back.material.opacity=0}fitSpace?.(-1);return false}
    const k=P*P*(3-2*P),f=theta*k,c=Math.cos(f),s=Math.sin(f),bx=base.x-C.x,by=-C.y;
    D.rotation.set(0,0,f);D.position.set(C.x+c*bx-s*by,C.y+s*bx+c*by,base.z);
-   if(ceilArt){ceilArt.material.uniforms.uA.value=sm(.7,1,P);ceilArt.userData.back.material.opacity=.94*sm(.6,.95,P)}return true};
+   if(ceilArt){ceilArt.material.uniforms.uA.value=sm(.7,1,P);ceilArt.userData.back.material.opacity=sm(.6,.95,P)}fitSpace?.(P);return true};
   // one flowing design from the door's cogs to the basement: a constellation that drifts down the slope, and the strands
-  const L0=H+DH,sx1=ST.x0+ST.going*ST.n+.1,LT=(sx1-A1.x)/ca,len=LT-L0,res=5,cw=Math.round(256*res/2),chh=Math.round(256*len/W*res/2);
+  const L0=H+DH,sx1=ST.x0+ST.going*ST.n,LT=(sx1-A1.x)/ca,len=LT-L0,res=5,cw=Math.round(256*res/2),chh=Math.round(256*len/W*res/2);
   const [c,x]=canvas(cw,chh),sc=cw/256,Hh=chh/sc;x.setTransform(sc,0,0,sc,0,0);x.lineCap='round';x.strokeStyle=G;
   seed=2026;const nodes=[];for(let yy=60;yy<Hh-50;yy+=150+rnd()*60)nodes.push([128+(rnd()-.5)*60,yy,14+rnd()*16]);
   for(const o of [-Hh,0,Hh])for(const [cx,cy,r] of nodes){x.save();x.translate(cx,cy+o);x.globalAlpha=.55;x.lineWidth=1.6;x.stroke(gearPath(r,Math.max(10,Math.round(TAU*r/6.6))));x.globalAlpha=.35;x.lineWidth=1;x.beginPath();x.arc(0,0,r*.6,0,TAU);x.stroke();x.globalAlpha=.6;
@@ -985,45 +1003,153 @@ export function doors(lit){
       c+=G*on*((1.-smoothstep(.001,.0032,d))*(.42+1.1*pulse)+exp(-d*d/.00012)*(.035+.22*pulse));}
      // the spine carries on from the last cog on the door, dashes running downhill
      if(s>uSp){float sw=.035*sin(1.6*s-uT*.7)*smoothstep(uSp,uSp+1.,s),d=abs(u-sw),dash=step(.45,fract(s*5.-uT*1.6));c+=G*(1.-smoothstep(.0008,.0025,d))*dash*.5*smoothstep(uSp,uSp+.1,s)*(1.-smoothstep(uLT-.35,uLT,s));}
-     // past the door, the constellation drifts slowly down the slope
-     float cs=(s-uL0)/uLen;if(cs>-.08){float m=texture2D(uMap,vec2(vU.x,1.-(cs-uT*.012))).g;c+=G*m*.9*smoothstep(-.08,.06,cs)*(.8+.2*sin(uT*.8+s*2.));}
+     // Slain 09:44: no loose edges. Two neon lines run the whole way down both long edges, over the door's sides and on to the end, and one closes the end
      gl_FragColor=vec4(c*uA,1.);}`}));
   ceilArt.matrixAutoUpdate=false;const mid=A1.clone().addScaledVector(dir,LT/2).addScaledVector(nrm,.026);
   ceilArt.matrix.makeBasis(new THREE.Vector3(0,0,1),dir.clone().negate(),nrm).setPosition(mid);ceilArt.frustumCulled=false;D.parent.add(ceilArt);
-  const back=new THREE.Mesh(new THREE.PlaneGeometry(W+.03,len+.02),new THREE.MeshBasicMaterial({color:0x010402,transparent:true,opacity:0,depthWrite:false}));back.matrixAutoUpdate=false;
-  back.matrix.makeBasis(new THREE.Vector3(0,0,1),dir.clone().negate(),nrm).setPosition(A1.clone().addScaledVector(dir,L0+len/2-.01).addScaledVector(nrm,.012));back.renderOrder=-1;D.parent.add(back);ceilArt.userData.back=back;
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(W,len),new THREE.MeshBasicMaterial({color:0x010402,transparent:true,opacity:0,depthWrite:false}));back.matrixAutoUpdate=false;
+  back.matrix.makeBasis(new THREE.Vector3(0,0,1),dir.clone().negate(),nrm).setPosition(A1.clone().addScaledVector(dir,L0+len/2).addScaledVector(nrm,.012));back.renderOrder=-1;ceilArt.userData.back=back;
   // Slain 01:31: past the doorway the stairwell opens into black space. The wood of the walls burns back along a ragged green edge a little way
   // down, the ceiling and the back of the doorway are void from the start, and stars sit at three depths behind every surface so they slide as you move
-  {const pe=ST.hw-.002,Un=ST.x0+ST.going*ST.n,At=-ST.rise*ST.n,X0=1.032,yc=xx=>ST.ceil-(xx-ST.ceilX)*ol,vm=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uCeil:{value:0}},
-   vertexShader:'attribute float wood;varying vec3 vP;varying float vW;void main(){vW=wood;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-   fragmentShader:`uniform float uT;varying vec3 vP;varying float vW;
+  {const pe=ST.hw-.002,Un=ST.x0+ST.going*ST.n,At=-ST.rise*ST.n,X0=1.032,yc=xx=>ST.ceil-(xx-ST.ceilX)*ol,GN=Math.max(...Object.values(GLY.meta.sets).map(q=>q.start+q.count)),vm=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uCeil:{value:0},uAtlas:{value:atlasTex()},uAC:{value:new THREE.Vector2(GLY.meta.cell/GLY.img.width,GLY.meta.cell/GLY.img.height)},uACols:{value:GLY.meta.cols},uAN:{value:GN},uDir:{value:dir.clone()},uO:{value:A1.clone()}},
+   vertexShader:'attribute float wood,ceil;varying vec3 vP;varying float vW,vC;void main(){vW=wood;vC=ceil;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+   fragmentShader:`uniform float uT,uACols,uAN;uniform sampler2D uAtlas;uniform vec2 uAC;uniform vec3 uDir,uO;varying vec3 vP;varying float vW,vC;
     float h1(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
     float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h1(vec3(i,1.)),b=h1(vec3(i+vec2(1,0),1.)),c=h1(vec3(i+vec2(0,1),1.)),d=h1(vec3(i+1.,1.));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
     float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n2(p);p*=2.03;a*=.5;}return s;}
     void main(){vec3 c=vec3(.0015,.0025,.0022);
      // the burn line: wood below it stays (the fragment is dropped so 4.0's panelling shows), void beyond it, a thin live green edge between
-     if(vW>.5){float e=vP.x-1.75+.9*(fbm(vP.xy*vec2(1.6,2.2)+vec2(0.,uT*.03))-.5)-.12*vP.y;if(e<0.)discard;
-      float rim=exp(-e*e/.00012),ember=step(.93,h1(floor(vP*90.)))*exp(-e/.05)*(.5+.5*sin(uT*3.+h1(floor(vP*90.))*30.));c+=vec3(.12,.92,.55)*(rim*1.4+ember*.6);}
+     if(vW>.5){float e=vP.x-1.2;   // Slain 11:11: a straight neon border at x 1.2, top to bottom, meeting the floor neon and the ceiling edge (it was a ragged tear)if(e<0.)discard;
+      vec3 ec=floor(vP*90.);float rim=exp(-e*e/.00012),ember=step(.97,h1(ec))*smoothstep(.3,.05,length(fract(vP*90.)-.5))*exp(-e/.05)*(.5+.5*sin(uT*3.+h1(ec)*30.));c+=vec3(.12,.92,.55)*rim*1.4;}
      // Slain 03:52: stars sit on seven sheets set back behind every surface, 0.5 m to 24 m deep, so they slide past one another as you move,
      // the same from any angle. Each sheet is a fixed field of points (no slicing through cells, so nothing pops), each star kept at least a pixel wide
      vec3 V=normalize(vP-cameraPosition),N=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(N,V)>0.)N=-N;
      vec3 T=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),B=cross(N,T);float cosv=max(dot(V,-N),.06);
      for(int k=0;k<7;k++){float fk=float(k),dk=.5*pow(1.9,fk);vec3 P=vP+V*(dk/cosv);vec2 uv=vec2(dot(P,T),dot(P,B));float cell=.2*(1.+dk*.16);
       vec2 g=uv/cell,ci=floor(g),f=fract(g)-.5;float h=h1(vec3(ci,fk*7.1+.5));
-      if(h>.6){vec2 o=(vec2(h1(vec3(ci,fk+3.3)),h1(vec3(ci,fk+5.7)))-.5)*.7;float d=length(f-o)*cell,px=length(fwidth(uv))*.6,r=.005*(1.+dk*.1),w=max(r,px),e=(r*r)/(w*w);
+      if(h>.6){vec2 o=(vec2(h1(vec3(ci,fk+3.3)),h1(vec3(ci,fk+5.7)))-.5)*.44;float d=length(f-o)*cell,px=length(fwidth(uv))*.6,r=.005*(1.+dk*.1),w=min(max(r,px),.05*cell),e=(r*r)/(w*w),win=smoothstep(.5,.36,max(abs(f.x),abs(f.y)));
        float b=pow((h-.6)/.4,2.5)*e*(.85+.15*sin(uT*(.25+h*.5)+h*90.));vec3 col=mix(vec3(.82,.9,1.),vec3(.35,1.,.7),step(.92,h));col=mix(col,vec3(1.,.82,.62),step(.975,h)*.7);
-       c+=col*b*(exp(-d*d/(w*w))*2.4+exp(-d/(w*7.))*.1)/(1.+dk*.04);}}
+       c+=col*b*win*(exp(-d*d/(w*w))*2.4+exp(-d/(w*3.))*.07)/(1.+dk*.04);}}
      // far nebula, drifting very slowly: green and a little violet
      {vec3 P=vP+V*(32./cosv);vec2 uv=vec2(dot(P,T),dot(P,B))*.05;float n=fbm(uv+vec2(uT*.004,0.)),m=fbm(uv*2.3+n*1.7-uT*.003);
       c+=(vec3(.004,.03,.022)*smoothstep(.45,.9,n)+vec3(.016,.007,.028)*smoothstep(.6,.95,m))*smoothstep(.06,.4,cosv);}
      gl_FragColor=vec4(c,1.);}`});
-   const parts=[];const sh=(pts,z)=>{const s=new THREE.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const g=new THREE.ShapeGeometry(s).translate(0,0,z).toNonIndexed();g.deleteAttribute('normal');g.deleteAttribute('uv');g.setAttribute('wood',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(1),1));parts.push(g)};
+   const parts=[];const sh=(pts,z)=>{const s=new THREE.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const g=new THREE.ShapeGeometry(s).translate(0,0,z).toNonIndexed();g.deleteAttribute('normal');g.deleteAttribute('uv');g.setAttribute('wood',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(1),1));g.setAttribute('ceil',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(0),1));parts.push(g)};
    for(const s of [-1,1])sh([[X0,-.35],[ST.x0,-.35],[Un,At-.35],[Un,yc(Un)+.14],[X0,yc(X0)+.14]],ST.ut+s*pe);
-   const q4=(a,b,c2,d2)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([a,b,c2,a,c2,d2].flat(),3));g.setAttribute('wood',new THREE.Float32BufferAttribute([0,0,0,0,0,0],1));parts.push(g)};
-   const cy=xx=>yc(xx)-.008/ca;q4([X0,cy(X0),ST.ut-pe],[X0,cy(X0),ST.ut+pe],[Un,cy(Un),ST.ut+pe],[Un,cy(Un),ST.ut-pe]);
-   q4([X0,2.172,ST.ut-pe],[X0,2.172,ST.ut+pe],[X0,yc(X0)+.2,ST.ut+pe],[X0,yc(X0)+.2,ST.ut-pe]);
-   for(const s of [-1,1])q4([X0,-.35,ST.ut+s*.412],[X0,-.35,ST.ut+s*pe],[X0,2.2,ST.ut+s*pe],[X0,2.2,ST.ut+s*.412]);
-   const void_=new THREE.Mesh(mergeGeometries(parts),vm);void_.material.side=THREE.DoubleSide;void_.frustumCulled=false;D.parent.add(void_);voidMat=vm}
+   const q4=(a,b,c2,d2,cl=0)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([a,b,c2,a,c2,d2].flat(),3));g.setAttribute('wood',new THREE.Float32BufferAttribute([0,0,0,0,0,0],1));g.setAttribute('ceil',new THREE.Float32BufferAttribute(new Array(6).fill(cl),1));parts.push(g)};
+   const cy=xx=>yc(xx)-.008/ca;q4([X0,cy(X0),ST.ut-pe],[X0,cy(X0),ST.ut+pe],[Un,cy(Un),ST.ut+pe],[Un,cy(Un),ST.ut-pe],1);
+
+   // stringers (Slain 09:44: "fit around the wooden stairs perfect"): each side's board is cut to the steps, its top exactly the treads' and risers' outline,
+   // and the neon line follows that outline step by step, from the landing at the door down to the basement floor
+   {const sm=lit({color:0x1a120c,roughness:1,metalness:0,envMapIntensity:0}),ln=new THREE.MeshBasicMaterial({color:new THREE.Color(0x1eea8c).multiplyScalar(1.6),vertexColors:true,toneMapped:false}),g=ST.going,r=ST.rise,n=ST.n,x0=ST.x0;
+    const prof=[[1.035,0],[1.5,0],[1.5,.012],[x0,.012]];for(let k=1;k<=n;k++){prof.push([x0+g*(k-1),-r*k]);prof.push([x0+g*k,-r*k])}
+    // Slain 10:47: the line starts where the wall's burn edge meets the floor (it fades in from 1.22 to 1.36 m), not at the door frame, and climbs the
+    // landing block's 1.2 cm lip so it no longer hides under it at the first step
+    const lprof=[[1.2,0],[1.5,0],[1.5,.012],[x0,.012]];for(let k=1;k<=n;k++){lprof.push([x0+g*(k-1),-r*k]);lprof.push([x0+g*k,-r*k])}
+    const sh=new THREE.Shape();sh.moveTo(1.035,-.3);prof.forEach(([a,b])=>sh.lineTo(a,b));sh.lineTo(Un,At-.35);sh.lineTo(x0,-.35);sh.closePath();
+    const ln2=[],lcol=(gm,v)=>{gm.setAttribute('color',new THREE.Float32BufferAttribute(new Array(gm.attributes.position.count).fill(0).flatMap(()=>[v,v,v]),3));return gm};
+    for(let k=0;k+1<lprof.length;k++){const [a,b]=lprof[k],[c2,e2]=lprof[k+1],L=Math.hypot(c2-a,e2-b);if(L<1e-4)continue;const ang=Math.atan2(e2-b,c2-a);
+     if(k===0&&false){const N=28;for(let j=0;j<N;j++){const t0=j/N,t1=(j+1)/N,xa=a+(c2-a)*t0,xb=a+(c2-a)*t1,v=(q=>q*q*(3-2*q))(Math.min(1,Math.max(0,((xa+xb)/2-1.22)/.14)));if(v<.004)continue;ln2.push(lcol(new THREE.BoxGeometry(xb-xa+.0004,.006,.006).translate((xa+xb)/2,b+.003,0),v))}continue}
+     ln2.push(lcol(new THREE.BoxGeometry(L+.006,.006,.006).rotateZ(ang).translate((a+c2)/2,(b+e2)/2+.003,0),1))}
+    const lg=mergeGeometries(ln2);
+    for(const s of [-1,1]){const zz=ST.ut+s*(ST.hw-.004);const b=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:false}).translate(0,0,s>0?-.02:0),sm);b.position.z=zz;D.parent.add(b);stNeon.push(b);   // Slain 11:40: in the wooden stairwell the treads meet 4.0's own walls; the stringer boards sat flush with the treads and flickered, so they go with the neon
+     const l=new THREE.Mesh(lg,ln);l.position.z=zz-s*.006;D.parent.add(l);stNeon.push(l)}}
+   const void_=new THREE.Mesh(mergeGeometries(parts),vm);void_.material.side=THREE.DoubleSide;void_.frustumCulled=false;D.parent.add(void_);voidMat=vm;
+   // Slain 10:44/10:45: the open door and the ceiling are one space. A single plane runs the whole ceiling, wall to wall and from the doorway to the
+   // basement, just under the door as it lies open; over the last part of the swing it takes the door's place, so there is no line where the door ends.
+   // It looks up into one of three works of ordered glyph geometry set in real depth (sheets behind the ceiling, seen along the view ray), the same
+   // stars as the walls among them. Its glowing edges are its real edges: the corners with the walls, the doorway, and the end over the basement,
+   // where a short face now climbs to the basement ceiling so the stair ceiling no longer hangs in the air
+   {const U={uT:{value:0},uP:{value:0},uArt:{value:0},uAtlas:{value:atlasTex()},uAC:{value:vm.uniforms.uAC.value},uACols:{value:GLY.meta.cols},uAN:{value:vm.uniforms.uAN.value},
+     uPE:{value:pe},uS0:{value:0},uSE:{value:1},uL0:{value:L0},uMap:{value:null},uRes:{value:new THREE.Vector2(1,1)},uMar:{value:.345},uGrain:{value:0},uHal:{value:0},uWeave:{value:0},uFlick:{value:0},uMs:{value:.6},uMr:{value:.3},uO:{value:new THREE.Vector3()},uDir:{value:dir.clone()},uNrm:{value:nrm.clone()}};spaceU=U;
+    const space=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,toneMapped:false,
+     vertexShader:'varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+     fragmentShader:`uniform float uT,uP,uArt,uACols,uAN,uPE,uS0,uSE,uL0,uMs,uMr,uGrain,uHal,uWeave,uFlick,uMar;uniform vec2 uRes;uniform sampler2D uMap;uniform sampler2D uAtlas;uniform vec2 uAC;uniform vec3 uO,uDir,uNrm;varying vec3 vP;
+const vec3 G=vec3(.118,.918,.549);const float TAU=6.2831853;
+float h1(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float sm2(float a,float b,float v){return smoothstep(a,b,v);}
+float ln(float d,float w){return exp(-d*d/(w*w));}
+// one glyph from the atlas; lp in 0..1 across its cell, gradients for clean mips at every scale
+vec3 V;float cosv;
+// 0. Door depth: Slain 11:08, the ceiling is a bigger window into the door's own cipher space. The door draws what lies behind its face into a
+// picture of the whole screen each frame; the ceiling shows the same picture with the same film treatment, so door and ceiling are one view
+float fh1(float n){return fract(sin(n)*43758.5453);}float fh2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 portal(){float fr=floor(uT*24.);vec2 px=1./uRes;
+ vec2 st=gl_FragCoord.xy*px+uWeave*px*vec2(sin(uT*13.1)*.8+sin(uT*3.7)*.6,cos(uT*11.3)*.7+(fh1(fr)-.5)*.8)*1.6;
+ vec3 c=texture2D(uMap,st).rgb,hal=vec3(0.);for(int i=0;i<12;i++){float a=float(i)*.5236;vec2 o=vec2(cos(a),sin(a));
+  vec3 s1=texture2D(uMap,st+o*px*5.).rgb,s2=texture2D(uMap,st+o*px*12.).rgb;hal+=max(s1-.45,0.)*.6+max(s2-.45,0.)*.4;}
+ float hl=dot(hal/12.,vec3(.3,.6,.1));c+=vec3(1.,.28,.12)*hl*uHal*1.6;c*=1.+uFlick*.09*(fh1(fr*1.7)*2.-1.);
+ float lum=dot(c,vec3(.3,.6,.1));c+=(fh2(gl_FragCoord.xy+fr*vec2(17.,31.))-.5)*uGrain*.14*(.35+.65*smoothstep(0.,.6,lum));return max(c,0.);}
+void main(){V=normalize(vP-cameraPosition);cosv=max(dot(V,-uNrm),.06);
+ vec3 c=vec3(.0015,.0025,.0022);float s0=dot(vP-uO,uDir);
+ c=portal();c=mix(c,vec3(.004,.006,.005),step(uMar,abs(vP.z-uO.z)));   // the door's dark margin inside its tube, carried on
+// the edges: corner seams where the ceiling meets the walls, a line where it meets the doorway, a line where it ends over the basement
+float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.004,.007,ds))*1.3+exp(-ds*ds/.0003)*.2;
+ 
+ // the door is never covered: the ceiling starts 4 cm up its lower edge, where both show the same picture
+ float a=step(uL0-.07,s0);
+ #ifdef FOOT
+ a=smoothstep(.05,.4,uP);   // the door's own patch of ceiling, above it: the window opens there as the door lifts away
+ #endif
+ gl_FragColor=vec4(c,a);}
+`}));
+    space.matrixAutoUpdate=false;space.frustumCulled=false;space.renderOrder=10;space.visible=false;D.parent.add(space);
+    // Slain 11:20: a wooden stairwell. The walls and ceiling are the train's own panelling and the only magic is a window in the ceiling, exactly the
+    // door's width, that carries the door's depth on down to the basement; its neon is its own edge and lines up with the door's (the door's tubes now
+    // sit on the leaf's edge). Beside and above the window the ceiling is wood, flush with it. "Void" keeps the black-space walls with the same window.
+    // Slain 11:22: the ceiling sits under the door over the door's length, then rises to the stair ceiling line, so it ends exactly on the basement
+    // doorway's lintel (the lintel's underside is the stair ceiling line at the foot of the stairs)
+    const side=new THREE.Mesh(new THREE.BufferGeometry(),vm);side.frustumCulled=false;side.visible=false;D.parent.add(side);
+    const foot=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({uniforms:U,defines:{FOOT:1},transparent:true,depthWrite:false,toneMapped:false,vertexShader:space.material.vertexShader,fragmentShader:space.material.fragmentShader}));foot.frustumCulled=false;foot.visible=false;foot.renderOrder=9;D.parent.add(foot);
+    const offs=new Map();let placed=-1,placedWood=null;
+    const grid=(rects,offAt,uvW)=>{const P=[],N=[],UV=[],UV2=[];const pt=(ss,u)=>A1.clone().addScaledVector(dir,ss).addScaledVector(nrm,offAt(ss)).add(new THREE.Vector3(0,0,u));
+     for(const [u0,u1,sA,sB] of rects){const n=Math.max(1,Math.ceil((sB-sA)/.08));for(let i=0;i<n;i++){const a=sA+(sB-sA)*i/n,b=sA+(sB-sA)*(i+1)/n;
+      for(const [ss,u] of [[a,u0],[b,u1],[a,u1],[a,u0],[b,u0],[b,u1]]){const q=pt(ss,u);P.push(q.x,q.y,q.z);N.push(nrm.x,nrm.y,nrm.z);UV.push(u*uvW,ss*uvW);UV2.push(u,ss)}}}
+     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
+     g.setAttribute('pl',new THREE.Float32BufferAttribute(UV2,2));const c0=new Array(P.length/3).fill(0);g.setAttribute('wood',new THREE.Float32BufferAttribute(c0,1));g.setAttribute('ceil',new THREE.Float32BufferAttribute(c0,1));g.computeBoundingSphere();return g};
+    // Slain 11:33: the window's borders are the door's own neon tubes carried on: same material, same thickness, on the same line and at the same
+    // depth as the door's side tubes when it lies open, then down the sides and across the end. The window and the wood stop at the tube's edges
+    const rim=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial());rim.frustumCulled=false;rim.visible=false;D.parent.add(rim);
+    // the basement doorway's lintel, deepened: a piece of the frame's own wood under it, as wide and as thick, down to the ceiling's end
+    const lintel=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial());lintel.frustumCulled=false;lintel.visible=false;D.parent.add(lintel);
+    let FM=null;const frameMat=()=>{if(FM!==null)return FM;FM=false;let root=D;while(root.parent)root=root.parent;const T=new THREE.Vector3(Un+.031,yc(Un),ST.ut+pe+.12),v=new THREE.Vector3(),bb=new THREE.Box3();
+     root.traverse(m=>{if(FM||!m.isMesh||!m.material?.isMeshStandardMaterial||m.material.transparent)return;const g=m.geometry;if(!g?.attributes?.position)return;g.boundingBox||g.computeBoundingBox();bb.copy(g.boundingBox).applyMatrix4(m.matrixWorld).expandByScalar(.02);if(!bb.containsPoint(T))return;
+      const P=g.attributes.position;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);if(v.distanceToSquared(T)<4e-5){FM=Array.isArray(m.material)?m.material[0]:m.material;break}}});return FM};
+    const place=R=>{const te=R.te,tw=R.tw,off=R.td-te/4,hwE=W/2-tw/2-.001,wood=window.__STWOOD!==false,Wd=hwE-tw/2,sTop=(X0-A1.x+sa*off)/ca,sE=(Un-.004-A1.x+sa*off)/ca,
+      // Slain 12:08: one flat plane from the doorway to the basement, parallel to the open door, so the borders run dead straight. It ends 4 mm short of
+      // the basement lintel's back; the lintel is deepened below (same wood as the frame) to meet the end fin's lower face
+      offAt=()=>off,O=A1.clone().addScaledVector(nrm,off),k=window.__SHELLK||1;
+     space.geometry.dispose();space.geometry=grid([[-Wd,Wd,0,sE]],offAt,1);space.matrix.identity();
+     {const yEnd=A1.y+dir.y*sE+nrm.y*(off+te*.75),Ie=yc(Un),h=Ie-yEnd+.015,fm=frameMat();lintel.visible=h>.004&&!!fm;if(lintel.visible){lintel.material=fm;
+       const g=new THREE.BoxGeometry(.034,h,2*pe+.24),P=g.attributes.position,UVa=g.attributes.uv;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);UVa.setXY(i,(Math.abs(y)>h/2-1e-4?x:y)*1.6,z*1.6)}
+       g.translate(Un+.014,Ie-h/2,ST.ut);lintel.geometry.dispose();lintel.geometry=g}}
+     U.uO.value.copy(O);U.uS0.value=0;U.uSE.value=sE;U.uPE.value=Wd;U.uMar.value=(W-.07)/2;
+     // the strands ride the same surface (their own plane hung below the rising end)
+     {const g=grid([[-Wd,Wd,0,LT]],offAt,1),pl=g.attributes.pl,uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,pl.getX(i)/W+.5,1-pl.getY(i)/LT);
+      for(let i=0;i<g.attributes.position.count;i++){const q=new THREE.Vector3().fromBufferAttribute(g.attributes.position,i).addScaledVector(nrm,.003);g.attributes.position.setXYZ(i,q.x,q.y,q.z)}
+      ceilArt.geometry.dispose();ceilArt.geometry=g;ceilArt.matrix.identity();ceilArt.renderOrder=11}
+     foot.geometry.dispose();foot.geometry=grid([[-Wd,Wd,0,L0]],()=>-.004,1);
+     const sp=pe+.012,so=hwE+tw/2;side.geometry.dispose();
+     {const g1=grid([[-sp,-so,sTop,sE],[so,sp,sTop,sE],[-sp,sp,sTop,0]],offAt,k),P=[],N=[],UV=[],n=Math.ceil((sE-sTop)/.08);
+      for(const sg of [-1,1])for(let i=0;i<n;i++){const a=sTop+(sE-sTop)*i/n,b=sTop+(sE-sTop)*(i+1)/n,q=(ss,o)=>A1.clone().addScaledVector(dir,ss).addScaledVector(nrm,o).add(new THREE.Vector3(0,0,sg*pe));
+       const lo=ss=>-.04+.012,hi=ss=>Math.min(offAt(ss),-.04+.012);for(const [ss,f] of [[a,lo],[b,hi],[b,lo],[a,lo],[a,hi],[b,hi]]){const v=q(ss,f(ss));P.push(v.x,v.y,v.z);N.push(0,0,-sg);UV.push(ss*k,v.y*k)}}
+      const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g2.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
+      const c0=new Array(P.length/3).fill(0);g2.setAttribute('pl',new THREE.Float32BufferAttribute(new Array(P.length/3*2).fill(0),2));g2.setAttribute('wood',new THREE.Float32BufferAttribute(c0,1));g2.setAttribute('ceil',new THREE.Float32BufferAttribute(c0,1));
+      side.geometry=mergeGeometries([g1,g2])}
+     {const parts=[],pt=(ss,u)=>A1.clone().addScaledVector(dir,ss).addScaledVector(nrm,offAt(ss)+te/4).add(new THREE.Vector3(0,0,u)),Zv=new THREE.Vector3(0,0,1),M=new THREE.Matrix4();
+      const bar=(a,b)=>{const d=b.clone().sub(a),L=d.length();d.normalize();const x=Math.abs(d.z)>.9?dir.clone():Zv.clone(),z=x.clone().cross(d).normalize();
+       M.makeBasis(x,d,z).setPosition(a.clone().add(b).multiplyScalar(.5));parts.push(new THREE.BoxGeometry(tw,L+tw,te).applyMatrix4(M))};
+      const s1=L0-.12,n=Math.max(2,Math.ceil((sE-s1)/.08));for(const u of [-hwE,hwE])for(let i=0;i<n;i++){const a=s1+(sE-tw/2-s1)*i/n,b=s1+(sE-tw/2-s1)*(i+1)/n;bar(pt(a,u),pt(b,u))}
+      bar(pt(sE-tw/2,-hwE),pt(sE-tw/2,hwE));rim.geometry.dispose();rim.geometry=mergeGeometries(parts)}
+     side.material=wood&&window.__SHELLMAT?window.__SHELLMAT:vm;void_.visible=!wood;for(const l of stNeon)l.visible=!wood;ceilArt.visible=false;placed=R;placedWood=wood};   // Slain 11:33: no strands or dashed spine in this build
+    // how far the open door reaches below the ceiling line, measured once per door style in its open pose
+    const reach=()=>{const k=cur.g.uuid;if(offs.has(k))return offs.get(k);const r0=D.rotation.z,p0=D.position.clone(),f=theta,c=Math.cos(f),s2=Math.sin(f),bx=base.x-C.x,by=-C.y;
+     D.rotation.set(0,0,f);D.position.set(C.x+c*bx-s2*by,C.y+s2*bx+c*by,base.z);D.updateMatrixWorld(true);let m=0;const v=new THREE.Vector3();
+     cur.g.traverse(o=>{if(!o.isMesh||!o.visible)return;const g=o.geometry;g.boundingBox||g.computeBoundingBox();const b=g.boundingBox;
+      for(let i=0;i<8;i++){v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(o.matrixWorld);const t=v.sub(A1).dot(nrm);if(t>m&&t<.3)m=t}});
+     let td=null,te=.008;const t0=cur.tubes?.[0];if(t0){const g=t0.geometry;g.boundingBox||g.computeBoundingBox();const b=g.boundingBox;te=b.max.z-b.min.z;td=b.getCenter(new THREE.Vector3()).applyMatrix4(t0.matrixWorld).sub(A1).dot(nrm)}
+     D.rotation.set(0,0,r0);D.position.copy(p0);D.updateMatrixWorld(true);const off=Math.min(.2,Math.max(.03,m+.006)),R={off,td:td??off-.01,te,tw:.003};offs.set(k,R);return R};
+    fitSpace=P=>{const on=P>=0&&!!cur?.tall;space.visible=side.visible=foot.visible=rim.visible=on;if(!on)lintel.visible=false;if(!on){void_.visible=true;for(const l of stNeon)l.visible=true;return}const off=reach(),wd=window.__STWOOD!==false;if(cur.tubes?.[0])rim.material=cur.tubes[0].material;if(off!==placed||placedWood!==wd||side.material!==(wd&&window.__SHELLMAT?window.__SHELLMAT:vm))place(off);U.uP.value=P}}}
   // Slain 01:47: cut whatever of 4.0 sits in the door's swing or over the open door. Every triangle of the train's meshes is clipped against the
   // block behind the doorway (x 1.032-1.76, above the landing, between the stair walls); the parts inside are dropped. That takes out the carriage's
   // ceiling cove and ledge over the stair head and the bent wall rail at the top step (Slain: "we don't need these rails")
@@ -1042,14 +1168,39 @@ export function doors(lit){
      emit(clip(R,0,b.x0,true));R=clip(R,0,b.x0,false);emit(clip(R,0,b.x1,false));R=clip(R,0,b.x1,true);emit(clip(R,1,b.y0,true))}
     if(!changed)return;const ng=new THREE.BufferGeometry();names.forEach((n,k)=>ng.setAttribute(n,new THREE.BufferAttribute(new (A[k].array.constructor)(out[k]),sz[k],A[k].normalized)));
     if(g.groups.length===1)ng.addGroup(0,out[0].length/sz[0],g.groups[0].materialIndex);ng.userData=g.userData;ng.name=g.name;ng.computeBoundingSphere();ng.computeBoundingBox();m.geometry=ng;cut++});
-   window.__CUT=cut}
+   window.__CUT=cut;
+   // Slain 10:28: no reflections on the stairwell's own walls and ceiling. 4.0 builds the stairwell and basement shell as glossy panelling; a copy of
+   // its material drops all specular light (lamps and surroundings) on the stair side of the basement wall, x < the foot of the stairs
+   {const xe=ST.x0+ST.going*ST.n+.02;root.traverse(m=>{if(!m.isMesh||skip.has(m)||!m.material?.isMeshStandardMaterial)return;const g=m.geometry;g.boundingBox||g.computeBoundingBox();
+    const bb=g.boundingBox.clone().applyMatrix4(m.matrixWorld);if(bb.min.x<.98||bb.max.x<xe||bb.min.y>-1||bb.max.z<ST.ut-.5||bb.min.z>ST.ut+.5||m.material.metalness>.5)return;
+    const o=m.material,c=o.clone(),ob=o.onBeforeCompile,ok=o.customProgramCacheKey?.bind(o);c.onBeforeCompile=(sh,r)=>{ob&&ob.call(c,sh,r);
+     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vStX,vStY,vStNy;').replace('#include <project_vertex>','#include <project_vertex>\nvStX=(modelMatrix*vec4(transformed,1.)).x;vStY=(modelMatrix*vec4(transformed,1.)).y;vStNy=normalize(mat3(modelMatrix)*objectNormal).y;');
+     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vStX,vStY,vStNy;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStX<'+(xe-.025).toFixed(3)+'&&vStNy<-.5&&vStY>'+ST.ceil.toFixed(3)+'-(vStX-'+ST.ceilX.toFixed(3)+')*'+(ST.rise/ST.going).toFixed(5)+'-.03)discard;   // the stair ceiling: ours replaces it').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nif(vStX<'+xe.toFixed(3)+'){reflectedLight.directSpecular=vec3(0.);reflectedLight.indirectSpecular=vec3(0.);}')};
+    c.customProgramCacheKey=()=>(ok?ok():'')+'|stMatte';m.material=c;window.__MATTE=(window.__MATTE||0)+1;
+    // Slain 11:08: the back of the doorway, seen from the stairs, is part of the train: the band over the opening and the strips beside its posts
+    // are cut from the same panelling (same material, its grain at the shell's own scale), so the void starts at the burn line and the ceiling
+    if(!window.__DBACK){const P=g.attributes.position,UV=g.attributes.uv;let k=1;if(UV)for(let t=0;t+1<P.count;t++){const dp=Math.hypot(P.getX(t+1)-P.getX(t),P.getY(t+1)-P.getY(t),P.getZ(t+1)-P.getZ(t));if(dp>.2){k=Math.hypot(UV.getX(t+1)-UV.getX(t),UV.getY(t+1)-UV.getY(t))/dp;if(k>.01)break}}
+     const pe=ST.hw-.002,X0=1.038,ol2=ST.rise/ST.going,yc=xx=>ST.ceil-(xx-ST.ceilX)*ol2,pos=[],uv=[],nr=[],q=(za,zb,y0,y1)=>{const z0=Math.min(za,zb),z1=Math.max(za,zb);for(const [z,y] of [[z0,y0],[z1,y1],[z1,y0],[z0,y0],[z0,y1],[z1,y1]]){pos.push(X0,y,z);uv.push(z*k,y*k);nr.push(1,0,0)}};
+     q(ST.ut-pe,ST.ut+pe,2.166,yc(X0)+.25);for(const sg of [-1,1])q(ST.ut+sg*.41,ST.ut+sg*(pe+.01),-.02,2.2);
+     // Slain 11:41: the underside of the doorway's header flickered (the stair-head cut leaves it open at x 1.032); a clean soffit closes it, facing down
+     for(const [x,z] of [[.915,ST.ut-.414],[1.04,ST.ut-.414],[1.04,ST.ut+.414],[.915,ST.ut-.414],[1.04,ST.ut+.414],[.915,ST.ut+.414]]){pos.push(x,2.166,z);uv.push(x*k,z*k);nr.push(0,-1,0)}
+     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));bg.setAttribute('normal',new THREE.Float32BufferAttribute(nr,3));
+     const c1=c.clone();c1.onBeforeCompile=c.onBeforeCompile;c1.customProgramCacheKey=c.customProgramCacheKey;c1.side=THREE.FrontSide;const bm=new THREE.Mesh(bg,c1);D.parent.add(bm);window.__DBACK=bm;
+     const c2=c.clone();c2.onBeforeCompile=c.onBeforeCompile;c2.customProgramCacheKey=c.customProgramCacheKey;c2.side=THREE.DoubleSide;window.__SHELLMAT=c2;window.__SHELLK=k;
+     // Slain 12:18: the carriage's carpet stops at the door. A low wood threshold sits under the closed door (its foot is 8 mm up) and the landing
+     // behind it is wood, flush with the landing block at the head of the stairs, cut from the stairs' own oak
+     {const T=new THREE.Vector3(1.5,.012,ST.ut+ST.hw+.018),v=new THREE.Vector3(),bb=new THREE.Box3();let tm=null;
+      root.traverse(o=>{if(tm||!o.isMesh||skip.has(o)||!o.material?.isMeshStandardMaterial)return;const g=o.geometry;if(!g?.attributes?.position)return;g.boundingBox||g.computeBoundingBox();bb.copy(g.boundingBox).applyMatrix4(o.matrixWorld).expandByScalar(.02);if(!bb.containsPoint(T))return;
+       const P=g.attributes.position;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(v.distanceToSquared(T)<4e-5){tm=o.material;break}}});
+      if(tm){const box=(x0,x1,h,w)=>{const g=new THREE.BoxGeometry(x1-x0,h,w),P=g.attributes.position,UV=g.attributes.uv;for(let i=0;i<P.count;i++)UV.setXY(i,(P.getX(i)+(x0+x1)/2)*1.8,P.getZ(i)*1.8);return g.translate((x0+x1)/2,h/2,ST.ut)};
+       const fl=new THREE.Mesh(mergeGeometries([box(.95,1.0,.007,.824),box(1.0,1.5,.012,2*(ST.hw-.002))]),tm);fl.receiveShadow=true;D.parent.add(fl);window.__LANDING=fl}}}})}}
   // where the strands start: the outer edge of the big cog, then the outer edge of each cog that sits off the spine
   flow=d=>{const U=ceilArt.material.uniforms,ns=d?.g.userData.nodes||[];let n=0;const put=(uu,ss,am)=>{if(n<8)U.uO.value[n++].set(uu,ss,uu<0?Math.PI:0,am)};
-   const m=ns.find(q=>q.main);if(m){put(m.r,m.s,.07);put(-m.r,m.s,.07)}
+   const m=ns.find(q=>q.main);if(m){put(m.r,m.s,.07);put(-m.r,m.s,.07);if(spaceU){spaceU.uMs.value=m.s;spaceU.uMr.value=m.r}}
    for(const q of ns.filter(q=>!q.main&&Math.abs(q.u)>.04).sort((p,q)=>p.s-q.s)){const e=q.u+Math.sign(q.u)*q.r;put(e,q.s,.035+.03*(n%3))}
    U.uN.value=n;U.uSp.value=ns.length?Math.max(...ns.filter(q=>Math.abs(q.u)<.04).map(q=>q.s+q.r)):.9}}
  let cur=null,T0=null;
- return {chakra:CHAKRA,openPad:(k,cb,open)=>openLockPad(k,cb,()=>{UNLOCK.t0=-1;UNLOCK.cb=open}),relock(){UNLOCK.k=0;UNLOCK.t0=null;UNLOCK.cb=null;UNLOCK.tEnd=null},playOpening(open){UNLOCK.k=0;UNLOCK.t0=-1;UNLOCK.cb=open;UNLOCK.tEnd=null},get unlocking(){return UNLOCK.t0!=null},hover(on){hoverOn=on},set hoverStyle(s){hoverStyle=s;hm.material=s==='rainbow'?rainbow:white},get hoverStyle(){return hoverStyle},names:['4.0 as built',...Object.keys(make)],
+ return {chakra:CHAKRA,get stairWalls(){return window.__STWOOD===false?'void':'wood'},set stairWalls(v){window.__STWOOD=v!=='void';fitSpace?.(openK)},openPad:(k,cb,open)=>openLockPad(k,cb,()=>{UNLOCK.t0=-1;UNLOCK.cb=open}),relock(){UNLOCK.k=0;UNLOCK.t0=null;UNLOCK.cb=null;UNLOCK.tEnd=null},playOpening(open){UNLOCK.k=0;UNLOCK.t0=-1;UNLOCK.cb=open;UNLOCK.tEnd=null},get unlocking(){return UNLOCK.t0!=null},hover(on){hoverOn=on},set hoverStyle(s){hoverStyle=s;hm.material=s==='rainbow'?rainbow:white},get hoverStyle(){return hoverStyle},names:['4.0 as built',...Object.keys(make)],
   show(n){cur=built[n]||null;flow?.(cur);const pk=padFor(n);pad=pads[pk]||null;for(const o of kpOrig)o.visible=!pad;for(const [k,p] of Object.entries(pads))p.g.visible=k===pk;for(const o of original)o.visible=!cur;for(const [k,d] of Object.entries(built))d.g.visible=k===n},
-  update(t,cam,ren){if(UNLOCK.t0===-1)UNLOCK.t0=t;if(UNLOCK.t0!=null){UNLOCK.k=Math.min(1,(t-UNLOCK.t0)/2.8);if(UNLOCK.k>=.82&&UNLOCK.cb){const f=UNLOCK.cb;UNLOCK.cb=null;f()}if(UNLOCK.k>=1&&UNLOCK.tEnd==null)UNLOCK.tEnd=t}hoverA+=((hoverOn&&hoverStyle!=='off'?1:0)-hoverA)*.15;hov.visible=hoverA>.01;white.color.setScalar(2.4*hoverA);rainbow.uniforms.uA.value=hoverA;rainbow.uniforms.uT.value=t;HUM.target=0;cur?.update?.(t,cam,ren);if(cur)for(const o of cur.tubes)o.material.color.copy(o.userData.tubeBase).multiplyScalar(CHAKRA.frame*(cur.tall?1-sm(.55,1,openK):1));T0??=t;if(ceilArt)ceilArt.material.uniforms.uT.value=t-T0;if(voidMat)voidMat.uniforms.uT.value=t-T0;HUM.apply();pad?.update(t,KP.light.color)}};
+  update(t,cam,ren){if(UNLOCK.t0===-1)UNLOCK.t0=t;if(UNLOCK.t0!=null){UNLOCK.k=Math.min(1,(t-UNLOCK.t0)/2.8);if(UNLOCK.k>=.82&&UNLOCK.cb){const f=UNLOCK.cb;UNLOCK.cb=null;f()}if(UNLOCK.k>=1&&UNLOCK.tEnd==null)UNLOCK.tEnd=t}hoverA+=((hoverOn&&hoverStyle!=='off'?1:0)-hoverA)*.15;hov.visible=hoverA>.01;white.color.setScalar(2.4*hoverA);rainbow.uniforms.uA.value=hoverA;rainbow.uniforms.uT.value=t;HUM.target=0;cur?.update?.(t,cam,ren);if(cur){for(const o of cur.tubes)o.material.color.copy(o.userData.tubeBase).multiplyScalar(CHAKRA.frame);const fb=(q=>q*q)(1-sm(.03,.8,openK));/* Slain 12:17: a long, eased fade over the swing, gone before the bar reaches the ceiling */for(const o of cur.bottoms){o.material.color.copy(o.userData.base).multiplyScalar(CHAKRA.frame*fb);o.visible=fb>.002}}T0??=t;if(ceilArt)ceilArt.material.uniforms.uT.value=t-T0+(window.__UTOFF||0);if(voidMat)voidMat.uniforms.uT.value=t-T0;if(spaceU)spaceU.uT.value=t-T0+(window.__UTOFF||0);if(spaceU&&cur?.face){const F=cur.face.material.uniforms,S=spaceU;S.uMap.value=cur.rt.texture;S.uRes.value.copy(F.res.value);S.uGrain.value=F.uGrain.value;S.uHal.value=F.uHal.value;S.uWeave.value=0;S.uFlick.value=F.uFlick.value;S.uT.value=F.uT.value;const lf=1-sm(.6,1,openK);F.uVig.value*=lf;F.uCA.value*=lf;F.uWeave.value*=lf/* Slain 12:06: the film weave rocked the depth while standing still; it lets go as the door opens */}HUM.apply();pad?.update(t,KP.light.color)}};
 }
