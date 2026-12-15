@@ -11,7 +11,7 @@ Checks that the site loads and the basics work. Headless Chromium with software 
 | `npm run test:live` / `test:lab` / `test:phone` | One page only | 5 to 10 min |
 | `tests/run-bg.sh [ref]` | Runs `npm test` in a separate checkout (default `origin/dev`), so it never touches your working files. Results in `../.calebslain-test-runner/results/<sha>/` | about 20 min |
 
-First run needs `npm install` (three.js r170, which the lab page normally takes from a CDN; run.mjs does it for you). Set `TEST_PORT` to move the local server. Pages run one at a time. `TEST_PARALLEL=2` or `3` runs them side by side, which is faster but each page needs 3 to 4 GB; on a 14 GB machine a page got killed for memory, so only use it on a roomy one.
+First run needs `npm install` (three.js r170, which the lab page normally takes from a CDN; run.mjs does it for you). Set `TEST_PORT` to move the local server. `TEST_DPR=0.5` draws the page at half its pixel density (a quarter of the picture memory) when other jobs crowd the machine and the lab page gets killed for memory. Pages run one at a time. `TEST_PARALLEL=2` or `3` runs them side by side, which is faster but each page needs 3 to 4 GB; on a 14 GB machine a page got killed for memory, so only use it on a roomy one.
 
 Results end in a table and in `tests/.out/summary.json`. Screenshots of every stage are in `tests/.out/<live|lab|phone>/` (not committed). Look at them when something fails.
 

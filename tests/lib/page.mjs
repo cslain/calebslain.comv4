@@ -12,7 +12,7 @@ export async function openPage({ root, base, url, mobile = false, out, allowHost
   const browser = await chromium.launch({ args: ARGS });
   const ctx = await browser.newContext(mobile
     ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }
-    : { viewport: { width: 1280, height: 720 } });
+    : { viewport: { width: 1280, height: 720 }, ...(process.env.TEST_DPR ? { deviceScaleFactor: +process.env.TEST_DPR } : {}) });   // TEST_DPR=0.5: a quarter of the picture memory, for a crowded machine
   const page = await ctx.newPage();
   page.setDefaultTimeout(180000); // frames are slow under software rendering
   const log = { pageErrors: [], console: [], failed: [], badStatus: [], dataStatus: null };

@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1215-1652-lab before glow haze",
-  "label": "lab before glow haze",
-  "note": "Before: glow and grade kept at Low, soft glow threshold, lit room haze, clues to pieces",
-  "date": "Dec 15, 16:52 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1215-1707-pre-train-props",
   "label": "pre train props",
   "note": "before porting glass, candle, radiator, piano luggage, keypad/door click targets from the 3D WORX test (Slain 17:06)",
@@ -93,6 +85,14 @@
   "note": "before lighting the train doorway's inner walls",
   "date": "Dec 16, 02:16 Tokyo",
   "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-0216-pre-safe-fixes",
+  "label": "pre safe fixes",
+  "note": "before the overnight no-trade-off fixes",
+  "date": "Dec 16, 02:16 Tokyo",
+  "commit": "026e0d1",
   "pin": false
  }
 ]

@@ -14,6 +14,7 @@ import { measureTiebacks } from './lib/curtain.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TARGET = process.env.TARGET || 'live';
 const PHONE = TARGET === 'phone';
+const LAB = TARGET === 'lab';
 const URL_PATH = TARGET === 'lab' ? 'lab/index.html' : 'index.html';
 const OUT = path.join(root, 'tests/.out', TARGET);
 const SLOW = 300_000;          // lab frames are slow in software rendering
@@ -57,6 +58,7 @@ test.after(async () => {
 });
 
 const T = (name, fn, timeout = SLOW) => test(`${TARGET}: ${name}`, { timeout }, fn);
+const TL = (name, fn, timeout) => LAB && T(name, fn, timeout);   // lab fixes not yet on the live page
 
 T('loads: data request answers 200 and the gallery becomes ready', async () => {
   await page.waitForFunction(() => window.__gallery && window.__gallery.ready === true, null, { timeout: READY_TIMEOUT, polling: 1000 });
@@ -209,6 +211,20 @@ if (PHONE) {
     await shot('adv-project-open');
     await page.click('#mclose');
     await page.waitForFunction(() => document.getElementById('modal').hidden, null, { timeout: 30_000 });
+  });
+
+  // Changing the quality level rebuilds the picture chain; the old glow buffers used to stay in graphics memory.
+  TL('rebuilding the picture chain frees the old buffers (no texture count growth)', async () => {
+    await pose(0, 5, 0);
+    const q = async n => { await page.evaluate(n => window.__gallery.setQuality(n), n); await frames(2); };
+    const tex = () => page.evaluate(() => window.__gallery.renderer.info.memory.textures);
+    await q(2); await q(1);                       // one round first, so anything made once is counted
+    const a = await tex();
+    for (let k = 0; k < 5; k++) { await q(2); await q(1); }
+    const b = await tex();
+    console.log(`NOTE [${TARGET}] textures before 5 rebuild rounds ${a}, after ${b}`);
+    assert.ok(b - a <= 2, `textures grew by ${b - a} over 5 rounds of quality changes`);
+    assert.equal(await page.evaluate(() => 'hzl' in window), false, 'a frame variable leaked onto window (hzl)');
   });
 
   T('no uncaught page errors during the whole run', () => assert.deepEqual(log.pageErrors, []));
