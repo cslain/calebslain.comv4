@@ -1,13 +1,5 @@
 [
  {
-  "dir": "1213-1828-brighter-hall",
-  "label": "brighter hall",
-  "note": "Brighter main hall, raking sun in the white room, trackpad look fix, room tuner (T)",
-  "date": "Dec 13, 18:28 Tokyo",
-  "commit": "8571dff",
-  "pin": false
- },
- {
   "dir": "1214-0202-waterfall-uplights",
   "label": "waterfall uplights",
   "note": "Waterfalls room with pool uplights, sharper white world",
@@ -93,6 +85,14 @@
   "note": "Live site with the waterfalls room's lighting-lab port (uplights, haze), before reverting it",
   "date": "Dec 15, 14:15 Tokyo",
   "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1445-lab-before-glass-dials",
+  "label": "lab before glass dials",
+  "note": "Lab before the train window frost and glass dials and the hall sun and ambience dials",
+  "date": "Dec 15, 14:45 Tokyo",
+  "commit": "29bac8a",
   "pin": false
  }
 ]
