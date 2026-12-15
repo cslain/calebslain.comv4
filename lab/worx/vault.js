@@ -20,7 +20,9 @@ export function vault(G){const S=window.__STAIR;if(!S)return null;const lit=G.li
   h.moveTo(-HW+r,.06);h.lineTo(HW-r,.06);h.quadraticCurveTo(HW,.06,HW,.06+r);h.lineTo(HW,.06+OH-r);h.quadraticCurveTo(HW,.06+OH,HW-r,.06+OH);h.lineTo(-HW+r,.06+OH);h.quadraticCurveTo(-HW,.06+OH,-HW,.06+OH-r);h.lineTo(-HW,.06+r);h.quadraticCurveTo(-HW,.06,-HW+r,.06);s.holes.push(h);
   const g=new THREE.ExtrudeGeometry(s,{depth:FD,bevelEnabled:false,curveSegments:6});g.rotateY(-Math.PI/2);const m=new THREE.Mesh(g,steel);m.position.set(CI-.02+FD,At,VZ);root.add(m);
   const sill=new THREE.Mesh(new THREE.BoxGeometry(FD+.04,.06,HW*2),dark);sill.position.set(CI+FD/2,At+.03,VZ);root.add(sill);
-  for(const x of [CI-.026,XB+.006]){const o=neonRect(HW*2+.2,OH+.1,.12,.006);o.position.set(x,At+.06+OH/2,VZ);root.add(o)}
+  /* Slain 16:03: the front neon ran exactly behind the closed leaf's edges, so from an angle the leaf hid its top and sides. It now stands clear of the leaf by 8 cm at each side and 12 cm above */
+  {const o=neonRect(HW*2+.36,OH+.17,.14,.006);o.position.set(CI-.026,At+.012+(OH+.17)/2,VZ);root.add(o)}
+  {const o=neonRect(HW*2+.2,OH+.1,.12,.006);o.position.set(XB+.006,At+.06+OH/2,VZ);root.add(o)}
   for(const s2 of [-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(FD+.06,.006,.024),neon);l.position.set(CI+FD/2,At+.063,VZ+s2*(HW-.03));root.add(l)}
   // lab only, for now: the back of the recess is closed, black, until the stairs down are built behind it
   const back=new THREE.Mesh(new THREE.PlaneGeometry(HW*2+.02,OH+.02).rotateY(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x000000}));back.position.set(XB-.004,OY+OH/2,VZ);root.add(back)}

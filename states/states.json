@@ -1,13 +1,5 @@
 [
  {
-  "dir": "1214-0202-waterfall-uplights",
-  "label": "waterfall uplights",
-  "note": "Waterfalls room with pool uplights, sharper white world",
-  "date": "Dec 14, 02:02 Tokyo",
-  "commit": "7f20d5f",
-  "pin": false
- },
- {
   "dir": "1214-0937-radio-buttons",
   "label": "radio buttons",
   "note": "Radio buttons, curtain pleats moved into shading, multisampled white world and floor mirror",
@@ -93,6 +85,14 @@
   "note": "Lab before the train window frost and glass dials and the hall sun and ambience dials",
   "date": "Dec 15, 14:45 Tokyo",
   "commit": "29bac8a",
+  "pin": false
+ },
+ {
+  "dir": "1215-1617-pre-pad-solve",
+  "label": "pre pad solve",
+  "note": "before smooth ENTER hover, solve transition, wall pad solved, vault neon clear of leaf",
+  "date": "Dec 15, 16:17 Tokyo",
+  "commit": "",
   "pin": false
  }
 ]

@@ -501,7 +501,7 @@ function keypad(lit,kind){
  const drops=kind==='kanji'?Array.from({length:14},()=>({x:Math.random()*128,y:Math.random()*217,v:8+Math.random()*25,l:4+Math.random()*10})):null;
  let last=-1,pad4=null;
  return {g,update(tt,light){if(tt-last<.04)return;const dt=last<0?0:tt-last;last=tt;
-  const open=light&&light.g>light.r,cyc=(tt%9),pressed=cyc<3.2?CODE[Math.floor(cyc/.8)]:null,typed=cyc<3.2?Math.floor(cyc/.8)+1:cyc<4.4?4:0,refused=cyc>3.2&&cyc<4.4;
+  const open=light&&light.g>light.r,cyc=(tt%9),pressed=open?null:cyc<3.2?CODE[Math.floor(cyc/.8)]:null,typed=open?4:cyc<3.2?Math.floor(cyc/.8)+1:cyc<4.4?4:0,refused=!open&&cyc>3.2&&cyc<4.4;   /* Slain 16:04: once the door is solved the pad stops trying and holds the right code, lit */
   const stat=open?'#3dff9a':'#ff3a2a';
   x.setTransform(2,0,0,2,0,0);x.save();x.beginPath();x.rect(5,5,118,207);x.clip();x.fillStyle='#010302';x.fillRect(0,0,128,217);x.globalCompositeOperation='lighter';x.textAlign='center';x.textBaseline='middle';
   // status bar and display window
@@ -510,11 +510,11 @@ function keypad(lit,kind){
   if(kind==='cipher'){// the lock pad in miniature: four concentric rings of numerals, turned one by one to 一九〇七 and refused
    if(!pad4)pad4=[0,1,2,3].map(i=>({a:0,r:13+i*10}));x.textAlign='center';x.textBaseline='middle';const cx=64,cy=124;
    pad4.forEach((g,i)=>{const want=i<typed?CODE[i]:Math.floor(tt*.3+i*2.7)%10,ta=-want*TAU/10;g.a+=wrap(ta-g.a)*.1;const v=((Math.round(-g.a/(TAU/10))%10)+10)%10;
-    x.globalAlpha=.9;x.font=`600 11px ${JFONT}`;x.fillStyle=refused?'#ff5a3a':PALE;x.fillText(KNUM[v],37+i*18,34.5);
+    x.globalAlpha=open?1:.9;x.font=`600 11px ${JFONT}`;x.fillStyle=refused?'#ff5a3a':open?WHITE:PALE;if(open){x.save();x.shadowColor='#3dff9a';x.shadowBlur=6;x.fillText(KNUM[v],37+i*18,34.5);x.restore()}else x.fillText(KNUM[v],37+i*18,34.5);
     x.save();x.translate(cx,cy);x.strokeStyle=G;x.lineWidth=.7;x.globalAlpha=.8;x.beginPath();x.arc(0,0,g.r+9,0,TAU);x.stroke();x.rotate(g.a);
     x.font=`600 ${5+i*.6}px ${JFONT}`;x.fillStyle=G;for(let k=0;k<10;k++){x.save();x.rotate(k/10*TAU);x.globalAlpha=k===v?1:.55;x.fillText(KNUM[k],0,-(g.r+4.5));x.restore()}x.restore()});
    x.globalAlpha=.85;x.strokeStyle=PALE;x.lineWidth=.8;x.strokeRect(cx-4,cy-53,8,40);x.fillStyle=PALE;x.beginPath();x.moveTo(cx,cy-55);x.lineTo(cx-2.5,cy-59);x.lineTo(cx+2.5,cy-59);x.fill();
-   x.globalAlpha=.6;x.strokeStyle=G;for(let i=0;i<3;i++){x.beginPath();x.arc(40+i*24,196,5,0,TAU);x.stroke()}}
+   x.globalAlpha=.6;x.strokeStyle=G;for(let i=0;i<3;i++){x.beginPath();x.arc(40+i*24,196,5,0,TAU);x.stroke();if(open){x.globalAlpha=.35;x.fillStyle='#3dff9a';x.fill();x.globalAlpha=.6}}}
   else if(kind==='hum'){const cx=64,cy=124;
    for(let i=0;i<6;i++){const f=((i/6-tt*.04)%1+1)%1,r=f*f*34;x.globalAlpha=.4*f*Math.min(1,(1-f)*6);x.strokeStyle=G;x.lineWidth=.6+f;x.beginPath();x.arc(cx,cy,r,0,TAU);x.stroke()}
    const h=(tt*.05)%1;x.font='9px monospace';
@@ -893,8 +893,8 @@ export function openLockPad(kind,onClose,onOpen){
    if(py>522&&py<570&&Math.abs(px-Wc/2)<88)tryIt()}
   if(kind==='dials'){const g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;drag4={g,a0:Math.atan2(py-g.cy,px-g.cx),ga:g.a,moved:0};cv.setPointerCapture(e.pointerId)}if(py>540&&py<596&&Math.abs(px-Wc/2)<90)tryIt()}
   if(kind==='seeds')seeds.forEach((s,i)=>{const sx=Wc/2,sy=86+i*62;if(Math.hypot(px-sx,py-sy)<27){s.i=(s.i+1)%8;s.spin=1;result=null;if(seeds.every((q,k)=>q.i===k))tryIt()}})});
- let hoverEnter=false;   // Slain 15:37: the hand only over the rings; ENTER lights up under the pointer
- cv.addEventListener('pointermove',e=>{if(kind==='dial'&&!drag){const [px,py]=P(e),d=Math.hypot(px-CXd,py-CYd),onRing=rings.some(g=>d>=g.r&&d<=g.r+g.w);hoverEnter=result!==true&&py>522&&py<570&&Math.abs(px-Wc/2)<88;cv.style.cursor=onRing?'grab':'default'}
+ let hoverEnter=false,hk=0;   /* hk eases toward the hover state each frame, so ENTER brightens and dims smoothly (Slain 16:01) */   // Slain 15:37: the hand only over the rings; ENTER lights up under the pointer
+ cv.addEventListener('pointermove',e=>{if(kind==='dial'&&!drag){const [px,py]=P(e),d=Math.hypot(px-CXd,py-CYd),onRing=rings.some(g=>d>=g.r&&d<=g.r+g.w);hoverEnter=result!==true&&py>522&&py<570&&Math.abs(px-Wc/2)<88;cv.style.cursor=hoverEnter?'pointer':onRing?'grab':'default'}
   if(drag4){const [px,py]=P(e),g=drag4.g,na=drag4.ga+(Math.atan2(py-g.cy,px-g.cx)-drag4.a0);drag4.moved+=Math.abs(na-g.a);g.a=na;return}if(!drag)return;const [px,py]=P(e);drag.g.a=drag.ga+(Math.atan2(py-CYd,px-CXd)-drag.a0)});
  cv.addEventListener('pointerleave',()=>{hoverEnter=false});
  cv.addEventListener('pointerup',()=>{if(drag4){const g=drag4.g,st=TAU/10;g.target=drag4.moved<.05?Math.round(g.a/st)*st-st:Math.round(g.a/st)*st;drag4=null;return}if(!drag)return;const g=drag.g,st=TAU/g.n;g.target=Math.round(g.a/st)*st;drag=null;cv.style.cursor='grab'});
@@ -919,16 +919,21 @@ export function openLockPad(kind,onClose,onOpen){
     x.beginPath();x.arc(0,0,ro,a0,a1);x.arc(0,0,rin,a1,a0,true);x.closePath();x.globalAlpha=.08;x.fillStyle='#1eea8c';x.fill();x.globalAlpha=1;
     x.strokeStyle=c2;x.lineWidth=1.2;x.shadowColor='#1eea8c';x.shadowBlur=10;x.lineJoin='round';x.stroke();x.shadowBlur=0;
     x.fillStyle=c2;x.beginPath();x.moveTo(0,-ro-5);x.lineTo(-6,-ro-15);x.lineTo(6,-ro-15);x.closePath();x.fill();x.restore()}
-   if(ok)glowText('開',CXd,CYd+2,38,'#ffffff',26);else glowText(bad?'拒否':'錠',CXd,CYd+1,bad?22:30,bad?'#ff6a5a':'#8dffc6',14);
+   /* Slain 16:01: the change to the solved screen is a slow dissolve: the lock character shrinks and fades, 開 swells in, the ENTER pill fades away and the four scripts rise in one after another */
+   if(ok){const a0=1-sm(0,.35,since),a1=sm(.18,.75,since),e1=a1*a1*(3-2*a1);if(a0>0){x.save();x.globalAlpha=a0;x.translate(CXd,CYd+1);x.scale(1-.2*(1-a0),1-.2*(1-a0));glowText('錠',0,0,30,'#8dffc6',14);x.restore()}
+    if(a1>0){x.save();x.globalAlpha=a1;x.translate(CXd,CYd+2);const sc=.82+.18*e1;x.scale(sc,sc);glowText('開',0,0,38,'#ffffff',10+16*e1);x.restore()}}
+   else glowText(bad?'拒否':'錠',CXd,CYd+1,bad?22:30,bad?'#ff6a5a':'#8dffc6',14);
    // bottom: the word and its four scripts once it opens, the Enter button before
-   x.save();x.strokeStyle='#1eea8c';x.globalAlpha=.35;x.lineWidth=1;x.beginPath();x.moveTo(44,496);x.lineTo(Wc-44,496);x.stroke();x.restore();
-   if(ok){const f=Math.min(1,since/.9),cols=rings.slice().reverse();x.save();x.globalAlpha=f;
-    cols.forEach((g,i)=>{const cx=Wc/2+(i-1.5)*96;x.save();x.shadowColor='#1eea8c';x.shadowBlur=14;drawGlyph(x,g.set,g.base+CODE[rings.indexOf(g)],cx,522,30,G);x.restore();
+   x.save();x.strokeStyle='#1eea8c';x.globalAlpha=.35+(ok?.45*Math.sin(Math.PI*Math.min(1,since/1.2)):0);x.lineWidth=1;x.beginPath();x.moveTo(44,496);x.lineTo(Wc-44,496);x.stroke();x.restore();
+   if(ok){const cols=rings.slice().reverse();
+    cols.forEach((g,i)=>{const fi=sm(.3+.13*i,.95+.13*i,since);if(fi<=0)return;const cx=Wc/2+(i-1.5)*96;x.save();x.globalAlpha=fi;x.translate(0,(1-fi)*10);x.save();x.shadowColor='#1eea8c';x.shadowBlur=14;drawGlyph(x,g.set,g.base+CODE[rings.indexOf(g)],cx,522,30,G);x.restore();
      glowText(g.lat,cx,566,30,'#ffffff',18);x.font='600 9px ui-monospace,monospace';x.fillStyle='#8dffc6';x.textAlign='center';x.textBaseline='middle';
      x.save();x.letterSpacing='1.5px';x.fillText(g.script.toUpperCase(),cx,596);x.restore();if(g.when){x.save();x.font='500 9px ui-monospace,monospace';x.globalAlpha=.6;x.letterSpacing='.5px';x.fillText(g.when,cx,610);x.restore()}
-     if(i){x.save();x.strokeStyle='#1eea8c';x.globalAlpha=.25;x.beginPath();x.moveTo(cx-48,512);x.lineTo(cx-48,614);x.stroke();x.restore()}});x.restore()}
-   else{const bx0=Wc/2-86,by0=522,bw=172,bh=46,rr=23;x.save();x.beginPath();x.moveTo(bx0+rr,by0);x.arcTo(bx0+bw,by0,bx0+bw,by0+bh,rr);x.arcTo(bx0+bw,by0+bh,bx0,by0+bh,rr);x.arcTo(bx0,by0+bh,bx0,by0,rr);x.arcTo(bx0,by0,bx0+bw,by0,rr);x.closePath();
-    x.globalAlpha=hoverEnter?.24:.08;x.fillStyle=hi;x.fill();x.globalAlpha=1;x.strokeStyle=hoverEnter?'#c8ffe4':hi;x.lineWidth=hoverEnter?2:1.4;x.shadowColor=hi;x.shadowBlur=hoverEnter?22:10;x.stroke();x.restore();glowText('ENTER   入',Wc/2,by0+bh/2+1,17,hoverEnter?'#ffffff':undefined,hoverEnter?20:undefined)}}
+     if(i){x.save();x.strokeStyle='#1eea8c';x.globalAlpha=.25*fi;x.beginPath();x.moveTo(cx-48,512);x.lineTo(cx-48,614);x.stroke();x.restore()}x.restore()})}
+   hk+=((hoverEnter&&!ok?1:0)-hk)*.22;const pa=ok?1-sm(0,.32,since):1;
+   if(pa>0){const bx0=Wc/2-86,by0=522,bw=172,bh=46,rr=23;x.save();x.beginPath();x.moveTo(bx0+rr,by0);x.arcTo(bx0+bw,by0,bx0+bw,by0+bh,rr);x.arcTo(bx0+bw,by0+bh,bx0,by0+bh,rr);x.arcTo(bx0,by0+bh,bx0,by0,rr);x.arcTo(bx0,by0,bx0+bw,by0,rr);x.closePath();
+    x.globalAlpha=(.08+.16*hk)*pa;x.fillStyle=hi;x.fill();x.globalAlpha=pa;x.strokeStyle=hi;x.lineWidth=1.4+.6*hk;x.shadowColor=hi;x.shadowBlur=10+12*hk;x.stroke();if(hk>.01){x.globalAlpha=hk*pa;x.strokeStyle='#c8ffe4';x.stroke()}x.restore();
+    x.save();x.globalAlpha=pa;glowText('ENTER   入',Wc/2,by0+bh/2+1,17,'#8dffc6',14+6*hk);if(hk>.01){x.globalAlpha=hk*pa;glowText('ENTER   入',Wc/2,by0+bh/2+1,17,'#ffffff',20)}x.restore()}}
   if(kind==='dials'){x.strokeStyle='#1eea8c';x.lineWidth=1.2;x.strokeRect(70,54,Wc-140,70);
    D4.forEach((g,i)=>{if(g.target!=null&&!(drag4&&drag4.g===g)){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}const v=val(g);
     glowText(KNUM[v],Wc/2-96+i*64,90,30,ok?'#ffffff':bad?'#ff6a5a':'#8dffc6',ok?22:12);
