@@ -1,1 +1,98 @@
-[{"dir": "1214-1136-today", "label": "today", "note": "The Dec 14 copy: temporal antialiasing in the green gallery (Y toggles), Bio page from 3.5 with press", "date": "Dec 14, 11:36 Tokyo", "commit": "7ab2b3e", "pin": true}, {"dir": "1215-0153-1214-2130-lab-before-worx", "label": "1214 2130 lab before worx", "note": "Lab before the 3D WORX door styles, stair and well", "date": "Dec 15, 01:53 Tokyo", "commit": "3b29c06", "pin": true}, {"dir": "1215-1215-lab-falls-lit", "label": "lab falls lit", "note": "Lab with the waterfalls room's lighting-lab port (uplights, haze), before reverting it", "date": "Dec 15, 12:15 Tokyo", "commit": "9653f33", "pin": true}, {"dir": "1215-1319-worx-vault-port", "label": "worx vault port", "note": "Before porting the test's stairwell, ceiling window, lock pad scripts and vault door (no subway) into the lab", "date": "Dec 15, 13:19 Tokyo", "commit": "", "pin": false}, {"dir": "1215-1415-live-falls-lit", "label": "live falls lit", "note": "Live site with the waterfalls room's lighting-lab port (uplights, haze), before reverting it", "date": "Dec 15, 14:15 Tokyo", "commit": "", "pin": false}, {"dir": "1215-1445-lab-before-glass-dials", "label": "lab before glass dials", "note": "Lab before the train window frost and glass dials and the hall sun and ambience dials", "date": "Dec 15, 14:45 Tokyo", "commit": "29bac8a", "pin": false}, {"dir": "1215-1617-pre-pad-solve", "label": "pre pad solve", "note": "before smooth ENTER hover, solve transition, wall pad solved, vault neon clear of leaf", "date": "Dec 15, 16:17 Tokyo", "commit": "", "pin": false}, {"dir": "1215-1618-lab before ambience fix", "label": "lab before ambience fix", "note": "Before: hall ambience dials wired up, ceiling self-light on the ceiling dial, frame readout (K)", "date": "Dec 15, 16:18 Tokyo", "commit": "", "pin": false}, {"dir": "1215-1652-lab before glow haze", "label": "lab before glow haze", "note": "Before: glow and grade kept at Low, soft glow threshold, lit room haze, clues to pieces", "date": "Dec 15, 16:52 Tokyo", "commit": "", "pin": false}, {"dir": "1215-1707-pre-train-props", "label": "pre train props", "note": "before porting glass, candle, radiator, piano luggage, keypad/door click targets from the 3D WORX test (Slain 17:06)", "date": "Dec 15, 17:07 Tokyo", "commit": "", "pin": false}, {"dir": "1215-1811-lab before bake", "label": "lab before bake", "note": "Before: Slain's dials baked as defaults, soft even white floor mirror, hall floor loses its shine at the foot of the walls", "date": "Dec 15, 18:11 Tokyo", "commit": "", "pin": false}, {"dir": "1215-2032-pre-train-settings-2030", "label": "pre train settings 2030", "note": "before Slain's 20:30 train settings: train light defaults, levels.json", "date": "Dec 15, 20:32 Tokyo", "commit": "", "pin": false}, {"dir": "1215-2359-pre-evening-assets", "label": "pre evening assets", "note": "before the Dec 15 evening 3D WORX assets: radiators, plants, hourglass, vault arch, halos opening out, lock pad staying", "date": "Dec 15, 23:59 Tokyo", "commit": "", "pin": false}, {"dir": "1216-0037-pre-intro-revert", "label": "pre intro revert", "note": "before restoring the old intro card, smaller, with the blur", "date": "Dec 16, 00:37 Tokyo", "commit": "", "pin": false}]
+[
+ {
+  "dir": "1214-1136-today",
+  "label": "today",
+  "note": "The Dec 14 copy: temporal antialiasing in the green gallery (Y toggles), Bio page from 3.5 with press",
+  "date": "Dec 14, 11:36 Tokyo",
+  "commit": "7ab2b3e",
+  "pin": true
+ },
+ {
+  "dir": "1215-0153-1214-2130-lab-before-worx",
+  "label": "1214 2130 lab before worx",
+  "note": "Lab before the 3D WORX door styles, stair and well",
+  "date": "Dec 15, 01:53 Tokyo",
+  "commit": "3b29c06",
+  "pin": true
+ },
+ {
+  "dir": "1215-1215-lab-falls-lit",
+  "label": "lab falls lit",
+  "note": "Lab with the waterfalls room's lighting-lab port (uplights, haze), before reverting it",
+  "date": "Dec 15, 12:15 Tokyo",
+  "commit": "9653f33",
+  "pin": true
+ },
+ {
+  "dir": "1215-1617-pre-pad-solve",
+  "label": "pre pad solve",
+  "note": "before smooth ENTER hover, solve transition, wall pad solved, vault neon clear of leaf",
+  "date": "Dec 15, 16:17 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1618-lab before ambience fix",
+  "label": "lab before ambience fix",
+  "note": "Before: hall ambience dials wired up, ceiling self-light on the ceiling dial, frame readout (K)",
+  "date": "Dec 15, 16:18 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1652-lab before glow haze",
+  "label": "lab before glow haze",
+  "note": "Before: glow and grade kept at Low, soft glow threshold, lit room haze, clues to pieces",
+  "date": "Dec 15, 16:52 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1707-pre-train-props",
+  "label": "pre train props",
+  "note": "before porting glass, candle, radiator, piano luggage, keypad/door click targets from the 3D WORX test (Slain 17:06)",
+  "date": "Dec 15, 17:07 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1811-lab before bake",
+  "label": "lab before bake",
+  "note": "Before: Slain's dials baked as defaults, soft even white floor mirror, hall floor loses its shine at the foot of the walls",
+  "date": "Dec 15, 18:11 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-2032-pre-train-settings-2030",
+  "label": "pre train settings 2030",
+  "note": "before Slain's 20:30 train settings: train light defaults, levels.json",
+  "date": "Dec 15, 20:32 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-2359-pre-evening-assets",
+  "label": "pre evening assets",
+  "note": "before the Dec 15 evening 3D WORX assets: radiators, plants, hourglass, vault arch, halos opening out, lock pad staying",
+  "date": "Dec 15, 23:59 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-0037-pre-intro-revert",
+  "label": "pre intro revert",
+  "note": "before restoring the old intro card, smaller, with the blur",
+  "date": "Dec 16, 00:37 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-0132-pre-cdn",
+  "label": "pre cdn",
+  "note": "before loading media from Cloudflare",
+  "date": "Dec 16, 01:32 Tokyo",
+  "commit": "",
+  "pin": false
+ }
+]

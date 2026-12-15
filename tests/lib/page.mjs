@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 export const ARGS = ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader',
   '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'];
 
-export async function openPage({ root, base, url, mobile = false, out }) {
+export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null }) {
   const { chromium, devices } = require('playwright');
   const browser = await chromium.launch({ args: ARGS });
   const ctx = await browser.newContext(mobile
@@ -34,8 +34,10 @@ export async function openPage({ root, base, url, mobile = false, out }) {
     route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) });
   });
   // Anything else off-site is blocked quickly so it cannot stall the page.
-  await page.route(u => !u.href.startsWith(base) && !/cdn\.jsdelivr\.net\/npm\/three@/.test(u.href) && !u.protocol.startsWith('data') && !u.protocol.startsWith('blob'),
+  // allowHosts lets one test (the Cloudflare bucket) through; every other test still blocks outside hosts.
+  await page.route(u => !u.href.startsWith(base) && !allowHosts.includes(u.host) && !/cdn\.jsdelivr\.net\/npm\/three@/.test(u.href) && !u.protocol.startsWith('data') && !u.protocol.startsWith('blob'),
     route => route.abort('blockedbyclient'));
+  if (onPage) onPage(page);
   await page.goto(base + url, { waitUntil: 'commit', timeout: 120000 });
   return { browser, ctx, page, log };
 }

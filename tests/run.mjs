@@ -12,8 +12,8 @@ const args = process.argv.slice(2);
 const fast = args.includes('--fast');
 const serial = args.includes('--serial') || process.env.TEST_SERIAL === '1';
 const onlyArg = args.find(a => a.startsWith('--only='));
-const targets = fast ? [] : (onlyArg ? onlyArg.slice(7).split(',') : ['live', 'lab', 'phone']);
-for (const t of targets) if (!['live', 'lab', 'phone'].includes(t)) { console.error('unknown target ' + t); process.exit(2); }
+const targets = fast ? [] : (onlyArg ? onlyArg.slice(7).split(',') : ['live', 'lab', 'phone', 'cdn']);
+for (const t of targets) if (!['live', 'lab', 'phone', 'cdn'].includes(t)) { console.error('unknown target ' + t); process.exit(2); }
 
 fs.mkdirSync(OUT, { recursive: true });
 if (!fs.existsSync(path.join(root, 'node_modules/three/package.json')) && targets.length) {
@@ -42,7 +42,7 @@ function runSuite(label, file, env) {
 
 const jobs = [['static', 'tests/static.test.mjs', {}]];
 jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a few seconds; part of the fast tier
-[...targets].sort().forEach((t, i) => jobs.push([t, 'tests/browser.test.mjs', { TARGET: t, PORT: String(basePort + i) }]));
+[...targets].sort().forEach((t, i) => jobs.push([t, t === 'cdn' ? 'tests/cdn.test.mjs' : 'tests/browser.test.mjs', { TARGET: t, PORT: String(basePort + i) }]));
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
 // by the memory limit on a 14 GB box, so one at a time is the default; TEST_PARALLEL=2 or 3 opts in.
 const width = serial ? 1 : Math.max(1, +process.env.TEST_PARALLEL || 1);
