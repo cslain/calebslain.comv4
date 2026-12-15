@@ -88,6 +88,14 @@
   "pin": false
  },
  {
+  "dir": "1216-0114-pre-phone-crash-fix",
+  "label": "pre phone crash fix",
+  "note": "before cutting phone memory near the lock door and train",
+  "date": "Dec 16, 01:14 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
   "dir": "1216-0132-pre-cdn",
   "label": "pre cdn",
   "note": "before loading media from Cloudflare",
