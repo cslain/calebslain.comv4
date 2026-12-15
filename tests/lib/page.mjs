@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 export const ARGS = ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader',
   '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'];
 
-export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null }) {
+export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false }) {
   const { chromium, devices } = require('playwright');
   const browser = await chromium.launch({ args: ARGS });
   const ctx = await browser.newContext(mobile
@@ -38,6 +38,15 @@ export async function openPage({ root, base, url, mobile = false, out, allowHost
   await page.route(u => !u.href.startsWith(base) && !allowHosts.includes(u.host) && !/cdn\.jsdelivr\.net\/npm\/three@/.test(u.href) && !u.protocol.startsWith('data') && !u.protocol.startsWith('blob'),
     route => route.abort('blockedbyclient'));
   if (onPage) onPage(page);
+  // hook: hand the tests the page's inner scope as window.__T(code) (one added statement next to
+  // window.__gallery), for checks that need the real scene. Used by the lab's curtain test.
+  if (hook) await page.route(base + url, async route => {
+    const r = await route.fetch();
+    const k = 'window.__gallery={ready:!0,';
+    let body = await r.text();
+    if (body.includes(k)) body = body.replace(k, 'window.__T=c=>eval(c);' + k);
+    await route.fulfill({ status: r.status(), headers: { ...r.headers(), 'content-length': String(Buffer.byteLength(body)) }, body });
+  });
   await page.goto(base + url, { waitUntil: 'commit', timeout: 120000 });
   return { browser, ctx, page, log };
 }

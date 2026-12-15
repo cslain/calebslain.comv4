@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { startServer } from './lib/server.mjs';
 import { openPage } from './lib/page.mjs';
 import { analyse, difference, looksDrawn } from './lib/pixels.mjs';
+import { measureTiebacks } from './lib/curtain.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TARGET = process.env.TARGET || 'live';
@@ -45,7 +46,7 @@ const errorsNow = () => log.pageErrors.length;
 
 test.before(async () => {
   srv = await startServer({ root, port: +process.env.PORT || 0 });
-  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: URL_PATH, mobile: PHONE });
+  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: URL_PATH, mobile: PHONE, hook: TARGET === 'lab' });
   ({ page, log } = env);
 });
 test.after(async () => {
@@ -190,3 +191,22 @@ if (PHONE) {
 
   T('no uncaught page errors during the whole run', () => assert.deepEqual(log.pageErrors, []));
 }
+
+// The red curtains at the oak room's doorway (east wall of the green hall) are gathered by a gold ring
+// that hangs from an arm fixed to the wall, with a tassel. Once the ring tilted the wrong way and the
+// arm and tassel floated away from it. Looks at the real scene: every gold part must be within 8 cm
+// of the rest (one piece), the arm must reach the wall, and the ring must be snug around the cloth.
+if (TARGET === 'lab') T('curtain tie-backs: ring, wall arm and tassel are one piece, snug on the cloth', async () => {
+  const r = await page.evaluate(`(${measureTiebacks.toString()})()`);
+  assert.equal(r.sides.length, 2);
+  for (const s of r.sides) {
+    const at = `curtain side ${s.side}: ${JSON.stringify(s)}`;
+    assert.ok(s.parts >= 4, 'gold parts missing. ' + at);
+    assert.deepEqual(s.detached, [], 'part floats more than 8 cm from the others. ' + at);
+    assert.ok(s.wallReach >= 6.15, 'wall arm does not reach the wall (x 6.2). ' + at);
+    assert.ok(s.clothWidth > 0.3, 'no cloth found at the ring. ' + at);
+    const ratio = s.ringWidth / s.clothWidth;
+    assert.ok(ratio > 0.9 && ratio < 1.35, `ring is ${ratio.toFixed(2)}x the cloth's width. ` + at);
+    assert.equal(s.ringSpansCloth, true, 'cloth does not pass through the ring. ' + at);
+  }
+});
