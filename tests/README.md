@@ -19,6 +19,7 @@ Results end in a table and in `tests/.out/summary.json`. Screenshots of every st
 
 - Fast: both pages exist and are sane in size, lab has `<base href="../">`, gallery data parses, every film clip and every `media/`, `images/`, `lab/worx/` file named in the pages exists, no merge-conflict markers, `levels.json` parses.
 - Live and lab, loaded once each: data answers 200, gallery becomes ready, no uncaught errors, no 404 on local files, intro card and its two buttons, a real click on ENTER enters, the 3D picture is not flat, W/S/arrow keys move, turning changes the picture, clicking a film painting opens its page and Close closes it, same for the About portrait and one advertising painting, green hall / train / white gallery each draw.
+- Lab only: the red curtains' gold tie-backs (ring, wall arm, tassel) are one piece, the arm reaches the wall and the ring fits the cloth. It reads the real scene through a test hook (`openPage({ hook: true })` adds `window.__T`), see `tests/lib/curtain.mjs`.
 - Phone (390x844, touch, live page): ready, intro with TAP, tap enters, picture drawn.
 
 ## Not covered
