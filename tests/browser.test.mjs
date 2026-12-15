@@ -1,0 +1,192 @@
+// Full tier. One page load per target, many checks against it, in order.
+//   TARGET=live|lab|phone  (set by tests/run.mjs)
+// Each step relies on the ones before it (enter first, then walk, then click), like a visitor.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startServer } from './lib/server.mjs';
+import { openPage } from './lib/page.mjs';
+import { analyse, difference, looksDrawn } from './lib/pixels.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TARGET = process.env.TARGET || 'live';
+const PHONE = TARGET === 'phone';
+const URL_PATH = TARGET === 'lab' ? 'lab/index.html' : 'index.html';
+const OUT = path.join(root, 'tests/.out', TARGET);
+const SLOW = 300_000;          // lab frames are slow in software rendering
+const READY_TIMEOUT = 600_000;
+fs.mkdirSync(OUT, { recursive: true });
+
+let srv, env, page, log, shotNo = 0;
+const shot = async name => {
+  const buf = await page.screenshot({ path: path.join(OUT, `${String(++shotNo).padStart(2, '0')}-${name}.png`) });
+  return buf;
+};
+const frames = n => page.evaluate(n => new Promise(r => { let i = 0; const f = () => ++i >= n ? r() : requestAnimationFrame(f); requestAnimationFrame(f); }), n);
+const where = () => page.evaluate(() => window.__gallery.where());
+const pose = async (x, z, yaw, pitch = 0) => {
+  await page.evaluate(a => window.__gallery.setPose(...a), [x, z, yaw, pitch]);
+  await frames(3); await page.waitForTimeout(800);
+};
+// Turn on the spot until the aim lands on something clickable; returns its title.
+const aimAt = async pred => {
+  for (let k = 0; k < 24; k++) {
+    const w = await where();
+    await page.evaluate(([x, z, yaw]) => window.__gallery.setPose(x, z, yaw, 0), [w.x, w.z, k / 24 * Math.PI * 2]);
+    const f = await page.evaluate(() => window.__gallery.focus());
+    if (f && pred(f)) return f;
+  }
+  return null;
+};
+const visible = sel => page.evaluate(s => { const e = document.querySelector(s); if (!e || e.hidden) return false; const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && e.getBoundingClientRect().width > 0; }, sel);
+const errorsNow = () => log.pageErrors.length;
+
+test.before(async () => {
+  srv = await startServer({ root, port: +process.env.PORT || 0 });
+  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: URL_PATH, mobile: PHONE });
+  ({ page, log } = env);
+});
+test.after(async () => {
+  const noise = [...new Set([...log.console, ...log.failed.map(f => 'request failed: ' + f)])];
+  console.log(`NOTE [${TARGET}] console/network noise (not failures): ${noise.length}\n  ` + noise.slice(0, 12).join('\n  '));
+  fs.writeFileSync(path.join(OUT, 'console.txt'), noise.join('\n'));
+  await env.browser.close(); await srv.close();
+});
+
+const T = (name, fn, timeout = SLOW) => test(`${TARGET}: ${name}`, { timeout }, fn);
+
+T('loads: data request answers 200 and the gallery becomes ready', async () => {
+  await page.waitForFunction(() => window.__gallery && window.__gallery.ready === true, null, { timeout: READY_TIMEOUT, polling: 1000 });
+  assert.equal(log.dataStatus, 200, 'data/gallery2.json status');
+  const msg = await page.evaluate(() => document.getElementById('loadmsg').textContent);
+  assert.ok(!/could not be loaded/i.test(msg), 'loader shows: ' + msg);
+  assert.equal(await visible('#loader'), false, 'loading screen is still up');
+}, READY_TIMEOUT + 30_000);
+
+T('loads: no uncaught page errors so far', () => assert.deepEqual(log.pageErrors, []));
+
+T('loads: every local file the page asked for exists (no 404)', () => assert.deepEqual(log.badStatus, []));
+
+T('intro card shows with its buttons ready', async () => {
+  assert.ok(await visible('#intro'), 'intro card not visible');
+  for (const id of ['enter', 'jump']) {
+    assert.ok(await visible('#' + id), `#${id} not visible`);
+    assert.equal(await page.evaluate(id => document.getElementById(id).disabled, id), false, `#${id} is still disabled`);
+  }
+  const txt = await page.evaluate(() => document.getElementById('enter').textContent);
+  assert.match(txt, PHONE ? /TAP/i : /ENTER/i);
+  await shot('intro');
+});
+
+T('clicking the real Enter button enters the gallery', async () => {
+  if (PHONE) await page.tap('#enter'); else await page.click('#enter');
+  await page.waitForFunction(() => document.getElementById('intro').classList.contains('gone'), null, { timeout: 60_000 });
+  assert.equal(await visible('#intro'), false, 'intro card is still showing');
+  assert.equal(await visible('#hud'), true, 'on-screen controls did not appear');
+
+  const lock = await page.evaluate(() => !!document.pointerLockElement);
+  console.log(`NOTE [${TARGET}] pointer lock after Enter click: ${lock}`);
+  await frames(5);
+  await shot('entered');
+});
+
+if (PHONE) {
+  T('the picture is drawn after tapping in', async () => {
+    const a = await analyse(page, await shot('phone-view'));
+    assert.ok(looksDrawn(a), 'flat picture ' + JSON.stringify(a));
+  });
+  T('no uncaught page errors', () => assert.deepEqual(log.pageErrors, []));
+} else {
+  T('the 3D picture is drawn at spawn (not one flat colour)', async () => {
+    const a = await analyse(page, await shot('spawn'));
+    assert.ok(looksDrawn(a), 'flat picture ' + JSON.stringify(a));
+  });
+
+  T('keys move the visitor: W forward, S back, arrow keys too', async () => {
+    await pose(0, 5, 0);
+    const moved = async key => {
+      const a = await where();
+      await page.keyboard.down(key); await page.waitForTimeout(1500); await page.keyboard.up(key);
+      await frames(2);
+      const b = await where();
+      return Math.hypot(b.x - a.x, b.z - a.z);
+    };
+    for (const k of ['KeyW', 'KeyS', 'ArrowUp', 'ArrowLeft']) {
+      const d = await moved(k);
+      assert.ok(d > 0.15, `${k} moved only ${d.toFixed(3)} m`);
+    }
+  });
+
+  T('turning changes the picture', async () => {
+    await pose(0, 5, 0);
+    const a = await page.screenshot();
+    await pose(0, 5, Math.PI / 2);
+    const b = await page.screenshot();
+    const d = await difference(page, a, b);
+    assert.ok(d > 8, `picture barely changed after a quarter turn (${d})`);
+    const f = await analyse(page, b);
+    assert.ok(looksDrawn(f), 'flat picture ' + JSON.stringify(f));
+  });
+
+  T('clicking a film painting opens its page; Close closes it', async () => {
+    await pose(0, 5, 0);
+    const title = await aimAt(() => true);
+    assert.ok(title, 'no painting could be aimed at from the middle of the hall');
+    await page.mouse.click(640, 360);       // real click on the reticle
+    await page.waitForFunction(() => !document.getElementById('modal').hidden, null, { timeout: 30_000 });
+    const t = await page.evaluate(() => document.getElementById('mtitle').textContent.trim());
+    assert.ok(t.length > 0, 'project page has an empty title');
+    assert.equal(t.toLowerCase(), title.toLowerCase(), 'page opened is not the painting aimed at');
+    await shot('project-open');
+    await page.click('#mclose');
+    await page.waitForFunction(() => document.getElementById('modal').hidden, null, { timeout: 30_000 });
+    assert.equal(await visible('#modal'), false);
+    // After Close the view hands back to the visitor (pointer lock or the resume card is not asked here: Safari is the weak spot, see README).
+    await shot('project-closed');
+  });
+
+  T('clicking the About portrait opens About; Close closes it', async () => {
+    // Fixed spot: the portrait hangs on the west wall of the room at z -20.2 (found by raycast, Dec 2026).
+    await pose(0.3, -20.2, 0);
+    const f = await aimAt(s => /about/i.test(s));
+    assert.ok(f, 'the About portrait is not under the reticle at its known spot');
+    await page.mouse.click(640, 360);
+    await page.waitForFunction(() => !document.getElementById('about').hidden, null, { timeout: 30_000 });
+    await shot('about-open');
+    await page.click('#aclose');
+    await page.waitForFunction(() => document.getElementById('about').hidden, null, { timeout: 30_000 });
+  });
+
+  T('both worlds: green hall, train and white gallery each draw a picture', async () => {
+    const before = errorsNow();
+    const spots = [
+      ['green-hall', 0, 5, Math.PI, false],
+      ['train', 0, -20, 0, false],
+      ['white-gallery', 0, -50, Math.PI, true],
+    ];
+    for (const [name, x, z, yaw, adv] of spots) {
+      assert.ok(await page.evaluate(a => window.__gallery.canStand(...a), [x, z]), `${name}: cannot stand at ${x},${z}`);
+      await pose(x, z, yaw);
+      assert.equal((await where()).adv, adv, `${name}: wrong world`);
+      const a = await analyse(page, await shot(name));
+      assert.ok(looksDrawn(a), `${name}: flat picture ${JSON.stringify(a)}`);
+    }
+    assert.deepEqual(log.pageErrors.slice(before), [], 'page errors while visiting the worlds');
+  });
+
+  T('clicking a painting in the white gallery opens its page too', async () => {
+    await pose(0, -50, 0);
+    const title = await aimAt(() => true);
+    assert.ok(title, 'nothing to aim at in the white gallery');
+    await page.mouse.click(640, 360);
+    await page.waitForFunction(() => !document.getElementById('modal').hidden, null, { timeout: 30_000 });
+    assert.ok((await page.evaluate(() => document.getElementById('mtitle').textContent.trim())).length > 0);
+    await shot('adv-project-open');
+    await page.click('#mclose');
+    await page.waitForFunction(() => document.getElementById('modal').hidden, null, { timeout: 30_000 });
+  });
+
+  T('no uncaught page errors during the whole run', () => assert.deepEqual(log.pageErrors, []));
+}

@@ -1,0 +1,41 @@
+// Opens a page in headless Chromium (software rendering) and records what it says.
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+const require = createRequire(import.meta.url);
+
+export const ARGS = ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'];
+
+export async function openPage({ root, base, url, mobile = false, out }) {
+  const { chromium, devices } = require('playwright');
+  const browser = await chromium.launch({ args: ARGS });
+  const ctx = await browser.newContext(mobile
+    ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }
+    : { viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(180000); // frames are slow under software rendering
+  const log = { pageErrors: [], console: [], failed: [], badStatus: [], dataStatus: null };
+  page.on('pageerror', e => log.pageErrors.push(String(e && e.stack || e).slice(0, 600)));
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') log.console.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
+  page.on('requestfailed', r => log.failed.push(`${r.url().slice(0, 140)} ${r.failure() && r.failure().errorText}`));
+  page.on('response', r => {
+    const u = r.url();
+    if (u.includes('data/gallery2.json') && log.dataStatus == null) log.dataStatus = r.status();
+    if (u.startsWith(base) && r.status() >= 400) log.badStatus.push(`${r.status()} ${u.slice(base.length)}`);
+  });
+  // three.js comes from jsdelivr in the lab; the sandbox cannot reach it, so use the npm copy.
+  const three = path.join(root, 'node_modules/three');
+  await page.route(/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\//, route => {
+    const u = new URL(route.request().url());
+    const rel = u.pathname.replace(/^\/npm\/three@[\d.]+\//, '');
+    const f = path.join(three, rel);
+    if (!f.startsWith(three) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'missing ' + rel });
+    route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) });
+  });
+  // Anything else off-site is blocked quickly so it cannot stall the page.
+  await page.route(u => !u.href.startsWith(base) && !/cdn\.jsdelivr\.net\/npm\/three@/.test(u.href) && !u.protocol.startsWith('data') && !u.protocol.startsWith('blob'),
+    route => route.abort('blockedbyclient'));
+  await page.goto(base + url, { waitUntil: 'commit', timeout: 120000 });
+  return { browser, ctx, page, log };
+}

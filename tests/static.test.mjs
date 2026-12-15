@@ -1,0 +1,84 @@
+// Fast tier: no browser. Run with `npm run test:fast`.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const exists = f => fs.existsSync(path.join(root, f));
+
+function walk(dir, out = []) {
+  const abs = path.join(root, dir);
+  if (!fs.existsSync(abs)) return out;
+  for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+    const rel = path.join(dir, e.name);
+    if (e.isDirectory()) walk(rel, out); else out.push(rel);
+  }
+  return out;
+}
+
+test('both pages exist and are a sane size', () => {
+  for (const [f, min] of [['index.html', 1_000_000], ['lab/index.html', 1_000_000]]) {
+    assert.ok(exists(f), `${f} is missing`);
+    const n = fs.statSync(path.join(root, f)).size;
+    assert.ok(n > min && n < 6_000_000, `${f} is ${n} bytes, expected between ${min} and 6 MB`);
+    const s = read(f);
+    assert.match(s, /<title>/i, `${f} has no title`);
+    assert.ok(s.includes('id="intro"') && s.includes('id="enter"'), `${f} has no intro card or Enter button`);
+    assert.ok(s.includes('</html>'), `${f} looks cut off`);
+  }
+});
+
+test('the lab page has <base href="../">', () => {
+  assert.match(read('lab/index.html'), /<base href="\.\.\/">/);
+});
+
+const gallery = () => JSON.parse(read('data/gallery2.json'));
+
+test('gallery data parses and has films, pictures and sizes', () => {
+  const g = gallery();
+  assert.ok(Array.isArray(g) && g.length > 20, 'gallery2.json should be a list of {k, v}');
+  for (const e of g) assert.ok(typeof e.k === 'string' && 'v' in e, `bad entry ${JSON.stringify(e).slice(0, 80)}`);
+  const groups = new Set(g.map(e => e.k.split('.')[0]));
+  for (const k of ['meta', 'img', 'films']) assert.ok(groups.has(k), `no "${k}." entries`);
+  for (const e of g.filter(e => e.k.startsWith('films.'))) {
+    assert.ok(e.v.title && e.v.file, `${e.k} has no title or file`);
+  }
+});
+
+test('every film in the gallery data has its clip on disk', () => {
+  // The page turns media/x.gif into media/films/x.mp4 (see "replace(/^media\\//" in index.html).
+  const missing = [];
+  for (const e of gallery().filter(e => e.k.startsWith('films.'))) {
+    const clip = e.v.file.replace(/^media\//, 'media/films/').replace(/\.gif$/, '.mp4');
+    if (!exists(clip)) missing.push(`${e.k} -> ${clip}`);
+  }
+  assert.deepEqual(missing, []);
+});
+
+for (const page of ['index.html', 'lab/index.html']) {
+  test(`files named inside ${page} exist (media/, images/, lab/worx/, sphere/)`, () => {
+    const s = read(page);
+    const found = new Set(s.match(/(?:media|images|lab\/worx|sphere)\/[A-Za-z0-9_./-]+\.(?:mp4|jpg|jpeg|png|webp|gif|json|js|mp3|ogg|wav|glb|webm|svg|bin)/g) || []);
+    const missing = [...found].filter(f => !exists(f) && !exists(f.replace(/^media\//, 'media/films/').replace(/\.gif$/, '.mp4')));
+    assert.deepEqual(missing, [], `${found.size} paths checked`);
+  });
+}
+
+test('no git conflict markers in pages, states/ or lab/worx/', () => {
+  const files = ['index.html', 'lab/index.html', ...walk('states'), ...walk('lab/worx')]
+    .filter(f => !/\.(png|jpe?g|webp|gif|mp4|glb|bin|woff2?)$/i.test(f));
+  const bad = [];
+  for (const f of files) {
+    const lines = fs.readFileSync(path.join(root, f), 'utf8').split('\n');
+    lines.forEach((l, i) => { if (/^(<<<<<<<|>>>>>>>)( |$)/.test(l) || /^=======$/.test(l)) bad.push(`${f}:${i + 1}`); });
+  }
+  assert.deepEqual(bad.slice(0, 20), [], `${files.length} files scanned`);
+});
+
+test('lab/worx/levels.json parses', () => {
+  const j = JSON.parse(read('lab/worx/levels.json'));
+  assert.ok(j && typeof j === 'object' && Object.keys(j).length > 0);
+});
