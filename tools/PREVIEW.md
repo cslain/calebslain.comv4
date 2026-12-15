@@ -1,31 +1,32 @@
 # Preview the site on your Mac
 
+`npm run dev` is the main way. It shows the site in Safari and keeps it up to date by itself.
+
 ## First time only
 
-Open Terminal and paste:
+1. Check Node is installed. In Terminal type `node -v`. If it prints a number (v20.19 or higher), carry on. If not, install the LTS version from https://nodejs.org and open a new Terminal.
+2. Download the repo (about 1.2 GB, give it a few minutes):
 
 ```
 git clone https://github.com/cslain/calebslain.comv4.git ~/calebslain-preview
+cd ~/calebslain-preview
+npm install
 ```
-
-This downloads about 1.2 GB, so give it a few minutes.
 
 ## Every time
 
 ```
-python3 ~/calebslain-preview/tools/preview.py
+cd ~/calebslain-preview
+npm run dev
 ```
 
-Leave that Terminal window open. It prints two links:
+Leave that Terminal window open. Open the Lab in Safari: http://localhost:5173/lab/
 
-- Lab: http://localhost:8000/lab/
-- Live page: http://localhost:8000/
-
-Open the one you want in Safari.
+The live page is http://localhost:5173/
 
 ## Updates
 
-When new changes are pushed to the repo, the preview picks them up on its own within a few seconds. Reload the page in Safari to see them. Terminal prints a line like `New: 1a2b3c4 what changed` each time.
+Every 5 seconds it checks the repo for new changes. When some arrive, Terminal prints a line like `New: 1a2b3c4 what changed`, and the open Safari page reloads itself. You do not need to do anything.
 
 If you edit files in that folder yourself, it stops updating and says so. It never overwrites your changes.
 
@@ -33,4 +34,8 @@ If you edit files in that folder yourself, it stops updating and says so. It nev
 
 Press Ctrl+C in the Terminal window.
 
-If port 8000 is already in use, it picks the next free one and prints the right links.
+If port 5173 is busy, it picks the next free one and prints the right links.
+
+## Without Node
+
+`python3 ~/calebslain-preview/tools/preview.py` does the same job with no Node (links on port 8000, and you reload Safari yourself).

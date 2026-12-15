@@ -1,0 +1,10 @@
+{
+  "name": "calebslain-com-v4",
+  "private": true,
+  "scripts": {
+    "dev": "vite"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0"
+  }
+}
