@@ -8,14 +8,6 @@
   "pin": true
  },
  {
-  "dir": "1214-1547-lab-before-doors",
-  "label": "lab before doors",
-  "note": "The lab before the far-door work: open doorway to the white gallery, old floor mirror, no sliding doors",
-  "date": "Dec 14, 15:47 Tokyo",
-  "commit": "68621eb",
-  "pin": false
- },
- {
   "dir": "1215-0153-1214-2130-lab-before-worx",
   "label": "1214 2130 lab before worx",
   "note": "Lab before the 3D WORX door styles, stair and well",
@@ -92,6 +84,14 @@
   "label": "pre train props",
   "note": "before porting glass, candle, radiator, piano luggage, keypad/door click targets from the 3D WORX test (Slain 17:06)",
   "date": "Dec 15, 17:07 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1215-1811-lab before bake",
+  "label": "lab before bake",
+  "note": "Before: Slain's dials baked as defaults, soft even white floor mirror, hall floor loses its shine at the foot of the walls",
+  "date": "Dec 15, 18:11 Tokyo",
   "commit": "",
   "pin": false
  }
