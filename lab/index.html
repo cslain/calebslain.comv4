@@ -7873,7 +7873,7 @@ vec3 H(vec2 uv){vec2 ps=uv*uSize,tc=floor(ps-0.5)+0.5,f=ps-tc,w0=f*(-0.5+f*(1.0-
 vec3 r=texture2D(tHist,vec2(t12.x,t0.y)).rgb*(w12.x*w0.y)+texture2D(tHist,vec2(t0.x,t12.y)).rgb*(w0.x*w12.y)+texture2D(tHist,t12).rgb*(w12.x*w12.y)+texture2D(tHist,vec2(t3.x,t12.y)).rgb*(w3.x*w12.y)+texture2D(tHist,vec2(t12.x,t3.y)).rgb*(w12.x*w3.y);
 return max(r/(w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y),0.0);}
 void main(){vec3 m1=vec3(0.0),m2=vec3(0.0),c0=vec3(0.0);float dm=1.0,fl=1.0,pa=1.0;vec2 du=vUv;
-for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j))*uTex;vec4 q4=texture2D(tCur,vUv+o);fl=min(fl,step(abs(q4.a-0.25),0.02));vec3 s=Y(S(q4.rgb));if(i==0&&j==0){c0=s;pa=q4.a;}m1+=s;m2+=s*s;float d=texture2D(tDep,vUv+o).r;if(d<dm){dm=d;du=vUv+o;}}
+for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j))*uTex;vec4 q4=texture2D(tCur,vUv+o);fl=min(fl,max(step(abs(q4.a-0.25),0.02),step(abs(q4.a-0.5),0.02)));vec3 s=Y(S(q4.rgb));if(i==0&&j==0){c0=s;pa=q4.a;}m1+=s;m2+=s*s;float d=texture2D(tDep,vUv+o).r;if(d<dm){dm=d;du=vUv+o;}}
 vec4 w=uIVP*vec4(du*2.0-1.0,min(dm,0.99999)*2.0-1.0,1.0);w/=w.w;vec4 p=uPVP*w;vec2 hu=vUv+(p.xy/p.w*0.5+0.5-du);
 float a=(uValid<0.5||hu.x<0.0||hu.y<0.0||hu.x>1.0||hu.y>1.0)?1.0:mix(0.1,1.0,fl);
 vec3 mu=m1/9.0,sg=sqrt(max(m2/9.0-mu*mu,0.0)),lo=min(mu-sg*1.25,c0),hi=max(mu+sg*1.25,c0),h=Y(H(hu)),cc=0.5*(hi+lo),ex=0.5*(hi-lo)+1e-5,v=h-cc,t=abs(v/ex);float mx=max(t.x,max(t.y,t.z));if(mx>1.0)h=cc+v/mx;
