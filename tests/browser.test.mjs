@@ -177,6 +177,28 @@ if (PHONE) {
     assert.deepEqual(log.pageErrors.slice(before), [], 'page errors while visiting the worlds');
   });
 
+  // Slain, Dec 15 (lab): looking up into the train's arch from the hall, the wall above the train's
+  // door (the train's outer end wall, z -12.6) was pure black while the arch beside it was lit.
+  T('train doorway from the hall: the wall inside the arch is lit, not black', async () => {
+    await pose(-0.2, -9.6, 0, 0.42);
+    const png = await shot('train-doorway');
+    const m = await page.evaluate(async b64 => {
+      const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
+      const c = new OffscreenCanvas(img.width, img.height); const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const sx = img.width / 1280, sy = img.height / 720;
+      const mean = (x0, y0, x1, y1) => {
+        const d = g.getImageData(x0 * sx | 0, y0 * sy | 0, (x1 - x0) * sx | 0, (y1 - y0) * sy | 0).data; let s = 0;
+        for (let i = 0; i < d.length; i += 4) s += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2];
+        return +(s / (d.length / 4)).toFixed(1);
+      };
+      // inner wall: inside the arch, above the train's door (found by raycast); arch: the lit wood either side
+      return { wall: mean(580, 260, 700, 440), arch: (mean(430, 380, 470, 420) + mean(880, 330, 920, 370)) / 2 };
+    }, png.toString('base64'));
+    console.log(`NOTE [${TARGET}] train doorway brightness ${JSON.stringify(m)}`);
+    assert.ok(m.arch > 40, 'the arch itself is not lit, so the pose is wrong ' + JSON.stringify(m));
+    assert.ok(m.wall > 12 && m.wall > 0.15 * m.arch, 'the wall inside the arch is near black ' + JSON.stringify(m));
+  });
+
   T('clicking a painting in the white gallery opens its page too', async () => {
     await pose(0, -50, 0);
     const title = await aimAt(() => true);

@@ -24,22 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1215-1617-pre-pad-solve",
-  "label": "pre pad solve",
-  "note": "before smooth ENTER hover, solve transition, wall pad solved, vault neon clear of leaf",
-  "date": "Dec 15, 16:17 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1215-1618-lab before ambience fix",
-  "label": "lab before ambience fix",
-  "note": "Before: hall ambience dials wired up, ceiling self-light on the ceiling dial, frame readout (K)",
-  "date": "Dec 15, 16:18 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1215-1652-lab before glow haze",
   "label": "lab before glow haze",
   "note": "Before: glow and grade kept at Low, soft glow threshold, lit room haze, clues to pieces",
@@ -100,6 +84,14 @@
   "label": "pre cdn",
   "note": "before loading media from Cloudflare",
   "date": "Dec 16, 01:32 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-0216-pre-doorway-fix",
+  "label": "pre doorway fix",
+  "note": "before lighting the train doorway's inner walls",
+  "date": "Dec 16, 02:16 Tokyo",
   "commit": "",
   "pin": false
  }
