@@ -655,7 +655,7 @@ function plane(c,uw,uh=uw){const tx=tex(c);tx.anisotropy=8;return new THREE.Mesh
 const place=(o,ux,uy,dz)=>{o.position.set((ux-128)*UPM,(331-uy)*UPM+DH/2,FACE-dz);o.userData.dz=dz;return o};
 function canvasU(uw,uh=uw,res=RES){const w=Math.ceil(uw*res),h=Math.ceil(uh*res),[c,x]=canvas(w,h);x.setTransform(res,0,0,res,w/2,h/2);return {c,x,uw:w/res,uh:h/res}}
 let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{const t=new THREE.CanvasTexture(glyphTint(G));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})());
-function glyphRing(r,w,set,n){const s=GLY.meta.sets[set],C=GLY.meta.cell,cols=GLY.meta.cols,W0=GLY.img.width,H0=GLY.img.height,geo=new THREE.PlaneGeometry(1,1),off=new Float32Array(n*2);
+function glyphRing(r,w,set,n,noOuter){const s=GLY.meta.sets[set],C=GLY.meta.cell,cols=GLY.meta.cols,W0=GLY.img.width,H0=GLY.img.height,geo=new THREE.PlaneGeometry(1,1),off=new Float32Array(n*2);
  const mat=new THREE.MeshBasicMaterial({map:atlasTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
  mat.onBeforeCompile=sh=>{sh.uniforms.uCell={value:new THREE.Vector2(C/W0,C/H0)};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 uvOff;uniform vec2 uCell;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=uv*uCell+uvOff;')};mat.customProgramCacheKey=()=>'wxGlyphRing';
  const im=new THREE.InstancedMesh(geo,mat,n),M=new THREE.Matrix4(),q=new THREE.Quaternion(),V=new THREE.Vector3(),Z=new THREE.Vector3(0,0,1),S1=new THREE.Vector3(w*.86*UPM,w*.86*UPM,1),mid=(r+w/2)*UPM;
@@ -664,7 +664,7 @@ function glyphRing(r,w,set,n){const s=GLY.meta.sets[set],C=GLY.meta.cell,cols=GL
  geo.setAttribute('uvOff',new THREE.InstancedBufferAttribute(off,2));im.frustumCulled=false;
  // the two edge lines, sharing the glyphs' colour so they fade together
  const gc=document.createElement('canvas');gc.width=gc.height=2;const gx=gc.getContext('2d');gx.fillStyle=G;gx.fillRect(0,0,2,2);const em=new THREE.MeshBasicMaterial({map:tex(gc),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});em.color=mat.color;
- for(const rr of [r,r+w]){const e=new THREE.Mesh(new THREE.RingGeometry((rr-.4)*UPM,(rr+.4)*UPM,Math.min(720,Math.round(rr*3)),1),em);im.add(e)}
+ for(const rr of noOuter?[r]:[r,r+w]){const e=new THREE.Mesh(new THREE.RingGeometry((rr-.4)*UPM,(rr+.4)*UPM,Math.min(720,Math.round(rr*3)),1),em);im.add(e)}
  mat.color.setScalar(1);im.userData.R=r+w;return im}
 function ringPlane(s){const sp=ringSprite({...s,res:RES});return plane(sp.c,sp.u)}
 function gapPlane(s,gap){const R2=s.r+s.w,{c,x,uw}=canvasU(2*R2+4),a0=Math.PI/2-gap/2+.01,a1=Math.PI/2+gap/2-.01;
@@ -770,8 +770,8 @@ function chakraDoor(lit,cfg){
    lp(m,0,(331-MY)*UPM*.6,z,1/(1+i*.2));m.userData.spin=(i%2?1:-1)*(.012+.006*i);spin.push(m)}
   // centred: the realigned version kept as its own door. Sixteen halos on the main stack's own axis, each sized for its depth so that from about 1.2 m away,
   // square on, they read as evenly spaced concentric circles; each fainter, the last about 7 m back
-  if(cfg.depths==='centred')for(let i=0;i<16;i++){if(cfg.skipFirst&&i===0)continue;/* Slain 14:43: on Sixteen deep the outer eight (i 8-15) open out deeper, each gap wider than the last, the last about 13 m back, so they don't look stacked from the side */const z=.45+i*(cfg.haloStep||.42)+(cfg.haloStep?0:Math.pow(Math.max(0,i-7),1.5)*.3),k=(1.2+z)/1.2,A=124+i*19+(i===1?6.4:0),wA=12+i*.6,/* Slain 15:32: the first halo moves out so its outer edge is the second halo's inner edge, one shared line instead of two (from the 1.2 m view); full band width again */r=A*k,w=wA*k;
-   const m=glyphRing(r,w,SETS[i%SETS.length],Math.round(TAU*(r+w/2)/(w*1.25)));lp(m,0,(331-MY)*UPM,z,.95*Math.pow(.84,i));m.userData.spin=(i%2?1:-1)*(.01+.004*(i%5));spin.push(m)}
+  if(cfg.depths==='centred')for(let i=0;i<16;i++){if(cfg.skipFirst&&i===0)continue;/* Slain 14:43: on Sixteen deep the outer eight (i 8-15) open out deeper, each gap wider than the last, the last about 13 m back, so they don't look stacked from the side */const z=.45+i*(cfg.haloStep||.42)+(cfg.haloStep?0:Math.pow(Math.max(0,i-7),1.5)*.3),k=(1.2+z)/1.2,A=124+i*19,wA=12+i*.6,/* Slain 15:35: the first halo back at its original size and place (moving it threw the alignment out); it draws no outer line of its own, so only the next halo's inner line shows: no double line */r=A*k,w=wA*k;
+   const m=glyphRing(r,w,SETS[i%SETS.length],Math.round(TAU*(r+w/2)/(w*1.25)),i===1);lp(m,0,(331-MY)*UPM,z,.95*Math.pow(.84,i));m.userData.spin=(i%2?1:-1)*(.01+.004*(i%5));spin.push(m)}
   // halos on the main stack's own axis
   const AY=(331-MY)*UPM,TIP=Math.max(...main.rings.map(r=>r.dz))*MUL,haloSprite=(r,w,set)=>ringSprite({r,w,kind:'glyph',set,n:Math.round(TAU*(r+w/2)/(w*1.25)),res:Math.min(1.1,1700/(2*(r+w))),edge:true});
   const axisHalo=(i,z,r,w,set,fade,spinv)=>{const m=glyphRing(r,w,set,Math.round(TAU*(r+w/2)/(w*1.25)));lp(m,0,AY,z,fade);m.userData.spin=spinv;spin.push(m);return m};
@@ -798,7 +798,7 @@ function chakraDoor(lit,cfg){
   const {c:rc,x:rx}=canvasU(6,64,8);const gd=rx.createLinearGradient(0,-32,0,26);gd.addColorStop(0,'rgba(170,255,220,0)');gd.addColorStop(1,'rgba(170,255,220,.5)');rx.fillStyle=gd;rx.fillRect(-.7,-32,1.4,58);
   rx.fillStyle='rgba(225,255,240,1)';rx.beginPath();rx.arc(0,28,2.2,0,TAU);rx.fill();
   const N=1700,im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),addMat(tex(rc)),N);im.frustumCulled=false;root.add(im);
-  const drops=Array.from({length:N},()=>{const z=.08+Math.pow(R(),1.5)*(cfg.depths==='serpent'||cfg.depths==='fade'?11:6),spread=.5+z*.75;const top=(.95+z*.45)+.3,bot=5.4+z*.3;/* Slain 15:05: spread wider and thinned in the middle, so more falls in the black to either side and less over the rings */return {x:(R()<.5?-1:1)*spread*(.2+.8*Math.sqrt(R())),y:top-R()*(top+bot),z,v:.04+R()*.1,ph:R()*TAU,f:.25+R()*.5,top,bot}});   // Slain 11:53: they fall on past the door's foot, all along the ceiling's window
+  const drops=Array.from({length:N},()=>{const z=.08+Math.pow(R(),1.5)*(cfg.depths==='serpent'||cfg.depths==='fade'?11:6),spread=(.5+z*.75)*(.75+.5*R());const top=(.95+z*.45)+.3,bot=5.4+z*.3;/* Slain 15:05 wider and thinner in the middle; 15:35: evenly through the dark to either side, each drop's reach its own, so they no longer line up along an invisible wall */return {x:(R()<.5?-1:1)*spread*(.15+.85*R()),y:top-R()*(top+bot),z,v:.04+R()*.1,ph:R()*TAU,f:.25+R()*.5,top,bot}});   // Slain 11:53: they fall on past the door's foot, all along the ceiling's window
   const M4=new THREE.Matrix4(),col=new THREE.Color();drops.forEach((r,i)=>im.setColorAt(i,col.setScalar(1.7/(1+r.z*.45))));
   rain={im,drops,M4,last:-1};Object.assign(rain,{mirrors,locked,helix})}
  // the reading slot over the main stack, and its flare when everything lines up
