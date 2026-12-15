@@ -632,7 +632,8 @@ function maskSprite(s,gap){const R2=s.r+s.w,size=Math.ceil((2*R2+6)*S),[c,mx]=ca
 // the driver eases through each turn, rests a moment at each whole turn, and rests longer every sixth, when everything lines up
 function driver(t,D=6.5,h=1.2,Hh=5){const SP=6*D+5*h+Hh,k=Math.floor(t/SP);let r=t-k*SP;const u0=k*6;
  for(let c=0;c<6;c++){if(r<D){const f=r/D;return {u:u0+c+f*f*(3-2*f),rest:0,full:0}}r-=D;if(c<5){if(r<h)return {u:u0+c+1,rest:Math.sin(Math.PI*r/h),full:0};r-=h}}
- return {u:u0+6,rest:1,full:Math.sin(Math.PI*Math.min(1,r/Hh))**.5}}
+ // Slain 15:43: when everything lines up the glow used to hold, then cut out as the next turn began. It rises quickly and fades away over the second half of the rest
+ const x=Math.min(1,r/Hh),fall=1-sm(.45,1,x);return {u:u0+6,rest:fall,full:sm(0,.18,x)*fall}}
 const stepped=(v,e=.75)=>{const k=Math.floor(v);return k+sm(e,1,v-k)};
 // main stack: k is how many turns of the driver a ring takes to come round, so they all meet every sixth turn
 const MAIN_RINGS=[{r:16,w:11,kind:'glyph',set:'phaistos',n:8,k:1,dir:1,dz:.15},{r:28,w:13,kind:'glyph',set:'lineara',n:14,k:2,dir:-1,dz:.15},
