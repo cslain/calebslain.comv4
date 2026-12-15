@@ -47,7 +47,8 @@ const errorsNow = () => log.pageErrors.length;
 
 test.before(async () => {
   srv = await startServer({ root, port: +process.env.PORT || 0 });
-  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: URL_PATH, mobile: PHONE, hook: TARGET === 'lab', trackMedia: LAB });   // lab: every video the page plays is noted, to count the ones playing
+  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: URL_PATH, mobile: PHONE, hook: TARGET === 'lab', trackMedia: LAB,
+    hold: LAB ? /\/media\/adv\/[^?#]*\.mp4/ : null });   // lab: every video the page plays is noted; the advertising films wait for the portfolio test (a slow line)
   ({ page, log } = env);
 });
 test.after(async () => {
@@ -101,6 +102,37 @@ T('clicking the real Enter button enters the gallery', async () => {
   await frames(5);
   await shot('entered');
 });
+
+// Portfolio view opened before the advertising films have arrived used to leave those cards blank for the visit.
+TL('portfolio: advertising cards get their film when it arrives after the card was shown', async () => {
+  try { await portfolioCheck(); } finally { await env.release(); }   // never leave the films held back
+});
+async function portfolioCheck() {
+  await page.evaluate(() => window.__gallery.cat('open'));
+  await page.waitForFunction(() => !document.getElementById('cat').hidden, null, { timeout: 30_000 });
+  await page.click('#catbody .cattabs button[data-g="Advertising"]');
+  const sel = '#catbody .catgrid[data-g="Advertising"] video';
+  const n = await page.evaluate(async sel => {
+    const vs = [...document.querySelectorAll(sel)];
+    for (const v of vs) { v.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 300)); }
+    return vs.length;
+  }, sel);
+  const asked = await page.evaluate(sel => [...document.querySelectorAll(sel)].filter(v => v.dataset.asked).length, sel);
+  console.log(`NOTE [${TARGET}] advertising cards: ${n}, shown while their films were held back: ${asked}, held requests: ${env.held.length}`);
+  const heldN = env.held.length;
+  await env.release();
+  assert.ok(heldN > 0, 'no advertising film was held back, so this did not play a slow line');
+  assert.ok(n > 0 && asked > 0, 'no advertising card was shown');
+  const filled = async () => page.evaluate(sel => [...document.querySelectorAll(sel)].filter(v => v.dataset.asked && v.src.startsWith('blob:')).length, sel);
+  const t0 = Date.now();
+  while (Date.now() - t0 < 60_000 && (await filled()) < asked) await page.waitForTimeout(1000);
+  const got = await filled();
+  console.log(`NOTE [${TARGET}] cards shown early that have their film after it arrived: ${got} of ${asked}`);
+  await shot('portfolio-adv');
+  await page.evaluate(() => window.__gallery.cat('close'));
+  await page.waitForFunction(() => document.getElementById('cat').hidden, null, { timeout: 30_000 });
+  assert.equal(got, asked, `${asked - got} advertising cards stayed blank`);
+}
 
 if (PHONE) {
   T('the picture is drawn after tapping in', async () => {

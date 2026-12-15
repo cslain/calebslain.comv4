@@ -7,8 +7,9 @@ const require = createRequire(import.meta.url);
 export const ARGS = ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader',
   '--ignore-gpu-blocklist', '--enable-webgl', '--autoplay-policy=no-user-gesture-required'];
 
+// hold: a RegExp of local requests to keep waiting until release() is called (to play a slow line).
 // trackMedia: keeps every video the page calls play() on in window.__media (to count the ones playing).
-export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false, trackMedia = false }) {
+export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false, trackMedia = false, hold = null }) {
   const { chromium, devices } = require('playwright');
   const browser = await chromium.launch({ args: ARGS });
   const ctx = await browser.newContext(mobile
@@ -52,6 +53,10 @@ export async function openPage({ root, base, url, mobile = false, out, allowHost
     const seen = window.__media = new Set(), play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () { if (this instanceof HTMLVideoElement) seen.add(this); return play.apply(this, arguments); };
   });
+  const held = [];
+  let released = !hold;
+  if (hold) await page.route(hold, route => (released ? route.continue() : held.push(route)));
+  const release = async () => { released = true; for (const r of held.splice(0)) await r.continue().catch(() => {}); };
   await page.goto(base + url, { waitUntil: 'commit', timeout: 120000 });
-  return { browser, ctx, page, log };
+  return { browser, ctx, page, log, held, release };
 }
