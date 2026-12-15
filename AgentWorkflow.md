@@ -31,18 +31,18 @@ The agent Slain talks to is the manager. It does not write site code itself.
 - `dev` goes to `main` by a plain merge after the full test suite passes on `dev` and Slain says so.
 - Changing the live page (`index.html` at the root, promoting the lab, the public artifact) still needs his word on its own, as in `CLAUDE.md`.
 
-## 3. The cheapest model that does the job well
+## 3. The right model for each job
 
-The manager picks each subagent's model for cost against need, and says which it picked when that is useful.
+The manager picks each subagent's model to fit the job. The strongest models go where they make a real difference. Tokens are not spent on a complex model for work that does not need one.
 
 | Job | Model |
 |---|---|
 | Finding things, reading, listing, simple checks, running the tests and reading the result | Haiku |
-| Most building: tests, tooling, ordinary fixes with a clear cause, docs | Sonnet |
-| Hard problems in the minified page: shaders, render order, frame rate, bugs with no known cause | Opus |
-| Anything where a wrong answer is costly and the above have failed | The manager's own model, as a last resort |
+| Routine building: tests, tooling, ordinary fixes with a clear cause, docs | Sonnet |
+| Visual and animation design, anything judged by eye | Fable (Opus when Fable is unavailable) |
+| Hard problems in the minified page: shaders, render order, frame rate, crashes, bugs with no known cause | Fable or Opus |
 
-Start low. Move up a tier only when the cheaper model has failed or the job plainly needs it.
+When a job has a routine part and a hard part, split it: the cheaper model does the groundwork, the stronger one does the part that needs it.
 
 ## 4. Automated tests
 
