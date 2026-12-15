@@ -655,10 +655,10 @@ function plane(c,uw,uh=uw){const tx=tex(c);tx.anisotropy=8;return new THREE.Mesh
 const place=(o,ux,uy,dz)=>{o.position.set((ux-128)*UPM,(331-uy)*UPM+DH/2,FACE-dz);o.userData.dz=dz;return o};
 function canvasU(uw,uh=uw,res=RES){const w=Math.ceil(uw*res),h=Math.ceil(uh*res),[c,x]=canvas(w,h);x.setTransform(res,0,0,res,w/2,h/2);return {c,x,uw:w/res,uh:h/res}}
 let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{const t=new THREE.CanvasTexture(glyphTint(G));t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})());
-function glyphRing(r,w,set,n,noOuter){const s=GLY.meta.sets[set],C=GLY.meta.cell,cols=GLY.meta.cols,W0=GLY.img.width,H0=GLY.img.height,geo=new THREE.PlaneGeometry(1,1),off=new Float32Array(n*2);
+function glyphRing(r,w,set,n,noOuter,gk=.86,gm=.5){const s=GLY.meta.sets[set],C=GLY.meta.cell,cols=GLY.meta.cols,W0=GLY.img.width,H0=GLY.img.height,geo=new THREE.PlaneGeometry(1,1),off=new Float32Array(n*2);
  const mat=new THREE.MeshBasicMaterial({map:atlasTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
  mat.onBeforeCompile=sh=>{sh.uniforms.uCell={value:new THREE.Vector2(C/W0,C/H0)};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 uvOff;uniform vec2 uCell;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=uv*uCell+uvOff;')};mat.customProgramCacheKey=()=>'wxGlyphRing';
- const im=new THREE.InstancedMesh(geo,mat,n),M=new THREE.Matrix4(),q=new THREE.Quaternion(),V=new THREE.Vector3(),Z=new THREE.Vector3(0,0,1),S1=new THREE.Vector3(w*.86*UPM,w*.86*UPM,1),mid=(r+w/2)*UPM;
+ const im=new THREE.InstancedMesh(geo,mat,n),M=new THREE.Matrix4(),q=new THREE.Quaternion(),V=new THREE.Vector3(),Z=new THREE.Vector3(0,0,1),S1=new THREE.Vector3(w*gk*UPM,w*gk*UPM,1),mid=(r+w*gm)*UPM;
  for(let i=0;i<n;i++){const a=i/n*TAU;V.set(Math.sin(a)*mid,Math.cos(a)*mid,0);q.setFromAxisAngle(Z,-a);M.compose(V,q,S1);im.setMatrixAt(i,M);
   const j=s.start+(i%s.count);off[i*2]=(j%cols)*C/W0;off[i*2+1]=1-(Math.floor(j/cols)+1)*C/H0}
  geo.setAttribute('uvOff',new THREE.InstancedBufferAttribute(off,2));im.frustumCulled=false;
@@ -770,8 +770,8 @@ function chakraDoor(lit,cfg){
    lp(m,0,(331-MY)*UPM*.6,z,1/(1+i*.2));m.userData.spin=(i%2?1:-1)*(.012+.006*i);spin.push(m)}
   // centred: the realigned version kept as its own door. Sixteen halos on the main stack's own axis, each sized for its depth so that from about 1.2 m away,
   // square on, they read as evenly spaced concentric circles; each fainter, the last about 7 m back
-  if(cfg.depths==='centred')for(let i=0;i<16;i++){if(cfg.skipFirst&&i===0)continue;/* Slain 14:43: on Sixteen deep the outer eight (i 8-15) open out deeper, each gap wider than the last, the last about 13 m back, so they don't look stacked from the side */const z=.45+i*(cfg.haloStep||.42)+(cfg.haloStep?0:Math.pow(Math.max(0,i-7),1.5)*.3),k=(1.2+z)/1.2,A=124+i*19,wA=12+i*.6,/* Slain 15:35: the first halo back at its original size and place (moving it threw the alignment out); it draws no outer line of its own, so only the next halo's inner line shows: no double line */r=A*k,w=wA*k;
-   const m=glyphRing(r,w,SETS[i%SETS.length],Math.round(TAU*(r+w/2)/(w*1.25)),i===1);lp(m,0,(331-MY)*UPM,z,.95*Math.pow(.84,i));m.userData.spin=(i%2?1:-1)*(.01+.004*(i%5));spin.push(m)}
+  if(cfg.depths==='centred')for(let i=0;i<16;i++){if(cfg.skipFirst&&i===0)continue;/* Slain 14:43: on Sixteen deep the outer eight (i 8-15) open out deeper, each gap wider than the last, the last about 13 m back, so they don't look stacked from the side */const z=.45+i*(cfg.haloStep||.42)+(cfg.haloStep?0:Math.pow(Math.max(0,i-7),1.5)*.3),k=(1.2+z)/1.2,A=124+i*19,wA=12+i*.6,/* Slain 15:35: the first halo back at its original size and place */r=A*k,w=wA*k;
+   const m=glyphRing(r,w,SETS[i%SETS.length],Math.round(TAU*(r+w/2)/(w*1.25)),true,.66,.45);/* Slain 15:38: up close the deeper halo's line slid across the tops of the glyphs (each halo is sized for the 1.2 m view, and nearer than that the deeper ones look smaller). Now every halo draws only its inner line, so there are no double lines, and its glyphs are smaller (0.66 of the band, was 0.86) and sit a little nearer its inner edge, so they stay clear of the next line down to about 0.7 m */lp(m,0,(331-MY)*UPM,z,.95*Math.pow(.84,i));m.userData.spin=(i%2?1:-1)*(.01+.004*(i%5));spin.push(m)}
   // halos on the main stack's own axis
   const AY=(331-MY)*UPM,TIP=Math.max(...main.rings.map(r=>r.dz))*MUL,haloSprite=(r,w,set)=>ringSprite({r,w,kind:'glyph',set,n:Math.round(TAU*(r+w/2)/(w*1.25)),res:Math.min(1.1,1700/(2*(r+w))),edge:true});
   const axisHalo=(i,z,r,w,set,fade,spinv)=>{const m=glyphRing(r,w,set,Math.round(TAU*(r+w/2)/(w*1.25)));lp(m,0,AY,z,fade);m.userData.spin=spinv;spin.push(m);return m};
@@ -865,7 +865,7 @@ export function vaultFace(lit){return hum3(lit)}
 export function openLockPad(kind,onClose,onOpen){
  if(kind==='keypad'||kind==='dials')kind='dial';const codeOnWheels=true;if(kind==='dialGlow')kind='dial';
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,5,3,.74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font:12px ui-monospace,monospace;color:#8dffc6';
- const cv=document.createElement('canvas'),Wc=460,Hc=640,dpr=Math.min(2,devicePixelRatio||1);cv.width=Wc*dpr;cv.height=Hc*dpr;cv.style.cssText=`width:${Wc}px;height:${Hc}px;max-width:94vw;max-height:88vh;object-fit:contain;touch-action:none;cursor:grab`;
+ const cv=document.createElement('canvas'),Wc=460,Hc=640,dpr=Math.min(2,devicePixelRatio||1);cv.width=Wc*dpr;cv.height=Hc*dpr;cv.style.cssText=`width:${Wc}px;height:${Hc}px;max-width:94vw;max-height:88vh;object-fit:contain;touch-action:none;cursor:default`;
  const tip=document.createElement('div');tip.style.cssText='position:fixed;bottom:18px;left:0;right:0;text-align:center;opacity:.7';tip.textContent={dial:'Turn each ring until its glowing glyph sits under the slot · Enter · Esc to leave',dials:'Drag, scroll or click each dial · Enter to try · Esc to leave',seeds:'Click a wheel to turn it · spell the line · Esc to leave'}[kind];
  ov.append(cv);/* Slain 13:17: no instruction line; the slot, marker and Enter button carry it */document.body.append(ov);const x=cv.getContext('2d');let open=true,t0=performance.now(),result=null,resT=0,shake=0;
  const close=()=>{if(!open)return;open=false;ov.remove();removeEventListener('keydown',key,true);onClose?.()};
@@ -892,7 +892,10 @@ export function openLockPad(kind,onClose,onOpen){
    if(py>522&&py<570&&Math.abs(px-Wc/2)<88)tryIt()}
   if(kind==='dials'){const g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;drag4={g,a0:Math.atan2(py-g.cy,px-g.cx),ga:g.a,moved:0};cv.setPointerCapture(e.pointerId)}if(py>540&&py<596&&Math.abs(px-Wc/2)<90)tryIt()}
   if(kind==='seeds')seeds.forEach((s,i)=>{const sx=Wc/2,sy=86+i*62;if(Math.hypot(px-sx,py-sy)<27){s.i=(s.i+1)%8;s.spin=1;result=null;if(seeds.every((q,k)=>q.i===k))tryIt()}})});
- cv.addEventListener('pointermove',e=>{if(drag4){const [px,py]=P(e),g=drag4.g,na=drag4.ga+(Math.atan2(py-g.cy,px-g.cx)-drag4.a0);drag4.moved+=Math.abs(na-g.a);g.a=na;return}if(!drag)return;const [px,py]=P(e);drag.g.a=drag.ga+(Math.atan2(py-CYd,px-CXd)-drag.a0)});
+ let hoverEnter=false;   // Slain 15:37: the hand only over the rings; ENTER lights up under the pointer
+ cv.addEventListener('pointermove',e=>{if(kind==='dial'&&!drag){const [px,py]=P(e),d=Math.hypot(px-CXd,py-CYd),onRing=rings.some(g=>d>=g.r&&d<=g.r+g.w);hoverEnter=result!==true&&py>522&&py<570&&Math.abs(px-Wc/2)<88;cv.style.cursor=onRing?'grab':'default'}
+  if(drag4){const [px,py]=P(e),g=drag4.g,na=drag4.ga+(Math.atan2(py-g.cy,px-g.cx)-drag4.a0);drag4.moved+=Math.abs(na-g.a);g.a=na;return}if(!drag)return;const [px,py]=P(e);drag.g.a=drag.ga+(Math.atan2(py-CYd,px-CXd)-drag.a0)});
+ cv.addEventListener('pointerleave',()=>{hoverEnter=false});
  cv.addEventListener('pointerup',()=>{if(drag4){const g=drag4.g,st=TAU/10;g.target=drag4.moved<.05?Math.round(g.a/st)*st-st:Math.round(g.a/st)*st;drag4=null;return}if(!drag)return;const g=drag.g,st=TAU/g.n;g.target=Math.round(g.a/st)*st;drag=null;cv.style.cursor='grab'});
  cv.addEventListener('wheel',e=>{if(kind!=='dials')return;e.preventDefault();const [px,py]=P(e),g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;const st=TAU/10;g.target=Math.round((g.target??g.a)/st)*st+(e.deltaY>0?-st:st)}},{passive:false});
  (function draw(){if(!open)return;requestAnimationFrame(draw);const t=(performance.now()-t0)/1000,since=(performance.now()-resT)/1000;
@@ -924,7 +927,7 @@ export function openLockPad(kind,onClose,onOpen){
      x.save();x.letterSpacing='1.5px';x.fillText(g.script.toUpperCase(),cx,596);x.restore();if(g.when){x.save();x.font='500 9px ui-monospace,monospace';x.globalAlpha=.6;x.letterSpacing='.5px';x.fillText(g.when,cx,610);x.restore()}
      if(i){x.save();x.strokeStyle='#1eea8c';x.globalAlpha=.25;x.beginPath();x.moveTo(cx-48,512);x.lineTo(cx-48,614);x.stroke();x.restore()}});x.restore()}
    else{const bx0=Wc/2-86,by0=522,bw=172,bh=46,rr=23;x.save();x.beginPath();x.moveTo(bx0+rr,by0);x.arcTo(bx0+bw,by0,bx0+bw,by0+bh,rr);x.arcTo(bx0+bw,by0+bh,bx0,by0+bh,rr);x.arcTo(bx0,by0+bh,bx0,by0,rr);x.arcTo(bx0,by0,bx0+bw,by0,rr);x.closePath();
-    x.globalAlpha=.08;x.fillStyle=hi;x.fill();x.globalAlpha=1;x.strokeStyle=hi;x.lineWidth=1.4;x.shadowColor=hi;x.shadowBlur=10;x.stroke();x.restore();glowText('ENTER   入',Wc/2,by0+bh/2+1,17)}}
+    x.globalAlpha=hoverEnter?.24:.08;x.fillStyle=hi;x.fill();x.globalAlpha=1;x.strokeStyle=hoverEnter?'#c8ffe4':hi;x.lineWidth=hoverEnter?2:1.4;x.shadowColor=hi;x.shadowBlur=hoverEnter?22:10;x.stroke();x.restore();glowText('ENTER   入',Wc/2,by0+bh/2+1,17,hoverEnter?'#ffffff':undefined,hoverEnter?20:undefined)}}
   if(kind==='dials'){x.strokeStyle='#1eea8c';x.lineWidth=1.2;x.strokeRect(70,54,Wc-140,70);
    D4.forEach((g,i)=>{if(g.target!=null&&!(drag4&&drag4.g===g)){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}const v=val(g);
     glowText(KNUM[v],Wc/2-96+i*64,90,30,ok?'#ffffff':bad?'#ff6a5a':'#8dffc6',ok?22:12);
