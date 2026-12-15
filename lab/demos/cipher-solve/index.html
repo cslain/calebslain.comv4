@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cipher door: solve animations (demo)</title>
+<style>
+ html,body{margin:0;height:100%;background:#010302;color:#8dffc6;font:12px ui-monospace,Menlo,monospace;overflow:hidden}
+ #stage{position:fixed;inset:0}
+ #stage canvas{width:100%;height:100%;display:block}
+ #ui{position:fixed;left:0;right:0;bottom:0;padding:14px 18px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;background:linear-gradient(transparent,rgba(1,3,2,.82) 60%);z-index:2}
+ button{font:inherit;color:#b8ffd9;background:rgba(30,234,140,.07);border:1px solid rgba(30,234,140,.4);padding:8px 14px;border-radius:999px;cursor:pointer;letter-spacing:.04em}
+ button:hover{background:rgba(30,234,140,.16)} button.on{border-color:#b8ffd9;background:rgba(30,234,140,.18)}
+ kbd{opacity:.6;margin-right:6px}
+ #note{position:fixed;left:0;right:0;top:12px;text-align:center;opacity:.8;z-index:2;pointer-events:none;padding:0 16px;line-height:1.5}
+ #bar{position:fixed;left:18px;right:18px;bottom:62px;height:1px;background:rgba(30,234,140,.18);z-index:2}
+ #bar i{display:block;height:1px;width:0;background:#b8ffd9}
+ #hint{position:fixed;top:12px;right:16px;opacity:.45;z-index:2;font-size:11px;text-align:right}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="note">Pick an animation. Each starts at the moment the last correct glyph goes in.</div>
+<div id="hint">Space or click: replay<br>C: close-up of the pad<br>R: reset</div>
+<div id="bar"><i id="prog"></i></div>
+<div id="ui"></div>
+<script type="module">
+import {buildStage} from './scene.js';
+import {SOLVES, solveReduced} from './solves.js';
+const q = new URLSearchParams(location.search);
+const reduced = q.has('reduced') ? q.get('reduced') !== '0' : matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stage = await buildStage(document.getElementById('stage'), {reduced, padScale: q.has('pad') ? +q.get('pad') : 1.5});
+const ctx = stage.ctx, ui = document.getElementById('ui'), note = document.getElementById('note'), prog = document.getElementById('prog');
+const solves = SOLVES.map(s => ({...s, inst: reduced ? solveReduced(ctx, s.label) : s.fn(ctx)}));
+let cur = 0, t0 = null, t = 0, playing = false, done = false, hold = 0;
+const btns = solves.map((s, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${s.key}</kbd>${s.label}`; b.onclick = () => play(i + 1); ui.append(b); return b; });
+const rb = document.createElement('button'); rb.innerHTML = '<kbd>Space</kbd>Replay'; rb.onclick = () => play(cur + 1 || 1); ui.append(rb);
+const cb = document.createElement('button'); cb.innerHTML = '<kbd>C</kbd>Pad close-up'; cb.onclick = () => { stage.toggleView(); }; ui.append(cb);
+function show(n) { cur = n - 1; btns.forEach((b, i) => b.classList.toggle('on', i === cur)); note.textContent = (reduced ? 'Reduced motion: a short fade replaces the animation. ' : '') + solves[cur].label + ': ' + solves[cur].note; }
+function seek(n, time) { playing = false; if (n) show(n); const s = solves[cur].inst; t = Math.min(time, s.duration); s.update(t); done = t >= s.duration; prog.style.width = (100 * t / s.duration) + '%'; }
+function play(n) { show(n); stage.resetAll(); solves[cur].inst.update(0); t0 = null; t = 0; playing = true; done = false; }
+function reset() { playing = false; done = false; stage.resetAll(); prog.style.width = '0'; }
+addEventListener('keydown', e => {
+  if (e.key === '1' || e.key === '2' || e.key === '3') play(+e.key);
+  else if (e.code === 'Space') { e.preventDefault(); play(cur + 1 || 1); }
+  else if (e.key === 'c' || e.key === 'C') stage.toggleView();
+  else if (e.key === 'r' || e.key === 'R') reset();
+});
+stage.renderer.domElement.addEventListener('click', () => play(cur + 1 || 1));
+addEventListener('pointermove', e => stage.parallax(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1));
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (playing) { if (t0 === null) t0 = now; const s = solves[cur].inst; t = (now - t0) / 1000; if (t >= s.duration) { t = s.duration; playing = false; done = true; } s.update(t); prog.style.width = (100 * t / s.duration) + '%'; }
+  stage.render(dt);
+}
+show(1); reset(); requestAnimationFrame(frame);
+// for the tests and for scrubbing from the console
+window.__cipherDemo = {
+  ready: true, reduced,
+  names: solves.map(s => s.label), durations: solves.map(s => s.inst.duration),
+  play, seek, reset,
+  state: () => ({anim: cur + 1, t, duration: solves[cur].inst.duration, playing, done, openK: ctx.door.openK, reduced, view: stage.view}),
+  render: () => stage.render(.016),
+  setView: (v, instant) => stage.setView(v, instant),
+};
+</script>
+</body>
+</html>

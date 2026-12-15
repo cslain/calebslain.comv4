@@ -41,6 +41,7 @@ function runSuite(label, file, env) {
 }
 
 const jobs = [['static', 'tests/static.test.mjs', {}]];
+jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a few seconds; part of the fast tier
 [...targets].sort().forEach((t, i) => jobs.push([t, 'tests/browser.test.mjs', { TARGET: t, PORT: String(basePort + i) }]));
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
 // by the memory limit on a 14 GB box, so one at a time is the default; TEST_PARALLEL=2 or 3 opts in.

@@ -6,7 +6,7 @@ Checks that the site loads and the basics work. Headless Chromium with software 
 
 | Command | What it does | Time |
 |---|---|---|
-| `npm run test:fast` | Files and data only, no browser | under 1 s |
+| `npm run test:fast` | Files and data (no browser), plus the light cipher-door demo page (`tests/cipher-demo.test.mjs`, a few seconds) | about 15 s |
 | `npm test` | Fast tier, then live, lab and phone pages in parallel | about 20 min (one page at a time) |
 | `npm run test:live` / `test:lab` / `test:phone` | One page only | 5 to 10 min |
 | `tests/run-bg.sh [ref]` | Runs `npm test` in a separate checkout (default `origin/dev`), so it never touches your working files. Results in `../.calebslain-test-runner/results/<sha>/` | about 20 min |
