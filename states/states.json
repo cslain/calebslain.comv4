@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-0132-pre-cdn",
-  "label": "pre cdn",
-  "note": "before loading media from Cloudflare",
-  "date": "Dec 16, 01:32 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1216-0216-pre-doorway-fix",
   "label": "pre doorway fix",
   "note": "before lighting the train doorway's inner walls",
@@ -92,6 +84,14 @@
   "label": "pre phone door off",
   "note": "before turning the 3D WORX door off on phones as a stopgap",
   "date": "Dec 16, 11:53 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-1210-pre-halo-fix",
+  "label": "pre halo fix",
+  "note": "before the 3D WORX halo fix (halos keep their size when the door opens)",
+  "date": "Dec 16, 12:10 Tokyo",
   "commit": "",
   "pin": false
  }

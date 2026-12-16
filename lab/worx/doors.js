@@ -838,12 +838,10 @@ function chakraDoor(lit,cfg){
   {const op=window.__WXOPEN||0;if(op>.02){if(openT==null)openT=tt}else openT=null;const W=openT==null?-1:(tt-openT)*6-.3;
    for(const p of planes){const d=p.userData.dz||0,f=p.userData.fade??1,lit=W<0?0:Math.min(1,Math.max(0,(W-d)/1.2)),flare=W<0?0:Math.exp(-(((W-d)/.45)**2));
     p.material.color.setScalar(P.planes*(f+(1.25-f)*lit+1.4*flare))}
-   /* Slain 18:39: open, the halos grow, move further off and spread apart. The opening already carries them four times deeper, which left each one small and far (a narrow
-      tube of rings). Now, over about six seconds, each halo grows back to the size that keeps it on its circle from the doorway, at its new distance: the nearest a few metres
-      across, the deepest over a hundred, and the whole run goes 60% deeper again. Closing the door eases them back */
+   /* Slain Dec 16 00:15: the 18:39 growth is undone (halos metres across read as a different object). Open, the halos keep their size and the run only goes a fifth
+      deeper, eased over about six seconds. Closing the door eases them back */
    eK+=((openT==null?0:1)-eK)*Math.min(1,Math.max(0,tt-eLast)*.55);eLast=tt;
-   if(cfg.depths==='centred'){const E=eK*eK*(3-2*eK);for(const p of planes){const d=p.userData.dz||0,z0=d*P.depth*(1+3*U2),z1=z0*(1+.6*E);p.userData.s0??=p.scale.x;
-     p.position.z=FACE-z1;p.scale.setScalar(p.userData.s0*(1+E*((1.2+z1)/(1.2+d)-1)))}}}
+   if(cfg.depths==='centred'){const E=eK*eK*(3-2*eK);for(const p of planes)p.position.z=FACE-(p.userData.dz||0)*P.depth*(1+3*U2)*(1+.2*E)}}
   if(rain){const dt=rain.last<0?0:Math.min(.05,tt-rain.last);rain.last=tt;
    rain.drops.forEach((r,i)=>{const s=r.v*(.08+2.2*Math.max(0,Math.sin(tt*r.f+r.ph))**6);   /* Slain 15:05: the gusts stay (the steady fall looked worse) */r.y-=s*dt;if(r.y<-(r.bot??r.top)){r.y=r.top;r.x=-r.x}
     rain.M4.makeScale(.004+r.z*.0025,(.018+s*.5)*(1+r.z*.3),1).setPosition(r.x,r.y,FACE-r.z*P.depth);rain.im.setMatrixAt(i,rain.M4)});
