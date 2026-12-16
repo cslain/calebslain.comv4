@@ -96,6 +96,14 @@
   "pin": false
  },
  {
+  "dir": "1216-0845-pre-train-exterior-phone",
+  "label": "pre train exterior phone",
+  "note": "before the phone view outside the train",
+  "date": "Dec 16, 08:45 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
   "dir": "1216-1021-pre-column-solve",
   "label": "pre column solve",
   "note": "lab before the lock pad's column solve",

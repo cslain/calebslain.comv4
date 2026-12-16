@@ -46,6 +46,7 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/6
 
 let srv, base, browser, page;
 const errors = [];
+const lakeFiles = { phone: new Set(), computer: new Set() }, lakeGot = new Set();   // the lake's files each profile asked for, and those that arrived
 const spots = [];
 const MB = b => +(b / 1048576).toFixed(1);
 
@@ -63,6 +64,8 @@ async function open(profile) {
   page = await ctx.newPage();
   page.setDefaultTimeout(300_000);
   page.on('pageerror', e => errors.push(String(e && e.stack || e).slice(0, 400)));
+  page.on('request', r => { const m = /media\/alpine\/([\w-]+\.webp)/.exec(r.url()); if (m) lakeFiles[profile].add(m[1]); });
+  page.on('requestfinished', r => { const m = /media\/alpine\/([\w-]+\.webp)/.exec(r.url()); if (m) lakeGot.add(m[1]); });
   const three = path.join(root, 'node_modules/three');
   await page.route(/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\//, route => {
     const rel = new URL(route.request().url()).pathname.replace(/^\/npm\/three@[\d.]+\//, '');
@@ -154,6 +157,34 @@ T(`walking to the train and the lock door stays under ${BUDGET_MB} MB, no graphi
   assert.ok(worst.totalMB <= BUDGET_MB, `${worst.name}: ${worst.totalMB} MB, over the ${BUDGET_MB} MB budget (${worst.films} films playing, ${worst.filmsMB} MB of them)`);
 }, 900_000);
 
+// The view outside the train on a phone (Slain, Dec 16: on his iPhone the windows showed the old painted scenery, a strip of blurred trees
+// over a flat striped band). Phones now get a baked picture of the lake (media/alpine/phone.webp, about 260 KB, asked for when the
+// visitor nears the train) drawn by one shader, in place of the painted scenery; the full lake (6 MB, a second scene) stays computers-only.
+// Checked from a seat by a west window: the picture arrived, the full lake's files were not asked for, the view through the glass is not
+// flat, and its lower part is water (more blue than red; the painted scenery's meadow there is the other way round, 168 red to 108 blue).
+T('phone: the train windows show the baked lake (its picture loads, the full lake does not, the view is not flat)', async () => {
+  const t0 = Date.now();
+  while (!(lakeGot.has('phone.webp') && lakeGot.has('phone-noise.webp')) && Date.now() - t0 < 120_000) await page.waitForTimeout(500);
+  assert.ok(lakeGot.has('phone.webp') && lakeGot.has('phone-noise.webp'), `the baked lake's pictures did not arrive on the phone profile (asked for: ${[...lakeFiles.phone].join(', ') || 'none'})`);
+  const full = [...lakeFiles.phone].filter(f => !/^phone/.test(f));
+  assert.deepEqual(full, [], 'the phone profile asked for the full lake\'s files');
+  await page.waitForTimeout(1500);
+  await pose(-0.85, -18.3, Math.PI / 2); await frames(8);   // close to the third window on the west side, facing out
+  const png = await page.screenshot({ path: path.join(OUT, 'train-window-west.png') });
+  const a = await page.evaluate(async b64 => {
+    const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
+    const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const band = (y0, y1) => { const d = g.getImageData(img.width * .1 | 0, img.height * y0 | 0, img.width * .8 | 0, img.height * (y1 - y0) | 0).data; let r = 0, gg = 0, b = 0, s = 0, s2 = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4 * 5) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; const l = .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]; s += l; s2 += l * l; n++; }
+      return { r: r / n, g: gg / n, b: b / n, std: Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) }; };
+    return { view: band(.28, .75), water: band(.62, .75) };
+  }, png.toString('base64'));
+  console.log(`NOTE [phone-memory] train window, west: contrast ${a.view.std.toFixed(1)}, water red ${a.water.r.toFixed(0)} green ${a.water.g.toFixed(0)} blue ${a.water.b.toFixed(0)}`);
+  assert.ok(a.view.std > 25, `the view through the train window is flat (contrast ${a.view.std.toFixed(1)}; the baked lake measures about 57)`);
+  assert.ok(a.water.b > a.water.r, `the lower part of the window is not water (red ${a.water.r.toFixed(0)}, blue ${a.water.b.toFixed(0)}): the lake is not what is showing`);
+  assert.deepEqual(errors, [], 'page errors');
+}, 300_000);
+
 T(`computer: pressing Enter adds under ${ENTER_STEP_MB} MB, the door module holds under ${DOOR_STEP_MB.computer} MB`, async () => {
   await browser.close();
   const before = errors.length;
@@ -161,6 +192,7 @@ T(`computer: pressing Enter adds under ${ENTER_STEP_MB} MB, the door module hold
   const r = await steps('computer');
   assert.equal(r.entered.lost, 0, 'the graphics were reset (WebGL context lost)');
   assert.deepEqual(errors.slice(before), [], 'page errors');
+  assert.deepEqual([...lakeFiles.computer].filter(f => /^phone/.test(f)), [], 'the computer profile asked for the phone\'s baked lake picture');
   assert.ok(r.enterStep <= ENTER_STEP_MB, `Enter added ${r.enterStep} MB on the computer profile, over the ${ENTER_STEP_MB} MB budget (${r.entered.films} films playing after it)`);
   assert.ok(r.doorStep <= DOOR_STEP_MB.computer, `the door module holds ${r.doorStep} MB on the computer profile, over the ${DOOR_STEP_MB.computer} MB budget`);
 }, 1_500_000);
