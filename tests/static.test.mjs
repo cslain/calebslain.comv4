@@ -167,6 +167,27 @@ test('lab1 camera: no second three.js, no keys, no onBeforeCompile, off on phone
   assert.ok(guard > 0 && guard < firstBuild, 'the phone check does not come before anything is built');
   assert.match(read('lab1/index.html'), /window\.__L1G=\{[^;]*,EC:[\w$]+\}/, 'the page does not hand over its picture-chain class');
 });
+// LAB.1 item 8, reflections captured once (lab1/features/reflect.js). The rendering checks are in tests/lab1-reflect.test.mjs.
+test('lab1 reflect: has a switch, and with the switch off nothing of it is loaded', () => {
+  const l = read('lab1/lab1.js'), page = read('lab1/index.html');
+  assert.match(l, /reflect: \{ file: '\.\/features\/reflect\.js', on: true \}/, 'no reflect line in FEATURES');
+  assert.ok(exists('lab1/features/reflect.js'));
+  for (const [f, s] of [['lab1/index.html', page], ['lab1/three-bridge.js', read('lab1/three-bridge.js')]]) assert.ok(!/reflect\.js/.test(s), f + ' names reflect.js');
+  assert.ok(!/features\/reflect/.test(read('lab1/features/camera.js') + read('lab1/features/gun.js')), 'another feature loads reflect.js');
+});
+test('lab1 reflect: no second three.js, no keys, no onBeforeCompile, one strength number, off on phones unless asked, builds nothing before the checks', () => {
+  const s = read('lab1/features/reflect.js');
+  assert.ok(!/^\s*import\s|\bimport\(|\bfrom\s+['"]|jsdelivr|unpkg|three\.module/m.test(s), 'reflect.js loads something (it must use the page\'s own three.js through ctx)');
+  assert.ok(!/addEventListener\(\s*['"]key/.test(s), 'reflect.js listens for keys');
+  assert.ok(!/onBeforeCompile/.test(s.replace(/^\/\/.*$/gm, '')), 'reflect.js uses onBeforeCompile in code (then each material needs its own customProgramCacheKey)');
+  assert.match(s.split('\n').slice(0, 60).join('\n'), /^const STRENGTH = [\d.]+;/m, 'the strength number is not at the top of the file');
+  assert.match(s, /ctx\.arg\('reflect'\)/, 'no address override');
+  const guard = s.indexOf("if (phone && ctx.arg('reflect') === null)"), firstBuild = s.search(/new WebGLCubeRenderTarget|new CubeCamera|new PMREMGenerator|ctx\.tick\(/);
+  assert.ok(guard > 0 && guard < firstBuild, 'the phone check does not come before anything is built');
+  assert.ok(!/ctx\.onRender\(/.test(s), 'reflect.js hooks every draw of the page');
+  assert.equal(s.split('rn.render(').length - 1, 1, 'the cube picture is drawn in one place only');
+  assert.match(read('lab1/index.html'), /CubeCamera:[\w$]+,WebGLCubeRenderTarget:[\w$]+,PMREMGenerator:[\w$]+/, 'the page does not hand over its cube classes');
+});
 // LAB.1 gun (batch E)
 test('lab1 gun module: every material with onBeforeCompile has its own customProgramCacheKey; edit noted at the top', () => {
   const s = read('lab1/props/LAB1-Desert.js');

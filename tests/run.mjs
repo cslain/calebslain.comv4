@@ -66,6 +66,7 @@ if (targets.includes('phone')) jobs.push(['gl-loss-phone', 'tests/gl-loss.test.m
 // LAB.1 (fork and gun, tests/lab1-gun.test.mjs): only with --only=lab1, never in the default run. Three browsers, one at a time.
 if (targets.includes('lab1')) jobs.push(['lab1', 'tests/lab1-gun.test.mjs', { PORT: String(basePort + 9) }]);
 if (targets.includes('lab1')) jobs.push(['lab1-camera', 'tests/lab1-camera.test.mjs', { PORT: String(basePort + 10) }]);   // item 1, the camera finish
+if (targets.includes('lab1')) jobs.push(['lab1-reflect', 'tests/lab1-reflect.test.mjs', { PORT: String(basePort + 11) }]);   // item 8, reflections captured once
 if (targets.includes('phone')) jobs.push(['phone-tap', 'tests/phone-tap.test.mjs', { PORT: String(basePort + 6) }]);
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
 // by the memory limit on a 14 GB box, so one at a time is the default; TEST_PARALLEL=2 or 3 opts in.

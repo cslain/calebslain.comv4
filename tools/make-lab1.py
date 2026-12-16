@@ -22,12 +22,14 @@ KEY = 'window.__gallery={ready:!0,'
 # three.js classes the page bundles, found by the type string each class sets in its constructor
 CLASSES = ['Object3D', 'Group', 'Mesh', 'Scene', 'BufferGeometry', 'MeshStandardMaterial', 'MeshBasicMaterial', 'HemisphereLight',
            'BoxGeometry', 'CylinderGeometry', 'SphereGeometry', 'LatheGeometry', 'ExtrudeGeometry', 'TubeGeometry',
-           'CatmullRomCurve3', 'LineCurve3', 'CubicBezierCurve3', 'Shape']
+           'CatmullRomCurve3', 'LineCurve3', 'CubicBezierCurve3', 'Shape', 'CubeCamera', 'WebGLCubeRenderTarget', 'PMREMGenerator']
+# classes with no `this.type=` line: found by another text from their constructor (features/reflect.js uses all three)
+BY_TEXT = {'WebGLCubeRenderTarget': 'this.isWebGLCubeRenderTarget=!0', 'PMREMGenerator': 'this._pingPongRenderTarget=null,this._lodMax=0'}
 
 
 def class_name(s, t):
     """Minified name of the class whose constructor (or `static get type`) names type t."""
-    for pat in ('this.type="%s"' % t, 'static get type(){return"%s"}' % t):
+    for pat in ((BY_TEXT[t],) if t in BY_TEXT else ('this.type="%s"' % t, 'static get type(){return"%s"}' % t)):
         i = s.find(pat)
         if i < 0:
             continue
