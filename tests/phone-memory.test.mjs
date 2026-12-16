@@ -38,10 +38,10 @@ const BUDGET_MB = 1250;
 // far-room films have been paused again (126 for the moment they play), on dev 71bf623 with the door already started.
 // 60 allows two films that had not arrived before the press. It fails the page as it was before the phone film fixes
 // (106d14c: 126, nine more films started by the tap), and would fail if the door module's start moved into the press.
-// Door module: what lab/worx/doors.js holds once started, 321 (phone) and 400 (computer). The budgets leave about 40 MB
-// before someone has to look.
+// Door module: what lab/worx/doors.js holds once started. Dec 16 on dev 5c590e2: 254 (phone) and 371 (computer); with the inner world
+// at half size on phones and the painted canvases freed after upload: 149.5 and 251. The budgets are those plus 15%.
 const ENTER_STEP_MB = 60;
-const DOOR_STEP_MB = { phone: 360, computer: 440 };
+const DOOR_STEP_MB = { phone: 172, computer: 289 };
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1';
 
 let srv, base, browser, page;
