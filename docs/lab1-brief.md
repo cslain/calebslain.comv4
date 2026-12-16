@@ -11,7 +11,7 @@ From the 4.1 chat's brief, Dec 16, 19:20 Tokyo (Slain's picks). LAB.1 is a fork 
 | 4 | Air that catches the light | Sunbeams with dust under the hall skylight; projector cone in the enough. room; moonlit air in the desert. Low-resolution raymarch. Off on Low and phones | Frame time on/off, measured |
 | 5 | Rain on the train windows | Drops and streaks in the glass shader, outside softened and cooler, each drop shows the outside upside down | On/off pictures; frame time |
 | 7 | Bounced light computed ahead | Shaded surfaces pick up colour from sunlit ones. One room first | On/off pictures; no per-frame cost |
-| 10 | Photo still | C (camera button on phones): shutter, averaged jittered renders with the finish, a print with room and time, share sheet on phones, Save and Copy link on computers; the link opens the same spot and facing; a roll of the visit's photos in that browser; nothing uploaded unless shared | Link round trip lands within 0.1 m and 2 degrees; photo file is produced on both profiles |
+| 10 | Photo still | V, since C is now crouch (camera button on phones): shutter, averaged jittered renders with the finish, a print with room and time, share sheet on phones, Save and Copy link on computers; the link opens the same spot and facing; a roll of the visit's photos in that browser; nothing uploaded unless shared | Link round trip lands within 0.1 m and 2 degrees; photo file is produced on both profiles |
 
 Dropped: film match. Not picked yet: light versions per room, focus pulls, director's cut.
 
