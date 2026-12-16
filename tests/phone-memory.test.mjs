@@ -96,7 +96,7 @@ const pose = async (x, z, yaw) => { await page.evaluate(a => window.__gallery.se
 const measure = async name => {
   await page.waitForTimeout(1500); await frames(6);
   const r = await page.evaluate(() => window.__MEM.report());
-  const s = { name, totalMB: MB(r.totalB), gpuMB: MB(r.texB + r.rbB + r.bufB + r.fbB), canvasMB: MB(r.canB), filmsMB: MB(r.vidB), films: r.playing.length, lost: r.lost,
+  const s = { name, totalMB: MB(r.totalB), gpuMB: MB(r.texB + r.rbB + r.bufB + r.fbB), canvasMB: MB(r.canB), filmsMB: MB(r.vidB), lakeMB: MB(r.groups.filter(g => /^bitmap /.test(g.label)).reduce((a, g) => a + g.b, 0)), films: r.playing.length, lost: r.lost,
     door: MB(r.groups.filter(g => /\[door\]|^canvas door/.test(g.label)).reduce((a, g) => a + g.b, 0)),   // made by lab/worx/doors.js, or a texture of one of its canvases
     top: r.groups.slice(0, 15).map(g => `${MB(g.b)} MB  ${g.n}x ${g.label}`) };
   spots.push(s);
@@ -125,7 +125,10 @@ async function steps(profile) {
   // within 20 frames (a third of a second on a real screen, many seconds here). The budget is for what stays.
   if (profile !== 'phone') { await frames(25); entered = await measure(`${profile}: after Enter, settled`); }
   // The door's share is read from what it made, not from ready-to-started: its start can be under way before "ready".
-  const doorStep = profile === 'phone' ? entered.door : door.door, enterStep = +(entered.totalMB - door.totalMB).toFixed(1);
+  const doorStep = profile === 'phone' ? entered.door : door.door, enterStep = +((entered.totalMB - entered.lakeMB) - (door.totalMB - door.lakeMB)).toFixed(1);
+  // The full lake outside the train windows (two 7184 x 1200 pictures, 125 MB on a computer) loads by itself once the page has drawn 200 frames
+  // (the glue in lab/index.html: w.fr>200), whenever that is. Since the door's start is spread over frames, those 200 frames can pass before this
+  // measurement instead of after it (Dec 17: the old start passed them later, the lake then arrived after the press). It is not the press or the door's, so it is left out of both steps.
   console.log(`NOTE [phone-memory] ${profile}: ready ${ready.totalMB} MB, the door module holds ${doorStep} MB ${profile === 'phone' ? 'at the hall spawn (it must not have started)' : `once started (budget ${DOOR_STEP_MB[profile]})`}, pressing Enter adds ${enterStep} MB (budget ${ENTER_STEP_MB})`
     + (profile !== 'phone' ? `; in the first moments after the press ${burst} MB, ${burstFilms} more films playing` : ''));
   return { doorStep, enterStep, entered };
