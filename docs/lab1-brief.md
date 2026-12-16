@@ -27,3 +27,21 @@ Dropped: film match. Not picked yet: light versions per room, focus pulls, direc
 | Candles, barrel, guitar | Inside the shack | Candlelight | Later |
 
 Models go in `lab1/props/` (Slain to copy them in). Pick-up: aim and click moves the item to the lower right of the view; E puts it back; one item at a time. Phones: a hold button to pick up, a fire button while holding the gun.
+
+## Batches (Slain, Dec 16: start with 1, 8, 7 and the gun)
+
+One job at a time on the test machine unless noted. Each step is shown to Slain with on/off pictures and its measured cost before the next begins.
+
+| Batch | What | Order inside | Waits on |
+|---|---|---|---|
+| A | Fork `lab1/`, label, on/off switches in the tuner, a check that LAB.1 with every switch off draws the same picture as the lab | First | Door and piano fixes merged into the lab |
+| B | Item 1, one camera finish | Hall first, then train, white gallery, side rooms | A |
+| C | Item 8, reflections captured once | Hall frames and brass first, then piano and glass cases | B (the finish changes how highlights read) |
+| D | Item 7, bounced light ahead of time | Hall only as the trial | C; overlaps to-do rows 19 and 21 (baking), so they share the bake tool |
+| E | Model loader, then the gun: pick up, aim, fire, holes, flash, report; phone buttons | Loader, gun placed, pick-up and E, firing and holes, sound, phone buttons | The gun GLB in `lab1/props/`; can run beside B to D because it touches different code |
+| F | Item 5, rain on the train windows | | B |
+| G | Item 10, photo still | Photo and print, then link round trip, then the roll, then phone share | B (the photo uses the finish) |
+| H | Lantern (shares the gun's pick-up), truck, pie, headset | Lantern, truck, pie as a hunt piece, headset | E; the other GLBs |
+| I | Item 4, air that catches the light | Hall sunbeams, then projector cone, then desert | B; last because it is the costliest and off on phones |
+
+The gun's sound: no commercial audio in the repo. A report is synthesised in code or comes from a file Slain supplies.
