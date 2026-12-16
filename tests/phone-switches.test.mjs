@@ -11,20 +11,24 @@ import { openPage } from './lib/page.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let srv, env, page, log;
-const requests = [];
+const requests = [], posts = [];
+const HOST = 'calebslain-dbg.calebslain.workers.dev';
 const frames = n => page.evaluate(n => new Promise(r => { let i = 0; const f = () => ++i >= n ? r() : requestAnimationFrame(f); requestAnimationFrame(f); }), n);
 const T = (name, fn) => test(`phone-switches: ${name}`, { timeout: 900_000 }, fn);
 
 test.before(async () => {
   srv = await startServer({ root, port: +process.env.PORT || 0 });
-  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: 'lab/index.html?worx=0&fardoor=0&films=0&q=low&dbg=1&at=traindoor', mobile: true, hook: true, films: true, label: 'phone-switches',
+  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: 'lab/index.html?worx=0&fardoor=0&films=0&q=low&dbg=1&at=traindoor&run=t-a', mobile: true, hook: true, films: true, label: 'phone-switches',
     onPage: p => {
       p.on('request', r => requests.push(r.url()));
+      // the collector is not reachable from here: answer it and keep what was posted
+      p.route(u => u.host === HOST, async route => { const r = route.request(); posts.push({ url: r.url(), body: r.postData() || '' }); await route.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'ok' }); });
       // a session that did not end cleanly: the page should show where it ended
-      p.addInitScript(() => { try { localStorage.setItem('lab-dbg', JSON.stringify({ line: '10:00:00Z m=4.1 x=0.0 z=-17.2 q=Medium', clean: 0 })); } catch {} });
+      p.addInitScript(() => { try { localStorage.setItem('lab-dbg', JSON.stringify({ line: '10:00:00Z m=4.1 x=0.0 z=-17.2 q=Medium', clean: 0, sid: 'old-abc-1234', log: 'HEADER old\\nS 90s m=4.1' })); } catch {} });
     } });
   ({ page, log } = env);
 });
+let srvBase;
 test.after(async () => { await env?.browser.close(); await srv?.close(); });
 
 T('all switches on: ready, no page errors, no lab/worx or film requests, intro shows the last session', async () => {
@@ -62,4 +66,31 @@ T('?dbg=1: readout shows, breadcrumb is written once a second, pagehide marks it
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   const c = await page.evaluate(() => JSON.parse(localStorage.getItem('lab-dbg')));
   assert.equal(c.clean, 1, 'pagehide did not mark the end clean');
+});
+
+T('?dbg=1 reports to the collector: whole log under one session id, header, samples, Enter event, the old crashed session marked', async () => {
+  await page.waitForTimeout(5000);   // one more send
+  const mine = posts.filter(p => /[?&]s=t-a-[a-z0-9]+-[a-z0-9]{4}$/.test(p.url));
+  assert.ok(mine.length >= 2, `${mine.length} posts under the run id; urls ${[...new Set(posts.map(p => p.url))]}`);
+  const last = mine[mine.length - 1].body;
+  console.log(`NOTE [phone-switches] ${mine.length} posts, last ${last.length} chars:\n${last.split('\n').slice(0, 4).join('\n')}\n...\n${last.split('\n').slice(-3).join('\n')}`);
+  assert.ok(last.length < 16000);
+  assert.match(last.split('\n')[0], /^HEADER t-a-\S+ \?worx=0&fardoor=0.*iPhone.*screen \d+x\d+ dpr [\d.]+ \| switches: .*worx.*fardoor.*films.*low.*dbg.*at/, 'header line');
+  assert.match(last, /\nS \d+s m=\S+ x=\S+ z=\S+ q=Low tex=\d+ geo=\d+ calls=\d+ films=\d+\/\d+ cv=\d+x\d+ door=0 canvases=\d+\/[\d.]+Mpx/, 'sample line');
+  assert.match(last, /EVENT \d+s Enter pressed/, 'no Enter event');
+  assert.match(last, /EVENT \d+s page loaded/);
+  const old = posts.filter(p => /[?&]s=old-abc-1234$/.test(p.url));
+  assert.ok(old.length >= 1 && /RELOADED AFTER UNCLEAN END$/.test(old[0].body) && /^HEADER old/.test(old[0].body), 'the crashed session was not marked');
+});
+
+T('without ?dbg=1 nothing is sent to the collector', async () => {
+  await env.browser.close();
+  const seen = [];
+  const e2 = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: 'lab/index.html?at=hall', mobile: true, films: false, label: 'phone-switches plain',
+    onPage: p => p.on('request', r => seen.push(r.url())) });
+  env = e2;
+  await e2.page.waitForFunction(() => window.__gallery && window.__gallery.ready === true, null, { timeout: 900_000, polling: 1000 });
+  await e2.page.tap('#enter');
+  await e2.page.waitForTimeout(9000);
+  assert.deepEqual(seen.filter(u => u.includes(HOST)), [], 'a request went to the collector without ?dbg=1');
 });

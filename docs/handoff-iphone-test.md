@@ -78,3 +78,4 @@ Short, plain words, result first. A table of the eight runs with pass or fail, t
 - `?q=low`: start at Low and never raise it (the G key too).
 - `?dbg=1`: a small readout top left (minutes since Enter, x, z, quality, textures, geometries, draw calls of the last pass, films playing/loaded, canvas size, door module) and the same line saved once a second. If the last session did not end cleanly, the intro card shows "Last session ended at: ..." (the saved line, UTC time first).
 - Example: `/lab/?at=lockdoor&dbg=1&worx=0&films=0&mute=1`.
+- With `?dbg=1` the log is also sent to the collector (calebslain-dbg.calebslain.workers.dev) every 4 s under a session id; add `&run=worx0-a` to name the run. A crashed session is marked "RELOADED AFTER UNCLEAN END" at the next load. Nothing is sent without `?dbg=1`.
