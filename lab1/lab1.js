@@ -15,6 +15,7 @@ import { makeTHREE } from './three-bridge.js';
 
 const FEATURES = {
   gun: { file: './features/gun.js', on: true },
+  camera: { file: './features/camera.js', on: true },   // item 1, the camera finish (?camera=0.5 half strength)
 };
 
 const q = new URLSearchParams(location.search);

@@ -57,10 +57,14 @@ def build(lab):
     if not db:
         raise SystemExit('make-lab1: the desert\'s walk-blocking list (.dblk) was not found')
     cls = ','.join('%s:%s' % (c, class_name(lab, c)) for c in CLASSES)
+    ec = re.search(r'([\w$]+)=class\{constructor\(e,t\)\{if\(this\.renderer=e,this\._pixelRatio=e\.getPixelRatio\(\)', lab)   # EffectComposer (features/camera.js)
+    if not ec:
+        raise SystemExit('make-lab1: the page\'s EffectComposer class was not found')
     # audio(): the page's AudioContext (created or resumed as the page does); bus(): the page's compressor the other sounds go through;
-    # on(): whether sound is on (the M key and ?mute=1); blocks(): the desert's list of rectangles {x0,x1,z0,z1} the visitor cannot walk into
-    return ('window.__L1G={v:1,C:{%s},ft:%s,rn:%s,eye:()=>%s,inWhite:()=>%s(),audio:()=>%s(),bus:()=>%s,on:()=>%s,blocks:()=>%s.dblk},'
-            % (cls, ft, rn, eye, inwhite, audio, bus, snd.group(1), db.group(1)))
+    # on(): whether sound is on (the M key and ?mute=1); blocks(): the desert's list of rectangles {x0,x1,z0,z1} the visitor cannot walk into;
+    # EC: the page's picture-chain class (features/camera.js)
+    return ('window.__L1G={v:1,C:{%s},ft:%s,rn:%s,eye:()=>%s,inWhite:()=>%s(),audio:()=>%s(),bus:()=>%s,on:()=>%s,blocks:()=>%s.dblk,EC:%s},'
+            % (cls, ft, rn, eye, inwhite, audio, bus, snd.group(1), db.group(1), ec.group(1)))
 
 
 def make():
