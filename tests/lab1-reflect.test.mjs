@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './lib/server.mjs';
 import { openPage } from './lib/page.mjs';
+import { settle } from './lib/settle.mjs';
 import { difference } from './lib/pixels.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,13 +66,14 @@ async function open(url, { mobile = false, mem = false } = {}) {
     const o = { draws: Math.round(i.render.calls / 6), triangles: Math.round(i.render.triangles / 6), textures: i.memory.textures, programs: i.programs.length };
     i.autoReset = true; return o;
   });
+  const settleFacts = () => settle(page, async () => { const f = await facts(); return f.textures + '/' + f.programs; });   // see tests/lib/settle.mjs
   const frameMs = n => page.evaluate(n => new Promise(r => { const t = []; let l = 0; const f = x => { if (l) t.push(x - l); l = x; t.length >= n ? r(t) : requestAnimationFrame(f); }; requestAnimationFrame(f); }), n);
   const close = async () => { await env.browser.close().catch(() => {}); live = live.filter(b => b !== env.browser); };
   const shaderErrors = () => env.log.console.filter(c => /Shader Error|program not valid/.test(c));
   // the worst frame and the typical one in the window from 3 s to 35 s after Enter (the same window with the feature on and off)
   const window35 = () => page.evaluate(() => { const a = window.__enterAt + 3000, b = a + 32000, g = window.__gaps.filter(x => x[0] >= a && x[0] <= b).map(x => x[1]), all = window.__gaps.map(x => x[1]).sort((p, q) => p - q); return { worst: Math.max(...g), frames: g.length, typical: all[all.length >> 1] }; });
   const held = () => page.evaluate(() => { const r = window.__MEM.report(); return { texB: r.texB, groups: r.groups.filter(g => /render-target texture/.test(g.label)).map(g => `${g.label} x${g.n} ${g.b}`) }; });
-  return { ...env, asked, frames, enter, window35, pose, facts, frameMs, close, shaderErrors, held };
+  return { ...env, asked, frames, enter, window35, pose, settle: settleFacts, facts, frameMs, close, shaderErrors, held };
 }
 const near = (a, b, tol) => Math.abs(a - b) <= Math.max(2, tol * Math.max(a, b));
 
@@ -80,7 +82,7 @@ if (!ONLY) {
   T('the lab: frame facts at the hall spawn (the reference)', async () => {
     const E = await open('lab/index.html?mute=1');
     try {
-      await E.enter(); await E.pose(SPAWN); LAB.facts = await E.facts(); LAB.png = await E.page.screenshot(); note('lab', JSON.stringify(LAB.facts));
+      await E.enter(); await E.pose(SPAWN); await E.settle(); LAB.facts = await E.facts(); LAB.png = await E.page.screenshot(); note('lab', JSON.stringify(LAB.facts));
       assert.deepEqual(E.log.pageErrors, []);
     } finally { await E.close(); }
   });
@@ -94,6 +96,7 @@ if (!ONLY) {
       assert.equal(await E.page.evaluate(() => 'reflect' in window.LAB1), false, 'LAB1.reflect exists with the switch off');
       await E.page.waitForTimeout(38000); await E.frames(10);   // longer than the capture's own wait (3 s) and its 25 s limit, so a capture that should not happen has happened
       LAB.window = await E.window35(); note('reflect=0: frames 3 s to 35 s after Enter', JSON.stringify(LAB.window));
+      await E.settle();
       const f = await E.facts(), d = await difference(E.page, await E.page.screenshot(), LAB.png);
       note('reflect=0', JSON.stringify(f), 'picture differs from the lab by', d, 'of 255');
       for (const n of ['draws', 'triangles', 'textures', 'programs']) assert.ok(near(f[n], LAB.facts[n], .02), `${n} ${f[n]} with the switch off, ${LAB.facts[n]} in the lab`);

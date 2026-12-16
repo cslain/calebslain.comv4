@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './lib/server.mjs';
 import { openPage } from './lib/page.mjs';
+import { settle } from './lib/settle.mjs';
 
 process.env.TEST_DPR ||= '0.5';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,20 +50,7 @@ const facts = page => page.evaluate(() => ({
   inDesert: window.__T('Oi.dblk.length'),
 }));
 
-// The lab's door module now starts in steps over many frames and loads things for minutes after Enter (measured Dec 16: the lab alone
-// goes from 294 to 308 scene children and 202 to 299 textures between 100 s and 200 s), so counts only mean something once they stop
-// moving: wait for the door module, then for two samples 10 s apart that are equal.
-async function settled(page) {
-  await page.waitForFunction(() => !!window.__WX, null, { timeout: 600_000, polling: 1000 });
-  let last = '', same = 0;
-  for (let i = 0; i < 60 && same < 1; i++) {
-    await page.waitForTimeout(10_000);
-    const now = JSON.stringify(await facts(page));
-    same = now === last ? same + 1 : 0; last = now;
-  }
-  assert.ok(same >= 1, 'the page never settled: ' + last);
-  return JSON.parse(last);
-}
+async function settled(page) { return JSON.parse(await settle(page, async () => JSON.stringify(await facts(page)))); }
 
 let labFacts;
 

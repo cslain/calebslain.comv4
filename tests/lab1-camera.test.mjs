@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './lib/server.mjs';
 import { openPage } from './lib/page.mjs';
+import { settle } from './lib/settle.mjs';
 import { difference } from './lib/pixels.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,19 +67,11 @@ async function open(url, { mobile = false, enter = true } = {}) {
     return +(n / 6).toFixed(1);
   });
   const frameMs = n => page.evaluate(n => new Promise(r => { const t = []; let l = 0; const f = x => { if (l) t.push(x - l); l = x; t.length >= n ? r(t) : requestAnimationFrame(f); }; requestAnimationFrame(f); }), n);
-  // The lab's door module starts in steps and loads things for minutes after Enter (the lab alone goes from 202 to 299 textures and 398 to 447
-  // shader programs between 100 s and 200 s), so counts compared with another page's are taken once they stop moving: the door module is
-  // there and two samples 10 s apart agree on textures and programs.
-  const settle = async () => {
-    await page.waitForFunction(() => !!window.__WX, null, { timeout: 600_000, polling: 1000 });
-    let last = '', same = false;
-    for (let i = 0; i < 60 && !same; i++) { await page.waitForTimeout(10_000); const f = await facts(); const now = f.textures + '/' + f.programs; same = now === last; last = now; }
-    assert.ok(same, 'the page never settled: ' + last);
-  };
+  const settleFacts = () => settle(page, async () => { const f = await facts(); return f.textures + '/' + f.programs; });   // see tests/lib/settle.mjs
   const close = async () => { await env.browser.close().catch(() => {}); live = live.filter(b => b !== env.browser); };
   // a shader that fails to build is a console error, not a page error
   const shaderErrors = () => env.log.console.filter(c => /Shader Error|program not valid/.test(c));
-  return { ...env, asked, frames, pose, settle, facts, sheets, frameMs, close, shaderErrors };
+  return { ...env, asked, frames, pose, settle: settleFacts, facts, sheets, frameMs, close, shaderErrors };
 }
 const near = (a, b, tol) => Math.abs(a - b) <= Math.max(2, tol * Math.max(a, b));
 
