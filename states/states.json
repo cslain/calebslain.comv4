@@ -94,5 +94,13 @@
   "date": "Dec 16, 17:38 Tokyo",
   "commit": "",
   "pin": false
+ },
+ {
+  "dir": "1216-1739-pre-door-phone-bugs",
+  "label": "pre door phone bugs",
+  "note": "before the stairs freeze, pad stall and door settings fixes",
+  "date": "Dec 16, 17:39 Tokyo",
+  "commit": "",
+  "pin": false
  }
 ]
