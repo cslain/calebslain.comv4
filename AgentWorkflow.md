@@ -53,6 +53,12 @@ When a job has a routine part and a hard part, split it: the cheaper model does 
 - A failing test is never skipped, weakened or deleted to get a pass. The manager reports it to Slain with the evidence.
 - The tests run in headless Chrome with software rendering. They cannot run Safari, a trackpad or a real phone. A pass means "works in headless Chrome". Reports say so.
 
+## 4a. The to-do list (Slain, Dec 16)
+
+- Every note Slain gives becomes a row in `docs/todo.md`: what done means, and the named check that proves it.
+- A fix is not handed to him as ready until its check has passed on the merged lab build. Published without a passed check is reported as "published, unproven", never as fixed.
+- The manager does not publish a fix it has only read; a fix from reading is a guess and is tested first.
+
 ## 5. What Slain hears
 
 - A job that will run past ten minutes is announced before it starts.

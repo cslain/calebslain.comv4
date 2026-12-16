@@ -1,0 +1,50 @@
+# To-do list, with the check each item must pass
+
+Set up Dec 16 on Slain's word: every note of his becomes a row here, each row names the check that proves it, and nothing is handed to him as ready until that check has passed on the merged lab build. Checks run in headless Chrome, not Safari; the last column is what only he can confirm.
+
+Status words: **open** (not started), **building**, **published, unproven** (on the lab link, its check not yet passed or not yet written), **checked** (its check passed on the merged build), **confirmed** (he has seen it).
+
+Updated Dec 16, 17:50 Tokyo.
+
+## Phone: stays alive and smooth
+
+| # | His note | Done means | Check (file, what it asserts) | Status | His phone confirms |
+|---|---|---|---|---|---|
+| 1 | Lab reloads itself on the iPhone | Door on, Medium, six minutes and a walk to the far doorway, no reload | `tests/phone-memory.test.mjs`: door module holds nothing at the hall spawn, is started and under budget at the lock door; walk total under 1,250 MB | checked (43 of 43 before the last merge) | Seen once at Medium with the door started; six-minute run still owed |
+| 2 | Freeze frame walking toward the train | No frame during the door's start noticeably longer than a normal frame there | New: walk hall to lock door on the phone profile, fail if any frame exceeds the baseline budget | building | Walk to the train, no hitch |
+| 3 | Ceiling freezes walking down the stairs | The stairwell view keeps following all the way down, looking ahead or down | New: step down the stairs, assert the door's inner picture is redrawn every step | building (first fix was a guess and did not work) | Walk down looking down |
+| 4 | Enter on the lock pad stalls | Enter responds at once | New: time from tap to first solve frame, longest frame in between, under a budget | building | Tap Enter |
+| 5 | Door design wrong on the phone (right on the Mac) | Same settings, ring count and depths on both; pictures match at the same pose | New: compare door settings and built rings, phone profile against computer | building | Look at the door |
+| 6 | Booted when switching apps during the loading bar | Leaving and coming back mid-load carries on; a reload only as a last resort, once | New: hide the page and force a graphics loss at three points in loading | open | Switch apps during loading |
+| 7 | Look degraded after leaving for minutes | Shadows, floor mirror, lake picture rebuilt on return, same spot | New: force a graphics loss after ready in hall, train, white gallery; pictures match before and after | open | Leave two minutes, return |
+| 8 | Door showed open on first sight | A browser that never solved the lock sees it closed and locked; nothing behind it reachable | New: fresh profile, door closed, `canStand` false past it | published, unproven | Fresh tab |
+| 9 | Enter button shown before the page can respond | Card stays "loading" until the first pictures are drawn | Covered in `phone-tap`: Enter works on first tap; add a time-to-respond assert | published, unproven | Tap Enter on load |
+| 10 | Low quality after a crash loses the skylight glow | Decide: keep the glow at Low on phones (about 90 MB) or not | His call | open | |
+| 11 | Debug boxes on screen | No readout without `?dbg=1`; no Close test box without `?closetest=1` | Add to `phone-switches`: neither element visible on the plain address | published, unproven | Plain link |
+
+## Piano
+
+| # | His note | Done means | Check | Status | He confirms |
+|---|---|---|---|---|---|
+| 12 | Make it as simple as possible; seated, two rows play | Seated: A row right hand, Z row left hand; Q, W, E, arrows or half a second looking away stands; mouse still plays | New `tests/piano.test.mjs`: A plays and does not stand; Q and arrow stand; 0.6 s away stands, 0.3 s does not; not seated A does not play | building | Mac, sit and play |
+| 13 | Sign must follow where you look, not taps | Dot on keys shows the keys text, dot on a card shows the cards text | Same file, phone profile: read the sign's text for both aims | building | Phone, look at keys then cards |
+| 14 | Show that the looked-at key sets the chord | Third line names the chord and changes with the key | Same file: line text changes when the aim moves a key | published, unproven | Phone |
+
+## Look and sound
+
+| # | His note | Done means | Check | Status | He confirms |
+|---|---|---|---|---|---|
+| 15 | White gallery floor: clean, steady, like the train's | Reflection steady while walking, no blobs; no more memory on phones | Before and after pictures at his screenshot's spot; frame strip while walking | open (job stopped early) | By eye |
+| 16 | Waterfall muffled on the west walkway | Full sound everywhere in the waterfall room; muffle only in the Ford room | New unit check on the muffle rule at four spots | published, unproven | Stand at the spot |
+| 17 | "29 left" card on one line | One line at 390 px wide | Add to phone target: text height equals one line | published, unproven | Phone |
+| 18 | Halo fix (halos keep their size when open) | As the 3D WORX script | Picture of the open door, before and after | published, unproven | Mac |
+| 19 | Rebake all lighting after any dial change | Staged: train on phones, rebake on dial change, hall, white gallery | Per stage | open | By eye |
+| 20 | The two reference posts on X | Studied, with what it takes to match | Needs the posts' content; X cannot be opened from this session | blocked | |
+
+## Parked, built in part
+
+Permanent green joystick (`work/joystick`), advertising films loading in idle time (`work/stagger-ads`), lighter film loops (need his eye), Blender setup, slainfire in code for the portrait.
+
+## Needs his word (live site)
+
+The waterfall muffle and the graphics-loss fault exist on the live page too. Both are lab-only until he says.
