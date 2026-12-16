@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-0114-pre-phone-crash-fix",
-  "label": "pre phone crash fix",
-  "note": "before cutting phone memory near the lock door and train",
-  "date": "Dec 16, 01:14 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1216-0132-pre-cdn",
   "label": "pre cdn",
   "note": "before loading media from Cloudflare",
@@ -92,6 +84,14 @@
   "label": "pre clue line",
   "note": "before shortening the pieces-left line",
   "date": "Dec 16, 11:47 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-1153-pre-phone-door-off",
+  "label": "pre phone door off",
+  "note": "before turning the 3D WORX door off on phones as a stopgap",
+  "date": "Dec 16, 11:53 Tokyo",
   "commit": "",
   "pin": false
  }
