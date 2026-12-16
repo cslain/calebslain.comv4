@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-0216-pre-safe-fixes",
-  "label": "pre safe fixes",
-  "note": "before the overnight no-trade-off fixes",
-  "date": "Dec 16, 02:16 Tokyo",
-  "commit": "026e0d1",
-  "pin": false
- },
- {
   "dir": "1216-0828-pre-phone-tap",
   "label": "pre phone tap",
   "note": "before the phone tap fix and start positions",
@@ -92,6 +84,14 @@
   "label": "pre door lazy",
   "note": "before starting the door near the train on phones",
   "date": "Dec 16, 12:15 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-1738-pre-piano-seated",
+  "label": "pre piano seated",
+  "note": "before the seated piano keys change",
+  "date": "Dec 16, 17:38 Tokyo",
   "commit": "",
   "pin": false
  }

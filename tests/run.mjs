@@ -50,6 +50,8 @@ jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a
 if (targets.includes('phone')) jobs.push(['phone-memory', 'tests/phone-memory.test.mjs', { PORT: String(basePort + 5) }]);
 // Phone touch (a tap in the stick's half opens a painting) and the lab's ?at= start positions (tests/phone-tap.test.mjs).
 if (targets.includes('phone')) jobs.push(['phone-switches', 'tests/phone-switches.test.mjs', { PORT: String(basePort + 7) }]);
+// The seated piano keys and the piano sign, computer and phone (tests/piano.test.mjs). Lab only; runs with the lab target, one browser at a time.
+if (targets.includes('lab')) jobs.push(['piano', 'tests/piano.test.mjs', { PORT: String(basePort + 8) }]);
 if (targets.includes('phone')) jobs.push(['phone-tap', 'tests/phone-tap.test.mjs', { PORT: String(basePort + 6) }]);
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
 // by the memory limit on a 14 GB box, so one at a time is the default; TEST_PARALLEL=2 or 3 opts in.
