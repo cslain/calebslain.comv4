@@ -1,3 +1,6 @@
+// LAB.1 edit note (Dec 16): the only change to the module as delivered is one line after the onBeforeCompile loop below that gives
+// each of its two patched materials (Patina, Satin) its own customProgramCacheKey (project code rule: every material with
+// onBeforeCompile needs one, or the browser shares a program between materials whose shaders differ). Everything else is as delivered.
 // CALEBSLAIN.COM  /  LAB.1 Desert  /  Three.js r170
 // Two original, static gallery sculptures. No textures, loaders, DOM or render loop.
 // Use buildGun(THREE) for 02, or buildGun(THREE, {design:'rifle'}) for 01.
@@ -56,6 +59,7 @@ function buildGun(THREE, {design='revolver', hologram=true}={}) {
       roughnessFactor=clamp(roughnessFactor+.071*fleck+.043*age,.18,.88);
     `);
   };
+  for (const mat of [alloy,satin]) mat.customProgramCacheKey = () => 'lab1-desert-' + mat.name;   // LAB.1 edit
   const batches = new Map();
   function group(name,u,v) {
     const g=new T.Group(); g.name=name; g.position.copy(point(u,v)); root.add(g); return g;

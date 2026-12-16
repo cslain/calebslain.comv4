@@ -167,3 +167,20 @@ test('lab1 camera: no second three.js, no keys, no onBeforeCompile, off on phone
   assert.ok(guard > 0 && guard < firstBuild, 'the phone check does not come before anything is built');
   assert.match(read('lab1/index.html'), /window\.__L1G=\{[^;]*,EC:[\w$]+\}/, 'the page does not hand over its picture-chain class');
 });
+// LAB.1 gun (batch E)
+test('lab1 gun module: every material with onBeforeCompile has its own customProgramCacheKey; edit noted at the top', () => {
+  const s = read('lab1/props/LAB1-Desert.js');
+  assert.ok(/onBeforeCompile/.test(s));
+  assert.match(s, /for \(const mat of \[alloy,satin\]\) mat\.customProgramCacheKey = \(\) => 'lab1-desert-' \+ mat\.name;/);
+  assert.match(s.split('\n').slice(0, 4).join('\n'), /customProgramCacheKey/, 'the edit is not noted at the top of the file');
+  assert.ok(!/^import /m.test(s) && !/from ['"]three['"]/.test(s), 'the module must take THREE as an argument, not import a second copy');
+});
+test('lab1: the gun code loads only when its switch is on; the live page and lab carry none of it', () => {
+  const l = read('lab1/lab1.js');
+  assert.match(l, /state\.features\[n\] = master && isOn\(n, f\.on\)/);
+  assert.match(l, /filter\(n => state\.features\[n\] === 'on'\)/, 'features are loaded without checking their switch');
+  assert.ok(!/features\/gun|LAB1-Desert/.test(read('lab1/index.html')), 'the fork page itself names the gun files');
+  const g = read('lab1/features/gun.js');
+  assert.ok(/import\('\.\.\/props\/LAB1-Desert\.js'\)/.test(g) && !/^import /m.test(g), 'the model must be a dynamic import inside the build');
+  assert.match(g, /ctx\.arg\('gun'\) === 'rifle'/);
+});
