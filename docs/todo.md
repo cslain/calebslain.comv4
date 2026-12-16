@@ -26,9 +26,9 @@ Updated Dec 16, 17:50 Tokyo.
 
 | # | His note | Done means | Check | Status | He confirms |
 |---|---|---|---|---|---|
-| 12 | Make it as simple as possible; seated, two rows play | Seated: A row right hand, Z row left hand; Q, W, E, arrows or half a second looking away stands; mouse still plays | New `tests/piano.test.mjs`: A plays and does not stand; Q and arrow stand; 0.6 s away stands, 0.3 s does not; not seated A does not play | building | Mac, sit and play |
-| 13 | Sign must follow where you look, not taps | Dot on keys shows the keys text, dot on a card shows the cards text | Same file, phone profile: read the sign's text for both aims | building | Phone, look at keys then cards |
-| 14 | Show that the looked-at key sets the chord | Third line names the chord and changes with the key | Same file: line text changes when the aim moves a key | published, unproven | Phone |
+| 12 | Make it as simple as possible; seated, two rows play | Seated: A row right hand, Z row left hand; Q, W, E, arrows or half a second looking away stands; mouse still plays | New `tests/piano.test.mjs`: A plays and does not stand; Q and arrow stand; 0.6 s away stands, 0.3 s does not; not seated A does not play | checked (`tests/piano.test.mjs` 15 of 15 on the merged build, Dec 16) | Mac, sit and play |
+| 13 | Sign must follow where you look, not taps | Dot on keys shows the keys text, dot on a card shows the cards text | Same file, phone profile: read the sign's text for both aims | checked (`tests/piano.test.mjs` 15 of 15 on the merged build, Dec 16) | Phone, look at keys then cards |
+| 14 | Show that the looked-at key sets the chord | Third line names the chord and changes with the key | Same file: line text changes when the aim moves a key | checked (`tests/piano.test.mjs` 15 of 15 on the merged build, Dec 16) | Phone |
 
 ## Look and sound
 
