@@ -59,6 +59,7 @@ Results end in a table and in `tests/.out/summary.json`. Screenshots of every st
 - Lab only: the red curtains' gold tie-backs (ring, wall arm, tassel) are one piece, the arm reaches the wall and the ring fits the cloth. It reads the real scene through a test hook (`openPage({ hook: true })` adds `window.__T`), see `tests/lib/curtain.mjs`.
 - Phone (390x844, touch, live page): ready, intro with TAP, tap enters, picture drawn.
 - Memory, lab page (`tests/phone-memory.test.mjs`, runs with the phone target): an estimate of what the page holds (textures, picture buffers, geometry, 2D canvases, playing films), from the page's own graphics calls. On an iPhone 17 Pro profile it walks from the spawn to the lock door under a total budget. On that profile and on a computer profile it also measures three moments apart: gallery ready, the 3D WORX door module started, Enter pressed. Pressing Enter must add next to nothing; what the door module holds once started (about 320 MB phone, 400 MB computer) has its own budget.
+- Piano recordings (same file): on the phone profile, standing within 8 m of the piano unpacks none of the thirty recordings (about 150 MB of sound together); playing one note unpacks one. On the computer profile all thirty are unpacked before a key is pressed.
 - Memory: the browser's size at Enter and over the run stays under its budget (see Memory).
 
 ## Not covered

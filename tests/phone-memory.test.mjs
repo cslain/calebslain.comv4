@@ -154,6 +154,24 @@ T(`walking to the train and the lock door stays under ${BUDGET_MB} MB, no graphi
   assert.ok(worst.totalMB <= BUDGET_MB, `${worst.name}: ${worst.totalMB} MB, over the ${BUDGET_MB} MB budget (${worst.films} films playing, ${worst.filmsMB} MB of them)`);
 }, 900_000);
 
+// The piano (Dec 16, the iPhone ended the page 3 to 5 m into the carriage): its thirty recordings unpack to about 150 MB of sound,
+// which none of the figures above count (they are graphics). Within 8 m of the piano the page fetches them. A phone must not
+// unpack any until a note is played, and then only that note's; a computer unpacks all thirty, as before (checked further down).
+const pianoFetched = () => page.waitForFunction(() => performance.getEntriesByType('resource').filter(e => /media\/piano\/[^/]+\.mp3/.test(e.name)).length >= 30, null, { timeout: 180_000, polling: 500 });
+const unpacked = () => page.evaluate(() => window.__gallery.pianoVoice.n());
+T('phone: near the piano no recording is unpacked until a note is played, then only that one', async () => {
+  // the walk above ended at the lock door, inside the 8 m
+  await pianoFetched();
+  await page.waitForTimeout(4000); await frames(4);
+  assert.equal(await unpacked(), 0, 'recordings were unpacked on the phone profile before any note was played (30 of them are about 150 MB)');
+  await page.evaluate(() => window.__gallery.note(60, true));
+  await page.waitForFunction(() => window.__gallery.pianoVoice.n() >= 1, null, { timeout: 60_000, polling: 250 });
+  await page.waitForTimeout(2500);
+  const n = await unpacked();
+  await page.evaluate(() => window.__gallery.note(60, false));
+  assert.equal(n, 1, `one note played, ${n} recordings unpacked`);
+}, 300_000);
+
 T(`computer: pressing Enter adds under ${ENTER_STEP_MB} MB, the door module holds under ${DOOR_STEP_MB.computer} MB`, async () => {
   await browser.close();
   const before = errors.length;
@@ -163,4 +181,7 @@ T(`computer: pressing Enter adds under ${ENTER_STEP_MB} MB, the door module hold
   assert.deepEqual(errors.slice(before), [], 'page errors');
   assert.ok(r.enterStep <= ENTER_STEP_MB, `Enter added ${r.enterStep} MB on the computer profile, over the ${ENTER_STEP_MB} MB budget (${r.entered.films} films playing after it)`);
   assert.ok(r.doorStep <= DOOR_STEP_MB.computer, `the door module holds ${r.doorStep} MB on the computer profile, over the ${DOOR_STEP_MB.computer} MB budget`);
+  // a computer near the piano has every recording ready before a key is pressed, as it always had
+  await pose(0, -20, 0); await pianoFetched();
+  await page.waitForFunction(() => window.__gallery.pianoVoice.n() >= 30, null, { timeout: 120_000, polling: 500 });
 }, 1_500_000);

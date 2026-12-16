@@ -102,5 +102,13 @@
   "date": "Dec 16, 10:21 Tokyo",
   "commit": "",
   "pin": false
+ },
+ {
+  "dir": "1216-1045-pre-carriage-memory",
+  "label": "pre carriage memory",
+  "note": "Lab before the phone piano change: recordings unpacked one note at a time on phones",
+  "date": "Dec 16, 10:45 Tokyo",
+  "commit": "",
+  "pin": false
  }
 ]
