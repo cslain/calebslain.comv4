@@ -39,6 +39,7 @@ Updated Dec 16, 17:50 Tokyo.
 | 17 | "29 left" card on one line | One line at 390 px wide | Add to phone target: text height equals one line | published, unproven | Phone |
 | 18 | Halo fix (halos keep their size when open) | As the 3D WORX script | Picture of the open door, before and after | published, unproven | Mac |
 | 19 | Rebake all lighting after any dial change | Staged: train on phones, rebake on dial change, hall, white gallery | Per stage | open | By eye |
+| 21 | Lower the train's cost: merge what never moves, then bake its light | Step 1: a count of every train object by finish, moving or clicked. Step 2: merged carriage, same picture. Step 3: baked light on phones | Step 1 is a list. Step 2: draw count facing the train before and after, pictures from four poses must match. Step 3: frame time before and after | open | By eye, and smoothness on the phone |
 | 20 | The two reference posts on X | Studied, with what it takes to match | Needs the posts' content; X cannot be opened from this session | blocked | |
 
 ## Parked, built in part
