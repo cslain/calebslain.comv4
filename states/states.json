@@ -88,6 +88,14 @@
   "pin": false
  },
  {
+  "dir": "1216-0828-pre-phone-tap",
+  "label": "pre phone tap",
+  "note": "before the phone tap fix and start positions",
+  "date": "Dec 16, 08:28 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
   "dir": "1216-1021-pre-column-solve",
   "label": "pre column solve",
   "note": "lab before the lock pad's column solve",
