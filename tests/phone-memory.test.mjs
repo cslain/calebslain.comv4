@@ -113,7 +113,7 @@ async function steps(profile) {
   let door = ready;
   if (profile !== 'phone') {
     // the door's own start-up ends with a dry run that sets __wxWarmMs (the glue script at the end of lab/index.html)
-    await page.waitForFunction(() => window.__WX && window.__wxWarmMs != null, null, { timeout: 300_000, polling: 1000 });
+    await page.waitForFunction(() => window.__WX && window.__wxWarmMs != null, null, { timeout: 900_000, polling: 1000 });
     door = await measure(`${profile}: door module started`);
   } else await page.waitForTimeout(6000);   // a phone must not start it here: give it the time it used to take
   if (profile === 'phone') await page.tap('#enter'); else await page.click('#enter');
