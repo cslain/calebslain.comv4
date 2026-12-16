@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1215-1707-pre-train-props",
-  "label": "pre train props",
-  "note": "before porting glass, candle, radiator, piano luggage, keypad/door click targets from the 3D WORX test (Slain 17:06)",
-  "date": "Dec 15, 17:07 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1215-1811-lab before bake",
   "label": "lab before bake",
   "note": "Before: Slain's dials baked as defaults, soft even white floor mirror, hall floor loses its shine at the foot of the walls",
@@ -93,6 +85,14 @@
   "note": "before the overnight no-trade-off fixes",
   "date": "Dec 16, 02:16 Tokyo",
   "commit": "026e0d1",
+  "pin": false
+ },
+ {
+  "dir": "1216-1021-pre-column-solve",
+  "label": "pre column solve",
+  "note": "lab before the lock pad's column solve",
+  "date": "Dec 16, 10:21 Tokyo",
+  "commit": "",
   "pin": false
  }
 ]

@@ -919,10 +919,47 @@ export function openLockPad(kind,onClose,onOpen){
  cv.addEventListener('pointerleave',()=>{hoverEnter=false});
  cv.addEventListener('pointerup',()=>{if(drag4){const g=drag4.g,st=TAU/10;g.target=drag4.moved<.05?Math.round(g.a/st)*st-st:Math.round(g.a/st)*st;drag4=null;return}if(!drag)return;const g=drag.g,st=TAU/g.n;g.target=Math.round(g.a/st)*st;drag=null;cv.style.cursor='grab'});
  cv.addEventListener('wheel',e=>{if(kind!=='dials')return;e.preventDefault();const [px,py]=P(e),g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;const st=TAU/10;g.target=Math.round((g.target??g.a)/st)*st+(e.deltaY>0?-st:st)}},{passive:false});
+ /* THE SOLVE (Slain, Dec 16 08:50: "I like the one on the right", the column, after four rounds: 00:11 the dissolve was abrupt; 00:28 fast, chic, cinematic;
+    01:03 the symbols moving to complete the design, no rules for what is shown; 01:12 refine it, more sophisticated). Once the code is right the dial rushes past as if
+    the camera pushed through it, the slot's column of four glyphs draws down the card into a vertical title (script and date to the left, the letter it stands for to
+    the right: O P E N), and a seal with the open character closes it. About 1.5 s, three beats on one curve: the code is accepted (a flare on the four glyphs), the move,
+    the resolve. It then holds until a click, as before. Nothing here makes a canvas or keeps anything between frames */
+ const cl=v=>v<0?0:v>1?1:v,eo=v=>{v=cl(v);return v>=1?1:1-Math.pow(2,-10*v)},sg=(a,b,v)=>cl((v-a)/(b-a)),RO=rings[3].r+rings[3].w,PALE='#c8ffe4';
+ /* a CSS-style cubic-bezier easing, solved for y at x */
+ const bez=(x1,y1,x2,y2)=>v=>{v=cl(v);if(v<=0||v>=1)return v;let u=v;for(let q=0;q<8;q++){const w=1-u,f=3*w*w*u*x1+3*w*u*u*x2+u*u*u-v,d=3*w*w*x1+6*w*u*(x2-x1)+3*u*u*(1-x2);if(Math.abs(d)<1e-6)break;u=cl(u-f/d)}const w=1-u;return 3*w*w*u*y1+3*w*u*u*y2+u*u*u},eMove=bez(.62,0,.12,1),eSoft=bez(.33,0,.15,1);
+ const CG=i=>rings[3-i],CY0=i=>CYd-(CG(i).r+CG(i).w/2);   /* glyph i (0 to 3 = O P E N, outer ring to inner): its ring, and its height in the slot */
+ const cglyph=(i,px,py,size,a,col='#ffffff',blur=14)=>{if(a<=0)return;const g=CG(i);x.save();x.globalAlpha=a;x.shadowColor=G;x.shadowBlur=blur;drawGlyph(x,g.set,g.base+CODE[3-i],px,py,size,col);x.restore()};
+ const fDial=(la,lcol,lw,ga,ca)=>{x.save();x.translate(CXd,CYd);
+  if(la>0){x.strokeStyle=lcol;x.lineWidth=lw;x.globalAlpha=la;x.shadowColor=G;x.shadowBlur=lw>1?10:0;for(const g of rings){x.beginPath();x.arc(0,0,g.r,0,TAU);x.stroke();x.beginPath();x.arc(0,0,g.r+g.w,0,TAU);x.stroke()}}
+  x.shadowBlur=0;rings.forEach((g,ri)=>{for(let q=0;q<g.n;q++){const code=q===CODE[ri],a=code?ca:ga;if(a<=0)continue;x.save();x.rotate(g.a+q/g.n*TAU);x.globalAlpha=a;x.shadowColor=G;x.shadowBlur=code?16:8;drawGlyph(x,g.set,g.base+q,0,-(g.r+g.w/2),g.w*(code?.74:.66),'#ffffff');x.restore()}});x.restore()};
+ const fSlot=a=>{if(a<=0)return;const sw=TAU/10,ro=RO+5,rin=rings[0].r-3,a0=-Math.PI/2-sw/2,a1=-Math.PI/2+sw/2;x.save();x.translate(CXd,CYd);x.beginPath();x.arc(0,0,ro,a0,a1);x.arc(0,0,rin,a1,a0,true);x.closePath();x.globalAlpha=.1*a;x.fillStyle=G;x.fill();x.globalAlpha=a;x.strokeStyle='#ffffff';x.lineWidth=1.2;x.shadowColor=G;x.shadowBlur=10;x.lineJoin='round';x.stroke();x.shadowBlur=0;x.fillStyle='#ffffff';x.beginPath();x.moveTo(0,-ro-5);x.lineTo(-6,-ro-15);x.lineTo(6,-ro-15);x.closePath();x.fill();x.restore()};
+ const fKanji=(ch,a,k,size,blur)=>{if(a<=0)return;x.save();x.globalAlpha=a;x.translate(CXd,CYd+2);x.scale(k,k);glowText(ch,0,0,size,'#ffffff',blur);x.restore()};
+ const fRule=(y,hw,a,col=G,blur=0)=>{if(a<=0||hw<=0)return;x.save();x.strokeStyle=col;x.lineWidth=1;x.globalAlpha=a;x.shadowColor=G;x.shadowBlur=blur;x.beginPath();x.moveTo(Wc/2-hw,y);x.lineTo(Wc/2+hw,y);x.stroke();x.restore()};
+ const fPill=a=>{if(a<=0)return;const bx0=Wc/2-86,by0=522,bw=172,bh=46,rr=23;x.save();x.beginPath();x.moveTo(bx0+rr,by0);x.arcTo(bx0+bw,by0,bx0+bw,by0+bh,rr);x.arcTo(bx0+bw,by0+bh,bx0,by0+bh,rr);x.arcTo(bx0,by0+bh,bx0,by0,rr);x.arcTo(bx0,by0,bx0+bw,by0,rr);x.closePath();x.globalAlpha=.08*a;x.fillStyle='#ffffff';x.fill();x.globalAlpha=a;x.strokeStyle='#ffffff';x.lineWidth=1.4;x.shadowColor='#ffffff';x.shadowBlur=12;x.stroke();x.restore();x.save();x.globalAlpha=a;glowText('ENTER   入',Wc/2,by0+bh/2+1,17,'#ffffff',14);x.restore()};
+ const fMono=(str,px,py,a,size=9,align='center',track='1.5px',wt=600)=>{if(a<=0)return;x.save();x.font=`${wt} ${size}px ui-monospace,monospace`;x.textAlign=align;x.textBaseline='middle';x.letterSpacing=track;x.fillStyle='#8dffc6';x.globalAlpha=a;x.fillText(str,px,py);x.restore()};
+ function solvedFx(s,t){const HW=Wc/2-44,br=Math.sin(t*1.2),hit=Math.exp(-(((s-.07)/.06)**2));
+  fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s));
+  {const Y1=[126,224,322,420],T0=.06,D=.72,zk=1+2.4*eo(s/.9),fa=1-sg(.04,.42,s);
+   /* the dial rushes past, as if the camera pushed through it: four passes a little apart in scale smear it along the direction of travel */
+   if(fa>0){x.save();x.beginPath();x.rect(19,19,Wc-38,Hc-38);x.clip();[.46,.27,.17,.1].forEach((w,q)=>{const k=zk*(1+.045*q*sg(0,.12,s));x.save();x.translate(CXd,CYd);x.scale(k,k);x.translate(-CXd,-CYd);fDial(fa*w,'#ffffff',1.4/k,fa*w,0);x.restore()});x.restore()}
+   fKanji('錠',1-sg(0,.18,s),zk,30,14);
+   /* the slot's axis runs on down the card as a line of light; as the glyphs arrive it lets go of them and draws in to a point between each pair */
+   {const hy=70+(486-70)*eMove((s-.02)/.5),c2=eSoft((s-.66)/.5),seg=(a,b,al)=>{b=Math.min(b,hy);if(b<=a||al<=0)return;x.globalAlpha=al;x.beginPath();x.moveTo(CXd,a);x.lineTo(CXd,b);x.stroke()};
+    x.save();x.strokeStyle=PALE;x.lineCap='round';x.lineWidth=1+1.1*c2;x.shadowColor=G;x.shadowBlur=8*(1-c2);const A=.7-.15*c2;
+    if(c2<=0)seg(70,486,A);else{seg(70+(Y1[0]-32-70)*c2,Y1[0]-32,A*(1-c2));seg(Y1[3]+32,486-(486-Y1[3]-32)*c2,A*(1-c2));for(let i=0;i<4;i++)seg(Y1[i]-32,Y1[i]+32,A*(1-cl(c2*3)));
+     for(let i=0;i<3;i++){const a=Y1[i]+32,b=Y1[i+1]-32,mid=(a+b)/2,h=(b-a)/2*(1-c2)+.6*c2;seg(mid-h,mid+h,A)}}
+    x.restore()}
+   for(let i=0;i<4;i++){const tt=(s-T0-.035*i)/D,e=eMove(tt),sz0=CG(i).w*.74,py=CY0(i)+(Y1[i]-CY0(i))*e,u=s-T0-.035*i-D,fl=u<0?0:Math.max(0,1-u/.5),w=eSoft((u+.14)/.5);
+    cglyph(i,CXd,py,(sz0+(46-sz0)*e)*(1+.06*hit),1,'#ffffff',16+16*hit+10*fl);
+    if(w>0){x.save();x.strokeStyle=G;x.globalAlpha=.45;x.beginPath();x.moveTo(CXd+36,py);x.lineTo(CXd+36+20*w,py);x.moveTo(CXd-36,py);x.lineTo(CXd-36-20*w,py);x.stroke();x.restore();
+     x.save();x.beginPath();x.rect(CXd+58,py-22,52*w,44);x.clip();x.globalAlpha=w;glowText(CG(i).lat,CXd+80-(1-w)*10,py+1,24,'#ffffff',12);x.restore();
+     x.save();x.beginPath();x.rect(CXd-60-124*w,py-18,124*w,36);x.clip();fMono(CG(i).script.toUpperCase(),CXd-66+(1-w)*10,py-6,w,8.5,'right');fMono(CG(i).when,CXd-66+(1-w)*10,py+7,.6*w,8.5,'right','.5px',500);x.restore()}}
+   /* the seal: its square draws on from one corner both ways round, the open character settles inside it, and it glows once as it closes */
+   const su=(s-1.02)/.42;if(su>0){const e=eSoft(su),ka=eSoft((s-1.14)/.45),pu=Math.exp(-(((s-1.44)/.14)**2));x.save();x.translate(CXd,536);x.strokeStyle=PALE;x.lineWidth=1.2;x.shadowColor=G;x.shadowBlur=10+14*pu+3*br;x.setLineDash([92*e,400]);x.beginPath();x.moveTo(-23,-23);x.lineTo(23,-23);x.lineTo(23,23);x.stroke();x.beginPath();x.moveTo(-23,-23);x.lineTo(-23,23);x.lineTo(23,23);x.stroke();x.setLineDash([]);x.globalAlpha=ka;x.scale(1.08-.08*ka,1.08-.08*ka);glowText('開',0,1,27,'#ffffff',10+8*pu+3*br);x.restore()}}}
  (function draw(){if(!open)return;requestAnimationFrame(draw);const t=(performance.now()-t0)/1000,since=(performance.now()-resT)/1000;
   x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,Wc,Hc);x.fillStyle='rgba(1,4,2,.94)';x.fillRect(0,0,Wc,Hc);shake*=.9;x.save();x.translate(Math.sin(t*70)*shake*9,0);frame();
   const ok=result===true,bad=result===false&&since<1.4,hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
-  if(kind==='dial'){for(const g of rings){if(g.target!=null&&!drag){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}
+  if(kind==='dial'&&ok)solvedFx(since,t);else if(kind==='dial'){for(const g of rings){if(g.target!=null&&!drag){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}
     x.save();x.translate(CXd,CYd);x.strokeStyle=hi;x.lineWidth=1.4;x.shadowColor=hi;x.shadowBlur=10;x.beginPath();x.arc(0,0,g.r,0,TAU);x.stroke();x.beginPath();x.arc(0,0,g.r+g.w,0,TAU);x.stroke();x.shadowBlur=0;x.rotate(g.a);
     for(let i=0;i<g.n;i++){x.save();x.rotate(i/g.n*TAU);const under=Math.abs(wrap(g.a+i/g.n*TAU))<TAU/g.n/2;x.globalCompositeOperation='lighter';const isCode=codeOnWheels&&i===CODE[rings.indexOf(g)],pulse=isCode?.5+.5*Math.sin(t*3+rings.indexOf(g)):0;
      // the code glyph on each ring: breathing larger, a dashed green ring turning round it, brackets, and the other glyphs dimmed so it stands out
