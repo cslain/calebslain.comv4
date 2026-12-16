@@ -14,7 +14,7 @@ const serial = args.includes('--serial') || process.env.TEST_SERIAL === '1';
 const onlyArg = args.find(a => a.startsWith('--only='));
 // lab-films is the lab's second browser (films play); naming `lab` runs both.
 const targets = fast ? [] : (onlyArg ? onlyArg.slice(7).split(',').flatMap(t => (t === 'lab' ? ['lab', 'lab-films'] : [t])) : ['live', 'lab', 'lab-films', 'phone', 'cdn']);
-for (const t of targets) if (!['live', 'lab', 'lab-films', 'phone', 'cdn'].includes(t)) { console.error('unknown target ' + t); process.exit(2); }
+for (const t of targets) if (!['live', 'lab', 'lab-films', 'phone', 'cdn', 'lab1'].includes(t)) { console.error('unknown target ' + t); process.exit(2); }
 
 fs.mkdirSync(OUT, { recursive: true });
 if (!fs.existsSync(path.join(root, 'node_modules/three/package.json')) && targets.length) {
@@ -44,7 +44,7 @@ function runSuite(label, file, env) {
 for (const f of fs.readdirSync(OUT)) if (/^memory-.*\.json$/.test(f)) fs.rmSync(path.join(OUT, f));
 const jobs = [['static', 'tests/static.test.mjs', {}]];
 jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a few seconds; part of the fast tier
-[...targets].sort().forEach((t, i) => jobs.push([t, t === 'cdn' ? 'tests/cdn.test.mjs' : 'tests/browser.test.mjs',
+[...targets].filter(t => t !== 'lab1').sort().forEach((t, i) => jobs.push([t, t === 'cdn' ? 'tests/cdn.test.mjs' : 'tests/browser.test.mjs',
   { TARGET: t === 'lab-films' ? 'lab' : t, GROUP: t === 'lab-films' ? 'films' : 'core', PORT: String(basePort + i) }]));
 // The phone target also walks the lab to the lock door and checks its memory (tests/phone-memory.test.mjs, Dec 16 iPhone crash).
 if (targets.includes('phone')) jobs.push(['phone-memory', 'tests/phone-memory.test.mjs', { PORT: String(basePort + 5) }]);
@@ -54,12 +54,14 @@ if (targets.includes('phone')) jobs.push(['phone-switches', 'tests/phone-switche
 if (targets.includes('lab')) jobs.push(['piano', 'tests/piano.test.mjs', { PORT: String(basePort + 8) }]);
 // Checks for fixes published without a test (docs/todo.md rows 8, 9, 11, 16, 17): the lock door closed on a fresh profile, ENTER answering
 // at once, no debug boxes on the plain address, the waterfall's muffle, the pieces card on one line (tests/published-*.test.mjs).
-if (targets.includes('lab')) jobs.push(['published-lab', 'tests/published-lab.test.mjs', { PORT: String(basePort + 9) }]);
-if (targets.includes('phone')) jobs.push(['published-phone', 'tests/published-phone.test.mjs', { PORT: String(basePort + 10) }]);
+if (targets.includes('lab')) jobs.push(['published-lab', 'tests/published-lab.test.mjs', { PORT: String(basePort + 13) }]);
+if (targets.includes('phone')) jobs.push(['published-phone', 'tests/published-phone.test.mjs', { PORT: String(basePort + 14) }]);
 // The browser takes the graphics away (docs/todo.md rows 6 and 7): forced losses during loading and after Enter, hall, train window and
 // white gallery; the page waits, then carries on or loads itself again once and puts the visitor back (tests/gl-loss.test.mjs).
 if (targets.includes('lab')) jobs.push(['gl-loss-computer', 'tests/gl-loss.test.mjs', { PORT: String(basePort + 11), GL_GROUP: 'computer' }]);
 if (targets.includes('phone')) jobs.push(['gl-loss-phone', 'tests/gl-loss.test.mjs', { PORT: String(basePort + 12), GL_GROUP: 'phone' }]);
+// LAB.1 (fork and gun, tests/lab1-gun.test.mjs): only with --only=lab1, never in the default run. Three browsers, one at a time.
+if (targets.includes('lab1')) jobs.push(['lab1', 'tests/lab1-gun.test.mjs', { PORT: String(basePort + 9) }]);
 if (targets.includes('phone')) jobs.push(['phone-tap', 'tests/phone-tap.test.mjs', { PORT: String(basePort + 6) }]);
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
 // by the memory limit on a 14 GB box, so one at a time is the default; TEST_PARALLEL=2 or 3 opts in.

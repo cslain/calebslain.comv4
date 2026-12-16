@@ -9,6 +9,7 @@ Checks that the site loads and the basics work. Headless Chromium with software 
 | `npm run test:fast` | Files and data (no browser), plus the light cipher-door demo page (`tests/cipher-demo.test.mjs`, a few seconds) | about 15 s |
 | `npm test` | Fast tier, then live, lab (two browsers, see Memory), phone and the bucket check, one browser at a time | about 30 min |
 | `npm run test:live` / `test:lab` / `test:phone` | One page only (`test:lab` is the lab's two groups) | 4 to 14 min |
+| `node tests/run.mjs --only=lab1` | LAB.1 (`tests/lab1-gun.test.mjs`): the lab, the fork with its switch off (same facts, no feature files asked for), the fork as shipped (hall builds nothing; desert gun: 6 meshes, 3 materials; pick up, fire, put back; pictures in `tests/.out/lab1/` or `LAB1_SHOTS`). Not in the default run. Fast checks for the fork (`tools/make-lab1.py --check`, gun module cache keys, switch loading) are in `npm run test:fast` | about 15 to 25 min |
 | `tests/run-bg.sh [ref]` | Runs `npm test` in a separate checkout (default `origin/dev`), so it never touches your working files. Results in `../.calebslain-test-runner/results/<sha>/` | about 20 min |
 
 First run needs `npm install` (three.js r170, which the lab page normally takes from a CDN; run.mjs does it for you). Set `TEST_PORT` to move the local server. Pages run one at a time. `TEST_PARALLEL=2` or `3` runs them side by side; each browser needs 4 to 5 GB and the limit below is shared, so only use it on a roomy machine.

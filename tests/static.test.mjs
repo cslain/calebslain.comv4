@@ -122,3 +122,44 @@ test('?at= and ?mute= are lab only', () => {
   assert.match(s, /function __atGo\(\)\{__enterT=performance\.now\(\);__dbgEv\(\"Enter pressed\"\);if\(!__LAB\)return;/, 'the start positions do not test __LAB first');
   assert.match(s, /var pl=!\(__LAB&&\/\[\?&\]mute=1/, 'the mute switch does not test __LAB');
 });
+
+// LAB.1 fork (Dec 16): lab1/index.html is made from lab/index.html by tools/make-lab1.py, and nothing else is touched.
+import { execFileSync } from 'node:child_process';
+test('lab1/index.html is exactly what tools/make-lab1.py makes from the lab', () => {
+  execFileSync('python3', ['tools/make-lab1.py', '--check'], { cwd: root, stdio: 'pipe' });
+});
+test('lab1: <base href="../">, a LAB.1 label, one loader script, the bridge', () => {
+  const s = read('lab1/index.html');
+  assert.match(s, /<base href="\.\.\/">/);
+  assert.ok(s.includes('t.textContent="LAB.1"'), 'no LAB.1 label');
+  assert.equal(s.split('src="lab1/lab1.js"').length - 1, 1);
+  assert.equal(s.split('window.__L1G={').length - 1, 1);
+  assert.ok(exists('lab1/lab1.js') && exists('lab1/three-bridge.js'));
+});
+test('lab1: the live page and the lab know nothing of LAB.1', () => {
+  for (const f of ['index.html', 'lab/index.html']) assert.ok(!/__L1G|lab1\/lab1\.js/.test(read(f)), f + ' mentions LAB.1');
+});
+test('lab1: only the fork, its files and the tools/tests change (live page, data, media, sphere, lab untouched)', () => {
+  let diff = '';
+  try { diff = execFileSync('git', ['diff', '--name-only', 'origin/dev...HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return; }
+  const bad = diff.split('\n').filter(f => /^(index\.html|data\/|media\/|sphere\/|lab\/)/.test(f));
+  assert.deepEqual(bad, []);
+});
+
+// LAB.1 gun (batch E)
+test('lab1 gun module: every material with onBeforeCompile has its own customProgramCacheKey; edit noted at the top', () => {
+  const s = read('lab1/props/LAB1-Desert.js');
+  assert.ok(/onBeforeCompile/.test(s));
+  assert.match(s, /for \(const mat of \[alloy,satin\]\) mat\.customProgramCacheKey = \(\) => 'lab1-desert-' \+ mat\.name;/);
+  assert.match(s.split('\n').slice(0, 4).join('\n'), /customProgramCacheKey/, 'the edit is not noted at the top of the file');
+  assert.ok(!/^import /m.test(s) && !/from ['"]three['"]/.test(s), 'the module must take THREE as an argument, not import a second copy');
+});
+test('lab1: the gun code loads only when its switch is on; the live page and lab carry none of it', () => {
+  const l = read('lab1/lab1.js');
+  assert.match(l, /state\.features\[n\] = master && isOn\(n, f\.on\)/);
+  assert.match(l, /filter\(n => state\.features\[n\] === 'on'\)/, 'features are loaded without checking their switch');
+  assert.ok(!/features\/gun|LAB1-Desert/.test(read('lab1/index.html')), 'the fork page itself names the gun files');
+  const g = read('lab1/features/gun.js');
+  assert.ok(/import\('\.\.\/props\/LAB1-Desert\.js'\)/.test(g) && !/^import /m.test(g), 'the model must be a dynamic import inside the build');
+  assert.match(g, /ctx\.arg\('gun'\) === 'rifle'/);
+});
