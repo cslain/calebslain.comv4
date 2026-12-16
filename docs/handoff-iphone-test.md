@@ -64,3 +64,8 @@ Short, plain words, result first. A table of the eight runs with pass or fail, t
 - Never type passwords or handle credentials.
 - Do not use the desktop app's browser pane; he browses there. Close any tab you open on the Mac.
 - No model names or personal details in anything written to the repo. It is public.
+
+## Start positions and mute (lab only)
+
+- `/lab/?at=hall`, `?at=train`, `?at=lockdoor`, `?at=traindoor`, `?at=white`, `?at=falls`, `?at=sphere`: after Enter the visitor stands there, facing the thing. Does nothing on the live page.
+- `/lab/?mute=1` starts with the radio and room sound off. Combine: `/lab/?at=lockdoor&mute=1`.
