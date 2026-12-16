@@ -9,6 +9,10 @@
 // 1. The door module (lab/worx/doors.js) starts by itself some seconds after the gallery is ready, whenever its files arrive,
 //    and holds about 320 MB on the phone profile and 400 MB on the computer one. A test that pressed Enter the moment the
 //    gallery was ready saw that land just after the press. So each step is measured apart here: ready, door started, Enter.
+//    Since Dec 16 (the iPhone ended the page within a second of Enter, in the hall) a phone does not start the door module at load:
+//    it starts when the visitor comes within 16 m of the lock door (the glue script at the end of lab/index.html). So on the phone
+//    profile the steps are ready, Enter (the door must not have started, and must hold nothing), and the door's share is read at
+//    the lock door. The computer profile starts it at load, as before.
 // 2. On a computer this headless browser, once the page holds the pointer (pointer lock), queues mouse events faster than a
 //    slow software-drawn page can take them: 2 GB of process memory in half a minute (tests/README.md). With the lock
 //    refused, Enter costs under 30 MB of process memory. It is the headless browser's doing, so the computer profile here
@@ -106,9 +110,12 @@ const T = (name, fn, timeout = 600_000) => test(`phone-memory: ${name}`, { timeo
 async function steps(profile) {
   await page.waitForFunction(() => window.__gallery && window.__gallery.ready === true, null, { timeout: 900_000, polling: 1000 });
   const ready = await measure(`${profile}: ready`);
-  // the door's own start-up ends with a dry run that sets __wxWarmMs (the glue script at the end of lab/index.html)
-  await page.waitForFunction(() => window.__WX && window.__wxWarmMs != null, null, { timeout: 300_000, polling: 1000 });
-  const door = await measure(`${profile}: door module started`);
+  let door = ready;
+  if (profile !== 'phone') {
+    // the door's own start-up ends with a dry run that sets __wxWarmMs (the glue script at the end of lab/index.html)
+    await page.waitForFunction(() => window.__WX && window.__wxWarmMs != null, null, { timeout: 300_000, polling: 1000 });
+    door = await measure(`${profile}: door module started`);
+  } else await page.waitForTimeout(6000);   // a phone must not start it here: give it the time it used to take
   if (profile === 'phone') await page.tap('#enter'); else await page.click('#enter');
   await page.waitForFunction(() => document.getElementById('intro').classList.contains('gone'), null, { timeout: 120_000 });
   await frames(5);
@@ -118,8 +125,8 @@ async function steps(profile) {
   // within 20 frames (a third of a second on a real screen, many seconds here). The budget is for what stays.
   if (profile !== 'phone') { await frames(25); entered = await measure(`${profile}: after Enter, settled`); }
   // The door's share is read from what it made, not from ready-to-started: its start can be under way before "ready".
-  const doorStep = door.door, enterStep = +(entered.totalMB - door.totalMB).toFixed(1);
-  console.log(`NOTE [phone-memory] ${profile}: ready ${ready.totalMB} MB, the door module holds ${doorStep} MB once started (budget ${DOOR_STEP_MB[profile]}), pressing Enter adds ${enterStep} MB (budget ${ENTER_STEP_MB})`
+  const doorStep = profile === 'phone' ? entered.door : door.door, enterStep = +(entered.totalMB - door.totalMB).toFixed(1);
+  console.log(`NOTE [phone-memory] ${profile}: ready ${ready.totalMB} MB, the door module holds ${doorStep} MB ${profile === 'phone' ? 'at the hall spawn (it must not have started)' : `once started (budget ${DOOR_STEP_MB[profile]})`}, pressing Enter adds ${enterStep} MB (budget ${ENTER_STEP_MB})`
     + (profile !== 'phone' ? `; in the first moments after the press ${burst} MB, ${burstFilms} more films playing` : ''));
   return { doorStep, enterStep, entered };
 }
@@ -130,18 +137,23 @@ T('lab loads on an iPhone 17 Pro profile and takes the phone code', async () => 
   assert.ok(await page.evaluate(() => 'ontouchstart' in window && navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches), 'the profile does not look like a phone to the page');
 }, 960_000);
 
-T(`phone: pressing Enter adds under ${ENTER_STEP_MB} MB, the door module holds under ${DOOR_STEP_MB.phone} MB`, async () => {
+T(`phone: pressing Enter adds under ${ENTER_STEP_MB} MB, and at the hall spawn the door module has not started and holds nothing`, async () => {
   const r = await steps('phone');
   assert.ok(r.enterStep <= ENTER_STEP_MB, `Enter added ${r.enterStep} MB on the phone profile, over the ${ENTER_STEP_MB} MB budget (${r.entered.films} films playing after it)`);
-  assert.ok(r.doorStep <= DOOR_STEP_MB.phone, `the door module holds ${r.doorStep} MB on the phone profile, over the ${DOOR_STEP_MB.phone} MB budget`);
+  const st = await page.evaluate(() => ({ wx: !!window.__WX, lazy: window.__wxLazy || null, files: performance.getEntriesByType('resource').filter(e => /\/lab\/worx\/(doors|vault)\.js/.test(e.name)).length }));
+  assert.equal(st.wx, false, 'the door module has started at the hall spawn on the phone profile');
+  assert.ok(st.lazy && st.lazy.phone === true && st.lazy.asked === false, `the glue script does not hold the door back on the phone profile (${JSON.stringify(st.lazy)})`);
+  assert.equal(st.files, 0, 'the door module\'s scripts were asked for at the hall spawn');
+  assert.ok(r.doorStep < 1, `the door module holds ${r.doorStep} MB at the hall spawn on the phone profile; it should hold nothing until the visitor nears the train`);
 }, 960_000);
 
-T(`walking to the train and the lock door stays under ${BUDGET_MB} MB, no graphics reset, no page errors`, async () => {
+T(`walking to the train and the lock door stays under ${BUDGET_MB} MB, the door module starts on the way and holds under ${DOOR_STEP_MB.phone} MB, no graphics reset, no page errors`, async () => {
   for (let z = 9; z >= -6; z -= 1) await pose(0, z, 0);
   await measure('hall, facing the train');
   for (let z = -7; z >= -14; z -= 1) await pose(0, z, 0);
   await measure('at the train door');
-  await page.waitForFunction(() => !!window.__WXD && !!window.__WX, null, { timeout: 240_000, polling: 1000 });
+  // by the train's entrance (7.5 m from the lock door) the phone has asked for the door module; its start-up ends with a dry run that sets __wxWarmMs
+  await page.waitForFunction(() => !!window.__WXD && !!window.__WX && window.__wxWarmMs != null, null, { timeout: 240_000, polling: 1000 });
   const D = await page.evaluate(() => { const d = window.__WXD, p = d.getWorldPosition(d.position.clone()); return [p.x, p.z]; });
   const h = await page.evaluate(() => window.__gallery.where());
   for (let i = 1; i <= 16; i++) {
@@ -149,7 +161,10 @@ T(`walking to the train and the lock door stays under ${BUDGET_MB} MB, no graphi
     await pose(x, z, Math.atan2(-(D[0] - x), -(D[1] - z)));
   }
   await frames(10);
-  await measure('at the lock door');
+  const lock = await measure('at the lock door');
+  console.log(`NOTE [phone-memory] phone: the door module holds ${lock.door} MB at the lock door (budget ${DOOR_STEP_MB.phone})`);
+  assert.ok(lock.door > 5, `the door module holds ${lock.door} MB at the lock door on the phone profile: it has not started`);
+  assert.ok(lock.door <= DOOR_STEP_MB.phone, `the door module holds ${lock.door} MB on the phone profile, over the ${DOOR_STEP_MB.phone} MB budget`);
   const worst = spots.reduce((a, b) => (b.totalMB > a.totalMB ? b : a));
   console.log(`NOTE [phone-memory] worst: ${worst.name}, ${worst.totalMB} MB of ${BUDGET_MB}. Largest holders there:\n  ` + worst.top.join('\n  '));
   assert.equal(Math.max(...spots.map(s => s.lost)), 0, 'the graphics were reset (WebGL context lost)');

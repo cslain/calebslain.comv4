@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-0216-pre-doorway-fix",
-  "label": "pre doorway fix",
-  "note": "before lighting the train doorway's inner walls",
-  "date": "Dec 16, 02:16 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1216-0216-pre-safe-fixes",
   "label": "pre safe fixes",
   "note": "before the overnight no-trade-off fixes",
@@ -92,6 +84,14 @@
   "label": "pre halo fix",
   "note": "before the 3D WORX halo fix (halos keep their size when the door opens)",
   "date": "Dec 16, 12:10 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-1215-pre-door-lazy",
+  "label": "pre door lazy",
+  "note": "before starting the door near the train on phones",
+  "date": "Dec 16, 12:15 Tokyo",
   "commit": "",
   "pin": false
  }
