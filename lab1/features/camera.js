@@ -12,8 +12,9 @@
 //     vignette         the lab's, but as a lens darkens (less light arrives) instead of a grey veil laid on top: bright things
 //                      near the edge stay bright
 //     grain            heavier in the shadows, nearly gone in the highlights
-//   The glow needs blurred copies of the bright parts: eleven small draws into ten small buffers of a fixed size (270 lines
-//   tall and down, about 2.8 MB in all whatever the screen), next to the one full-picture draw.
+//   The glow needs blurred copies of the bright parts: eleven small draws into ten small buffers of a fixed size (about 270
+//   lines tall and down, about 2.8 MB in all whatever the screen), next to the one full-picture draw. Its reach in screen
+//   pixels is kept the same as the lab's glow at every picture size.
 //
 // DIALS PER ROOM
 //   The room's own dials in the tilde panel still drive it: Exposure, Glow, Glow threshold, Doorway glow, Vignette, Saturation,
@@ -42,7 +43,8 @@ const LOOK = {
 // The glow is five blurred layers, tight to wide, weighted as the lab's glow weights its five (so its reach and strength match).
 // WARM: the colour each layer is multiplied by at warmth 1, tight first; each keeps the layer's brightness (only its hue moves).
 const WARM = [[1.45, .9, .5], [1.3, .94, .62], [1.12, .98, .85], [1, 1, 1], [1, 1, 1]];
-const RADII = [3, 5, 7, 9, 11];                    // blur reach of each layer in its own pixels, the lab's glow's own numbers
+const RADII = [3, 5, 7, 9, 11];                    // blur reach of each layer, the lab's glow's own numbers: in pixels of a layer that
+                                                  // is 1/2, 1/4 ... 1/32 of the picture, so the reach is scaled to this file's fixed sizes
 const GLOW_ROWS = 270;                            // height in lines of the tightest layer's buffer; each next one is half
 const SHOULDER_KNEE = .8, SHOULDER_WIDTH = 3;     // in exposed light: where the easing starts, and how long it takes
 const VIG_POWER = 1.15;                           // turns the dial's "darken the picture by" into "let this much less light in"
@@ -151,7 +153,7 @@ export default function camera(ctx) {
           // each layer: across into its first buffer, down into its second; the next layer starts from that, at half the size
           for (let i = 0, from = T[1]; i < 5; i++) {
             const x = T[2 * i], y = T[2 * i + 1];
-            mBlur.uniforms.uR.value = RADII[i];
+            mBlur.uniforms.uR.value = RADII[i] * 2 / d;   // d: how much smaller than the picture the first layer is (the lab's is 2)
             mBlur.uniforms.tDiffuse.value = from.texture; mBlur.uniforms.uDir.value = [1 / a[i][0], 0]; draw(qBlur, x);
             mBlur.uniforms.tDiffuse.value = x.texture; mBlur.uniforms.uDir.value = [0, 1 / a[i][1]]; draw(qBlur, y);
             from = y;

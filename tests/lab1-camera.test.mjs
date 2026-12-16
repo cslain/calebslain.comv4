@@ -93,6 +93,7 @@ if (!ONLY) {
         await E.pose(p);
         const f = await E.facts(), d = await difference(E.page, await E.page.screenshot(), LAB[k].png);
         note('camera=0', k, JSON.stringify(f), 'picture differs from the lab by', d, 'of 255');
+        (LAB.table ||= {})[k] = { lab: LAB[k].facts, off: f, pictureDiff: d }; fs.writeFileSync(path.join(SHOTS, 'lab-against-off.json'), JSON.stringify(LAB.table, null, 1));
         for (const n of ['draws', 'triangles', 'textures', 'programs']) assert.ok(near(f[n], LAB[k].facts[n], .02), `${k}: ${n} ${f[n]} with the switch off, ${LAB[k].facts[n]} in the lab`);
         assert.ok(d < 4, `${k}: the picture with the switch off differs from the lab's by ${d} of 255`);
       }
