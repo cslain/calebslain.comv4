@@ -94,5 +94,13 @@
   "date": "Dec 16, 02:16 Tokyo",
   "commit": "026e0d1",
   "pin": false
+ },
+ {
+  "dir": "1216-0900-pre-stagger-ads",
+  "label": "pre stagger ads",
+  "note": "before staggering the advertising film loads",
+  "date": "Dec 16, 09:00 Tokyo",
+  "commit": "",
+  "pin": false
  }
 ]

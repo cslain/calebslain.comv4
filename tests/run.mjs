@@ -47,6 +47,8 @@ jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a
 [...targets].sort().forEach((t, i) => jobs.push([t, t === 'cdn' ? 'tests/cdn.test.mjs' : 'tests/browser.test.mjs',
   { TARGET: t === 'lab-films' ? 'lab' : t, GROUP: t === 'lab-films' ? 'films' : 'core', PORT: String(basePort + i) }]));
 // The phone target also walks the lab to the lock door and checks its memory (tests/phone-memory.test.mjs, Dec 16 iPhone crash).
+// The advertising film scheduler (tests/stagger-ads.test.mjs): order, concurrency, stills. Four browsers, one after another.
+if (targets.includes('lab')) jobs.push(['stagger-ads', 'tests/stagger-ads.test.mjs', {}]);
 if (targets.includes('phone')) jobs.push(['phone-memory', 'tests/phone-memory.test.mjs', { PORT: String(basePort + 5) }]);
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
 // by the memory limit on a 14 GB box, so one at a time is the default; TEST_PARALLEL=2 or 3 opts in.
