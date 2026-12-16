@@ -15,6 +15,9 @@ const GCELL={};function glyphCell(col,j){const k=col+'|'+j;let c=GCELL[k];if(!c)
 const W=.76,H=1.962,T=.03,DH=.1693;   // TALL DOOR build: the portal doors are DH taller, growing upward, so the main mandala's centre meets a 1.66 m eye
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
 const tex=(c,srgb=true)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t};
+/* Dec 16 (phone crash): a painted canvas drawn once is not needed once the graphics card has it. freeUploaded() shrinks each registered canvas to 1 px after the texture's first upload (no version bump, so nothing is sent again) */
+const FREE=[];const freeAfterUpload=t=>(FREE.push(t),t);
+function freeUploaded(ren){for(let i=FREE.length;i--;){const t=FREE[i],p=ren.properties.has(t)?ren.properties.get(t):null;if(p&&t.version>0&&p.__version===t.version){FREE.splice(i,1);const c=t.image;if(c&&c.width>1){c.width=c.height=1}}}}
 let seed=7;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
 
 // a carving layer drawn twice: once as colour, once as a height map (white high, black cut)
@@ -658,10 +661,10 @@ const UPM=.76/256,FACE=.015,RES=6,WELL=.62;
 export const CHAKRA={frame:1,grain:.4,halation:.6,chroma:.5,vignette:.45,weave:.25,flicker:.2,cycle:6.5,pause:1.2,rest:5,depth:1,rings:1,rims:1,kanji:1,gap:1,pulse:1,belts:1,rain:1,planes:1};
 const KANJI=[...'苦しみは神の言葉'];
 const addMat=(map,col=0xffffff)=>new THREE.MeshBasicMaterial({map,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
-function plane(c,uw,uh=uw){const tx=tex(c);tx.anisotropy=8;return new THREE.Mesh(new THREE.PlaneGeometry(uw*UPM,uh*UPM),addMat(tx))}
+function plane(c,uw,uh=uw){const tx=freeAfterUpload(tex(c));tx.anisotropy=8;return new THREE.Mesh(new THREE.PlaneGeometry(uw*UPM,uh*UPM),addMat(tx))}
 const place=(o,ux,uy,dz)=>{o.position.set((ux-128)*UPM,(331-uy)*UPM+DH/2,FACE-dz);o.userData.dz=dz;return o};
 function canvasU(uw,uh=uw,res=RES){const w=Math.ceil(uw*res),h=Math.ceil(uh*res),[c,x]=canvas(w,h);x.setTransform(res,0,0,res,w/2,h/2);return {c,x,uw:w/res,uh:h/res}}
-let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{/* Dec 16: tinted straight at the largest size the renderer takes (2048 on phones, where three.js shrank the 3072 x 4032 sheet itself through one more canvas) */const mx=window.__WXG?.rn?.capabilities?.maxTextureSize||16384,k=Math.min(1,mx/Math.max(GLY.img.width,GLY.img.height)),c=document.createElement('canvas');c.width=Math.floor(GLY.img.width*k);c.height=Math.floor(GLY.img.height*k);{const x=c.getContext('2d');x.drawImage(GLY.img,0,0,c.width,c.height);x.globalCompositeOperation='source-in';x.fillStyle=G;x.fillRect(0,0,c.width,c.height)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})());
+let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{/* Dec 16: tinted straight at the largest size the renderer takes (2048 on phones, where three.js shrank the 3072 x 4032 sheet itself through one more canvas) */const mx=window.__WXG?.rn?.capabilities?.maxTextureSize||16384,k=Math.min(1,mx/Math.max(GLY.img.width,GLY.img.height)),c=document.createElement('canvas');c.width=Math.floor(GLY.img.width*k);c.height=Math.floor(GLY.img.height*k);{const x=c.getContext('2d');x.drawImage(GLY.img,0,0,c.width,c.height);x.globalCompositeOperation='source-in';x.fillStyle=G;x.fillRect(0,0,c.width,c.height)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return freeAfterUpload(t)})());
 function glyphRing(r,w,set,n,noOuter,gk=.86,gm=.5){const s=GLY.meta.sets[set],C=GLY.meta.cell,cols=GLY.meta.cols,W0=GLY.img.width,H0=GLY.img.height,geo=new THREE.PlaneGeometry(1,1),off=new Float32Array(n*2);
  const mat=new THREE.MeshBasicMaterial({map:atlasTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
  mat.onBeforeCompile=sh=>{sh.uniforms.uCell={value:new THREE.Vector2(C/W0,C/H0)};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 uvOff;uniform vec2 uCell;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=uv*uCell+uvOff;')};mat.customProgramCacheKey=()=>'wxGlyphRing';
@@ -759,7 +762,7 @@ function chakraDoor(lit,cfg){
   const {c,x,uw,uh}=canvasU(256,662,3);x.translate(-128,-331);x.strokeStyle=G;x.lineJoin='round';
   for(const b of belts)for(const [w,a] of [[3,.07],[.6,.5]]){x.lineWidth=w;x.globalAlpha=a;x.beginPath();b.pts.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));x.closePath();x.stroke()}
   put(plane(c,uw,uh),128,331,.008);
-  const ks=KANJI.map(ch=>kanjiSprite(ch,6,4)),{c:bc,x:bx,uw:bw,uh:bh}=canvasU(256,662,3);const bp=put(plane(bc,bw,bh),128,331,.007);
+  const ks=KANJI.map(ch=>kanjiSprite(ch,6,4)),{c:bc,x:bx,uw:bw,uh:bh}=canvasU(256,662,3);const bp=put(plane(bc,bw,bh),128,331,.007);FREE.splice(FREE.indexOf(bp.material.map),1);/* redrawn every frame: keep */
   belts.draw=(s,alpha)=>{bx.setTransform(3,0,0,3,0,0);bx.clearRect(0,0,256,662);bx.globalAlpha=.75*alpha;
    for(const b of belts){const step=8.5,n=Math.floor(b.L/step);let j=0;for(let k=0;k<n;k++){let q=((k*b.L/n+s)%b.L+b.L)%b.L;while(j>0&&b.cum[j]>q)j--;while(j<b.cum.length-2&&b.cum[j+1]<q)j++;
      const [x0,y0]=b.pts[j],[x1,y1]=b.pts[j+1],f=(q-b.cum[j])/((b.cum[j+1]-b.cum[j])||1),px=x0+(x1-x0)*f,py=y0+(y1-y0)*f,an=Math.atan2(y1-y0,x1-x0);
@@ -855,9 +858,10 @@ function chakraDoor(lit,cfg){
     V.set(Math.cos(ang)*rad,AYc+Math.sin(ang)*rad,FACE-z);M.compose(V,q,S3.setScalar(size));im.setMatrixAt(cnt[ki]++,M);const c=1.25*Math.min(1,f*7)/(1+z*.3);im.setColorAt(cnt[ki]-1,new THREE.Color(c,c,c))}
    H.K.forEach((im,i)=>{im.count=cnt[i];im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.material.color.setScalar(P.belts)})}
   // render what lies behind the face, from this camera, into the texture the face shows
-  if(ren&&cam&&(!rt.__drawn||faceSeen(face,cam))){rt.__drawn=1;/* the first draw always happens: the load-time dry run builds the shaders with it */const s=ren.getDrawingBufferSize(new THREE.Vector2());if(rt.width!==s.x||rt.height!==s.y)rt.setSize(s.x,s.y);face.material.uniforms.res.value.copy(s);const U=face.material.uniforms;U.uT.value=tt;U.uGrain.value=P.grain;U.uHal.value=P.halation;U.uCA.value=P.chroma;U.uVig.value=P.vignette;U.uWeave.value=P.weave;U.uFlick.value=P.flicker;
+  if(ren&&cam&&(!rt.__drawn||faceSeen(face,cam))){rt.__drawn=1;/* the first draw always happens: the load-time dry run builds the shaders with it */const s=ren.getDrawingBufferSize(new THREE.Vector2());const k=PHONE?.5:1,rw=Math.max(1,Math.round(s.x*k)),rh=Math.max(1,Math.round(s.y*k));if(rt.width!==rw||rt.height!==rh)rt.setSize(rw,rh);/* Dec 16: half width and height on phones (a quarter of the memory); the film pass reads res (the screen) and normalised coordinates, so it maps the same */face.material.uniforms.res.value.copy(s);const U=face.material.uniforms;U.uT.value=tt;U.uGrain.value=P.grain;U.uHal.value=P.halation;U.uCA.value=P.chroma;U.uVig.value=P.vignette;U.uWeave.value=P.weave;U.uFlick.value=P.flicker;
    g.updateWorldMatrix(true,false);root.matrix.copy(g.matrixWorld);root.matrixWorldNeedsUpdate=true;cam.updateMatrixWorld();
    const prev=ren.getRenderTarget(),cc=ren.getClearColor(new THREE.Color()),ca=ren.getClearAlpha();ren.setRenderTarget(rt);ren.setClearColor(0x000000,1);ren.clear();ren.render(deepScene,cam);ren.setRenderTarget(prev);ren.setClearColor(cc,ca)}
+  if(ren)freeUploaded(ren);
  }}}
 
 // layouts
