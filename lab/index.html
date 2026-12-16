@@ -12801,15 +12801,20 @@ const lvWorld=(L,full)=>{if(!L)return;
  window.__OUTDIR=L.outsideDirection>0?1:-1;   /* a block copied before the direction setting existed has no outsideDirection: reversed, as Slain chose (10:41: the world outside the train runs the other way, mountain view and the sun patches on the floor) */
  if(!full)return;
  const H=window.__WXH,li=L.lights;if(H&&li){const TL=H.TA.trainLights,TR=H.TA.train;LIGHT.forEach((n,i)=>{if(typeof li[n]==='number')TL[i]=li[n]});if(typeof li.Candle==='number')TL[12]=li.Candle;if(typeof li['Candle on picture']==='number')TL[13]=li['Candle on picture'];if(typeof li.Exposure==='number')TR[0]=li.Exposure;if(typeof li.Bloom==='number')TR[5]=li.Bloom;H.tune()}};
-const boot=async()=>{const G=window.__WXG;if(!want||!G||!window.__WXD||busy||window.__WX)return;busy=1;
+const boot=async()=>{const G=window.__WXG;if(!want||!G||!window.__WXD||busy||window.__WX)return;busy=1;const tb=performance.now(),mk=k=>{(LZ.t||(LZ.t={}))[k]=Math.round(performance.now()-tb)};/* step times in ms from the start of boot, for the tests and for a phone's debugging (window.__wxLazy.t) */
  /* Safari gave "Importing a module script failed" here (Dec 15 13:53). On a failure each piece is tried on its own and the results shown in the
     red box, then doors.js is tried once more at a fresh address */
  let DM;try{DM=await imp(__wxURL('./lab/worx/doors.js'+(tries?'?r='+Date.now():'')))}catch(e0){const say=m=>console.warn('3D WORX: '+m);/* console only: a first try that fails and a second that works is not worth a red box */say('doors.js: '+(e0&&e0.message||e0));
   for(const [n,f] of [['three',()=>imp('three',8e3)],['BufferGeometryUtils',()=>imp('three/addons/utils/BufferGeometryUtils.js',8e3)],['glyphs.js',()=>imp(__wxURL('./lab/worx/glyphs/glyphs.js'),8e3)]]){try{await f();say(n+' ok')}catch(e){say(n+' FAILED: '+(e&&e.message||e))}}
   for(const u of ['lab/worx/doors.js','lab/worx/glyphs/glyphs.js','lab/worx/glyphs/atlas.webp']){try{const r=await fetch(u,{cache:'no-store'});const b=await r.arrayBuffer();say(u+' '+r.status+' '+(r.headers.get('content-type')||'')+' '+b.byteLength+' bytes')}catch(e){say(u+' fetch FAILED: '+(e&&e.message||e))}}
   DM=await imp(__wxURL('./lab/worx/doors.js?r='+Date.now()));say('doors.js loaded at a fresh address')}
- const {doors,openLockPad}=DM;
- const D=doors(G.lit);if(!D)return;window.__WX=D;
+ mk('imported');const {doorsSteps,openLockPad}=DM;
+ /* Dec 17: the start is invisible on a phone. The door builds in small steps, a few milliseconds of work a frame (a generator in doors.js), then its textures go to the graphics card a few a frame and its shaders
+    start building (D.warm), all while 4.0's own locked door still stands there; only then is the new door shown. Before, the build was one 600 ms block and the first draw sent about 90 MB and built every
+    shader in one frame. window.__wxLazy.t has the times; .maxStepMs is the longest single piece of work. */
+ const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>r()));let maxStep=0;
+ const gen=doorsSteps(G.lit);let st;for(;;){const t1=performance.now();do{st=gen.next()}while(!st.done&&performance.now()-t1<6);maxStep=Math.max(maxStep,performance.now()-t1);if(st.done)break;await nextFrame()}
+ const D=st.value;LZ.t.maxStepMs=Math.round(maxStep);mk('built');if(!D)return;window.__WX=D;
  const K='lab-worx-door',ft=G.ft;let pick='Halos: centred, sixteen deep';try{const s=localStorage.getItem(K);if(D.names.includes(s))pick=s}catch{}
  /* 3D WORX levels: the test page's exact settings, as its "Copy all levels" button gives them. lab/worx/levels.json is the lab's copy;
     a block pasted anywhere in the lab (Cmd+V) is kept in this browser. The newer of the two (by its "copied" time) is used.
@@ -12829,12 +12834,13 @@ const boot=async()=>{const G=window.__WXG;if(!want||!G||!window.__WXD||busy||win
  const tip=document.createElement('div');tip.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:60;font:12px Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#bfffe0;text-shadow:0 0 8px #1eea8c;opacity:0;transition:opacity .4s;pointer-events:none';document.body.append(tip);let tt=0;
  const show=(n,say)=>{pick=n;D.show(n);try{localStorage.setItem(K,n)}catch{}if(ft.doorOpen())ft.setDoor(!0,!0);if(say){tip.textContent='Door: '+n;tip.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>tip.style.opacity=0,1600)}};
  const orig=ft.setDoor.bind(ft);ft.setDoor=(z,he)=>{if(z&&!he&&!ft.doorOpen()&&pick!=='4.0 as built')D.playOpening(()=>orig(z,he));else{if(!z)D.relock();orig(z,he)}};
- show(pick);
+ {const t2=performance.now();await D.warm(G.rn,ft.camera,ft.scene,nextFrame);mk('gpu');LZ.t.warmed_gpu=1;LZ.t.warmMsWall=Math.round(performance.now()-t2)}
+ show(pick);mk('shown');
  addEventListener('paste',e=>{if(e.target.closest?.('input,textarea'))return;let L=null;try{L=JSON.parse(e.clipboardData.getData('text'))}catch{return}if(!L||!/TALL DOOR/.test(L.build||''))return;e.preventDefault();
   try{localStorage.setItem(LVK,JSON.stringify(L))}catch{}applyLv(L,true);show(pick);pipeOn=null;tip.textContent='3D WORX levels applied';tip.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>tip.style.opacity=0,2200)});
  addEventListener('keydown',e=>{if(e.code!=='BracketRight'&&e.code!=='BracketLeft'||e.target.closest?.('input,textarea'))return;const n=D.names,i=n.indexOf(pick);show(n[(i+(e.code==='BracketRight'?1:n.length-1))%n.length],1)});
  /* 3D WORX: the vault door in the basement's far wall (lab/worx/vault.js), PIN 3116; nothing beyond it yet. The stair sconces are off (Slain, Dec 15 11:08). */
- const VT=await imp(__wxURL('./lab/worx/vault.js')).then(m=>m.vault(G)).catch(e=>{console.warn('3D WORX vault',e);window.__wxErr&&__wxErr('vault: '+(e&&(e.stack||e.message)||e));return null});window.__WXVAULT=VT;
+ const VT=await imp(__wxURL('./lab/worx/vault.js')).then(m=>m.vault(G)).catch(e=>{console.warn('3D WORX vault',e);window.__wxErr&&__wxErr('vault: '+(e&&(e.stack||e.message)||e));return null});window.__WXVAULT=VT;mk('vault');
  const DP=window.__WXD.getWorldPosition(window.__WXD.position.clone());
  /* Near the door the train draws with the test's own picture chain: the test's picture size, four-sample MSAA, no temporal smoothing,
     no FXAA, and the picture is not softened or lowered to keep the frame rate up. The temporal smoothing blended the door's moving
@@ -12848,7 +12854,7 @@ const boot=async()=>{const G=window.__WXG;if(!want||!G||!window.__WXD||busy||win
     load, while the stair's and the door's shaders were built and about 70 door pictures sent to the graphics card). The gallery's own warm-up
     ran before any of this existed. One dry run of the vault and the door (the door draws its depth into its own picture), then the
     gallery's warm-up again, which now finds the stair, the door and the vault. */
- setTimeout(()=>{const t0=performance.now();try{const t=t0/1e3;VT&&VT.update(t);D.update(t,ft.camera,G.rn);G.warm&&G.warm()}catch(e){console.warn('3D WORX warm',e)}window.__wxWarmMs=Math.round(performance.now()-t0)},0)};
+ setTimeout(()=>{const t0=performance.now();try{const t=t0/1e3;VT&&VT.update(t);D.update(t,ft.camera,G.rn);G.warm&&G.warm()}catch(e){console.warn('3D WORX warm',e)}window.__wxWarmMs=Math.round(performance.now()-t0);mk('warmed')},0)};
 /* Counts only seconds in which the page drew a frame: the loader waits on animation frames, which stop while the page is hidden,
    so a load left in the background used to trip this at 90 s by the clock (Slain 15:53). */
 {let n=0,beat=0,done=!1,again=0;const raf=()=>{beat=1;done||requestAnimationFrame(raf)};requestAnimationFrame(raf);const iv=setInterval(()=>{if(window.__WX){done=!0;clearInterval(iv);return}if(!beat)return;beat=0;if(!want||!window.__WXG||!window.__WXD)return;/* nothing to start until the gallery is built (a gallery that failed to load is not the door's failure), or, on a phone, until the visitor is near the train */if(++n<45)return;n=0;/* still not started after 45 s of drawing: start it again, up to three times, and only then say so */if(again++<3){busy=0;window.__wxBoot&&window.__wxBoot();return}done=!0;clearInterval(iv);window.__wxErr&&__wxErr('the door styles did not start after four tries (WXG '+!!window.__WXG+', WXD '+!!window.__WXD+'). The plain door is in its place.')},1000)}

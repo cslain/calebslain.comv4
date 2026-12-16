@@ -14,7 +14,9 @@ const GCELL={};function glyphCell(col,j){const k=col+'|'+j;let c=GCELL[k];if(!c)
 
 const W=.76,H=1.962,T=.03,DH=.1693;   // TALL DOOR build: the portal doors are DH taller, growing upward, so the main mandala's centre meets a 1.66 m eye
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
-const tex=(c,srgb=true)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t};
+/* Dec 17: every texture this file makes is listed in MADE, so the phone start-up can send them to the graphics card a few at a time (warmSteps) instead of all on the first draw */
+const MADE=[];
+const tex=(c,srgb=true)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;MADE.push(t);return t};
 /* Dec 16 (phone crash): a painted canvas drawn once is not needed once the graphics card has it. freeUploaded() shrinks each registered canvas to 1 px after the texture's first upload (no version bump, so nothing is sent again) */
 const FREE=[];const freeAfterUpload=t=>(FREE.push(t),t);
 function freeUploaded(ren){for(let i=FREE.length;i--;){const t=FREE[i],p=ren.properties.has(t)?ren.properties.get(t):null;if(p&&t.version>0&&p.__version===t.version){FREE.splice(i,1);const c=t.image;if(c&&c.width>1){c.width=c.height=1}}}}
@@ -664,7 +666,7 @@ const addMat=(map,col=0xffffff)=>new THREE.MeshBasicMaterial({map,color:col,tran
 function plane(c,uw,uh=uw){const tx=freeAfterUpload(tex(c));tx.anisotropy=8;return new THREE.Mesh(new THREE.PlaneGeometry(uw*UPM,uh*UPM),addMat(tx))}
 const place=(o,ux,uy,dz)=>{o.position.set((ux-128)*UPM,(331-uy)*UPM+DH/2,FACE-dz);o.userData.dz=dz;return o};
 function canvasU(uw,uh=uw,res=RES){const w=Math.ceil(uw*res),h=Math.ceil(uh*res),[c,x]=canvas(w,h);x.setTransform(res,0,0,res,w/2,h/2);return {c,x,uw:w/res,uh:h/res}}
-let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{/* Dec 16: tinted straight at the largest size the renderer takes (2048 on phones, where three.js shrank the 3072 x 4032 sheet itself through one more canvas) */const mx=window.__WXG?.rn?.capabilities?.maxTextureSize||16384,k=Math.min(1,mx/Math.max(GLY.img.width,GLY.img.height)),c=document.createElement('canvas');c.width=Math.floor(GLY.img.width*k);c.height=Math.floor(GLY.img.height*k);{const x=c.getContext('2d');x.drawImage(GLY.img,0,0,c.width,c.height);x.globalCompositeOperation='source-in';x.fillStyle=G;x.fillRect(0,0,c.width,c.height)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return freeAfterUpload(t)})());
+let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{/* Dec 16: tinted straight at the largest size the renderer takes (2048 on phones, where three.js shrank the 3072 x 4032 sheet itself through one more canvas) */const mx=window.__WXG?.rn?.capabilities?.maxTextureSize||16384,k=Math.min(1,mx/Math.max(GLY.img.width,GLY.img.height)),c=document.createElement('canvas');c.width=Math.floor(GLY.img.width*k);c.height=Math.floor(GLY.img.height*k);{const x=c.getContext('2d');x.drawImage(GLY.img,0,0,c.width,c.height);x.globalCompositeOperation='source-in';x.fillStyle=G;x.fillRect(0,0,c.width,c.height)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;MADE.push(t);return freeAfterUpload(t)})());
 function glyphRing(r,w,set,n,noOuter,gk=.86,gm=.5){const s=GLY.meta.sets[set],C=GLY.meta.cell,cols=GLY.meta.cols,W0=GLY.img.width,H0=GLY.img.height,geo=new THREE.PlaneGeometry(1,1),off=new Float32Array(n*2);
  const mat=new THREE.MeshBasicMaterial({map:atlasTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
  mat.onBeforeCompile=sh=>{sh.uniforms.uCell={value:new THREE.Vector2(C/W0,C/H0)};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 uvOff;uniform vec2 uCell;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=uv*uCell+uvOff;')};mat.customProgramCacheKey=()=>'wxGlyphRing';
@@ -724,7 +726,11 @@ const viewOf=cam=>{cam.updateMatrixWorld();FM.multiplyMatrices(cam.projectionMat
 const faceSeen=(face,cam)=>{viewOf(cam);face.updateWorldMatrix(true,false);return FR.intersectsObject(face)};
 /* points on a long thin plane: any one inside the view counts as the plane being in the view (a bounding sphere of the whole stair ceiling reaches into the view from behind the visitor) */
 const PV=new THREE.Vector3(),pointsSeen=(pts,mesh,cam)=>{viewOf(cam);mesh.updateWorldMatrix(true,false);for(const p of pts)if(FR.containsPoint(PV.copy(p).applyMatrix4(mesh.matrixWorld)))return true;return false};
-function chakraDoor(lit,cfg){
+/* Dec 17: the door builds in steps (a generator): doorsSteps() yields between the pieces so the phone start-up can run a small step per frame instead of a 600 ms block. doors() and chakraDoor() still run them all at once */
+const drain=g=>{let r;do r=g.next();while(!r.done);return r.value};
+function* run(r){return r&&typeof r.next==='function'?yield* r:r}
+function chakraDoor(lit,cfg){return drain(chakraDoorG(lit,cfg))}
+function* chakraDoorG(lit,cfg){
  const g=new THREE.Group(),CX=128,MY=162,PCH=6.6,HT=3.4,GAP=.22,P=CHAKRA;
  const bz=lit({color:0x040605,roughness:.55,metalness:.25,envMapIntensity:.4}),WL=cfg.well||.7,MUL=cfg.dzMul||1;
  const deepScene=new THREE.Scene(),root=new THREE.Group();root.matrixAutoUpdate=false;deepScene.add(root);const well=wellMesh();root.add(well);
@@ -750,7 +756,7 @@ function chakraDoor(lit,cfg){
  // the seeds spell 苦しみは神の言葉 down the spine: the crown, the bottom of the main well, then each chakra below
  const seeded=nodes.filter(n=>n.main||(n.rings.length&&Math.abs(n.cx-128)<2)).sort((a,b)=>(a.main?main.cy+.5:a.cy)-(b.main?main.cy+.5:b.cy));
  seeded.forEach((n,i)=>{if(i<KANJI.length)n.kanji=KANJI[i]});
- for(const n of nodes){
+ for(const n of nodes){yield;
   for(const r of n.rings){r.mesh=put(ringPlane(r),n.cx,n.cy,r.dz,!n.main);if(r.gap)r.light=put(gapPlane(r,r.gap),n.cx,n.cy,r.dz+.002,!n.main)}
   n.rim=put(rimPlane(n,HT,cfg.belts),n.cx,n.cy,.003)
   if(n.kanji){const z=Math.max(...n.rings.map(r=>r.dz))-.003;n.seed=put(kanjiPlane(n.kanji,n.main?17:n.inner*1.35),n.cx,n.cy,z,!n.main);
@@ -788,7 +794,7 @@ function chakraDoor(lit,cfg){
    lp(m,0,(331-MY)*UPM*.6,z,1/(1+i*.2));m.userData.spin=(i%2?1:-1)*(.012+.006*i);spin.push(m)}
   // centred: the realigned version kept as its own door. Sixteen halos on the main stack's own axis, each sized for its depth so that from about 1.2 m away,
   // square on, they read as evenly spaced concentric circles; each fainter, the last about 7 m back
-  if(cfg.depths==='centred')for(let i=0;i<16;i++){if(cfg.skipFirst&&i===0)continue;/* Slain 14:43: on Sixteen deep the outer eight (i 8-15) open out deeper, each gap wider than the last, the last about 13 m back, so they don't look stacked from the side */const z=.45+i*(cfg.haloStep||.42)+(cfg.haloStep?0:Math.pow(Math.max(0,i-7),1.5)*.3),k=(1.2+z)/1.2,A=124+i*19,wA=12+i*.6,/* Slain 15:35: the first halo back at its original size and place */r=A*k,w=wA*k;
+  if(cfg.depths==='centred')for(let i=0;i<16;i++){yield;if(cfg.skipFirst&&i===0)continue;/* Slain 14:43: on Sixteen deep the outer eight (i 8-15) open out deeper, each gap wider than the last, the last about 13 m back, so they don't look stacked from the side */const z=.45+i*(cfg.haloStep||.42)+(cfg.haloStep?0:Math.pow(Math.max(0,i-7),1.5)*.3),k=(1.2+z)/1.2,A=124+i*19,wA=12+i*.6,/* Slain 15:35: the first halo back at its original size and place */r=A*k,w=wA*k;
    const m=glyphRing(r,w,SETS[i%SETS.length],Math.round(TAU*(r+w/2)/(w*1.25)),true,.66,.45);/* Slain 15:38: up close the deeper halo's line slid across the tops of the glyphs (each halo is sized for the 1.2 m view, and nearer than that the deeper ones look smaller). Now every halo draws only its inner line, so there are no double lines, and its glyphs are smaller (0.66 of the band, was 0.86) and sit a little nearer its inner edge, so they stay clear of the next line down to about 0.7 m */lp(m,0,(331-MY)*UPM,z,.95*Math.pow(.84,i));m.userData.spin=(i%2?1:-1)*(.01+.004*(i%5));spin.push(m)}
   // halos on the main stack's own axis
   const AY=(331-MY)*UPM,TIP=Math.max(...main.rings.map(r=>r.dz))*MUL,haloSprite=(r,w,set)=>ringSprite({r,w,kind:'glyph',set,n:Math.round(TAU*(r+w/2)/(w*1.25)),res:Math.min(1.1,1700/(2*(r+w))),edge:true});
@@ -820,9 +826,11 @@ function chakraDoor(lit,cfg){
   const M4=new THREE.Matrix4(),col=new THREE.Color();drops.forEach((r,i)=>im.setColorAt(i,col.setScalar(1.7/(1+r.z*.45))));
   rain={im,drops,M4,last:-1};Object.assign(rain,{mirrors,locked,helix})}
  // the reading slot over the main stack, and its flare when everything lines up
+ yield;
  const slotP=(()=>{const {c,x,uw}=canvasU(220);x.strokeStyle=PALE;x.lineWidth=1.2;x.strokeRect(-5,-92,10,78);x.beginPath();x.moveTo(0,-97);x.lineTo(-5,-105);x.lineTo(5,-105);x.closePath();x.fillStyle=PALE;x.fill();return put(plane(c,uw),CX,MY,.001)})();
  const flare=(()=>{const {c,x,uw}=canvasU(232);x.fillStyle=WHITE;x.globalAlpha=.3;x.fillRect(-5,-92,10,78);x.globalAlpha=.6;x.strokeStyle=WHITE;x.lineWidth=1;x.beginPath();x.arc(0,0,110,0,TAU);x.stroke();const m=put(plane(c,uw),CX,MY,.001);m.material.opacity=0;return m})();
  let lastBelt=-1;
+ g.userData.deepScene=deepScene;
  return {g,rt,face,update(tt,cam,ren){
   const Dv=driver(tt,P.cycle,P.pause,P.rest),u=Dv.u,fr=u-Math.floor(u);
   main.th=u*TAU/6;if(cfg.belts){const s=main.th*main.r;for(const n of nodes)if(!n.main)n.th=n.sgn*s/n.r}else for(const n of nodes)if(!n.main)n.th=-n.par.th*n.par.r/n.r+n.phi0;
@@ -877,6 +885,7 @@ const depthVeils=lit=>chakraDoor(lit,{layout:columnLayout,depths:'veils',dzMul:2
 const depthHalos=lit=>chakraDoor(lit,{layout:columnLayout,depths:'halos',dzMul:2.2});
 const depthStars=lit=>chakraDoor(lit,{layout:columnLayout,depths:'stars',dzMul:2.2});
 const halosCentred=lit=>chakraDoor(lit,{layout:columnLayout,depths:'centred',dzMul:2.2,skipFirst:true});
+const halosCentredG=lit=>chakraDoorG(lit,{layout:columnLayout,depths:'centred',dzMul:2.2,skipFirst:true});
 const halosOriginalLess=lit=>chakraDoor(lit,{layout:columnLayout,depths:'halos',dzMul:2.2,skipFirst:true});
 const halosFade=lit=>chakraDoor(lit,{layout:columnLayout,depths:'fade',dzMul:2.2});
 const halosMirror=lit=>chakraDoor(lit,{layout:columnLayout,depths:'mirror',dzMul:2.2});
@@ -1048,20 +1057,21 @@ function lockHit(pos,dir){const D=window.__WXD,KP=window.__KEYPAD;if(!D)return n
  KP&&KP.g.traverse(o=>{if(o.isMesh&&shown(o))pads.push(o)});
  const near=a=>{const h=_rc.intersectObjects(a,false);return h.length?h[0].distance:Infinity};
  const dp=near(pads),dd=faces.length?near(faces):near(leaf);if(dp===Infinity&&dd===Infinity)return null;return dp<dd?'pad':'door'}
-export function doors(lit){
- const D=window.__WXD;if(!D)return null;etchPane();window.__wxLockHit=lockHit;
+export function doors(lit){return drain(doorsSteps(lit))}
+export function* doorsSteps(lit){
+ const D=window.__WXD;if(!D)return null;etchPane();yield;const parentBefore=new Set(D.parent?.children||[]),leafBefore=new Set(D.children);window.__wxLockHit=lockHit;
  const original=[...D.children];
  // Slain kept only the green neon door (14:51); the other builders stay in this file for reference but are not offered
  // Slain 15:31 kept these; volvelle, rotor tower and hum drafts 1, 2, 4 and 6 stay in the file for reference but are not offered
  // Slain 15:52: of the ciphers only the totem stays, joined by the chakra machines
  // lab (Slain, Dec 15 14:11): one door only, the one he dialed in on the test page; the other builders stay in this file but are not built
- const make={'Halos: centred, sixteen deep':halosCentred};
+ const make={'Halos: centred, sixteen deep':halosCentredG};
  const KP=window.__KEYPAD,kpOrig=KP?[...KP.g.children]:[],pads={};
- if(KP)for(const k of ['latin','kanji','cipher','hum']){const p=keypad(lit,k);p.g.position.set(...KP.at);p.g.visible=false;KP.g.add(p.g);pads[k]=p}
+ if(KP)for(const k of ['latin','kanji','cipher','hum']){yield;const p=keypad(lit,k);p.g.position.set(...KP.at);p.g.visible=false;KP.g.add(p.g);pads[k]=p}
  const padFor=n=>n==='Green neon (3.5)'?'latin':n.startsWith('Neon: Blade')?'kanji':n.startsWith('Cipher')||n.startsWith('Rotor')||n.startsWith('Halos')?'cipher':n.startsWith('Hum')?'hum':null;
  let pad=null;
  const built={};
- for(const [k,f] of Object.entries(make)){const d=f(lit);d.tall=!!d.g.userData.tall;d.tubes=[];d.g.traverse(o=>{if(o.userData?.tubeBase&&!k.startsWith('Hum'))d.tubes.push(o)});d.g.rotation.y=-Math.PI/2;d.g.position.set(0,.989+(d.g.userData.tall?DH/2:0),.38);d.g.visible=false;
+ for(const [k,f] of Object.entries(make)){yield;const d=yield* run(f(lit));yield;d.tall=!!d.g.userData.tall;d.tubes=[];d.g.traverse(o=>{if(o.userData?.tubeBase&&!k.startsWith('Hum'))d.tubes.push(o)});d.g.rotation.y=-Math.PI/2;d.g.position.set(0,.989+(d.g.userData.tall?DH/2:0),.38);d.g.visible=false;
   d.g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});D.add(d.g);built[k]=d;
   // Slain 10:28: on a tall door the frame's top and sides stay lit when it lies open (they meet the ceiling's seams); the bottom bar is its own
   // piece and dissolves while the door lifts, so the open ceiling has no line across it
@@ -1098,7 +1108,7 @@ export function doors(lit){
   const stars=[];for(let k=0;k<220;k++)stars.push([18+rnd()*220,rnd()*Hh]);
   x.globalAlpha=.22;x.lineWidth=.8;x.beginPath();for(const o of [-Hh,0,Hh])stars.forEach(([p,q],i)=>{let b=null,bd=1e9;stars.forEach(([p2,q2],j)=>{const dd=(p-p2)**2+(q-q2)**2;if(j!==i&&dd<bd){bd=dd;b=[p2,q2]}});if(b&&bd<4200){x.moveTo(p,q+o);x.lineTo(b[0],b[1]+o)}});x.stroke();
   for(const o of [-Hh,0,Hh])stars.forEach(([p,q],i)=>{x.globalAlpha=.75;drawGlyph(x,CHAKRA_SETS[i%CHAKRA_SETS.length],i*7,p,q+o,7+(i%3)*3,G)});
-  const tx=tex(c);tx.wrapT=THREE.RepeatWrapping;
+  yield;const tx=tex(c);tx.wrapT=THREE.RepeatWrapping;
   ceilArt=new THREE.Mesh(new THREE.PlaneGeometry(W,LT),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,
    uniforms:{uT:{value:0},uA:{value:0},uMap:{value:tx},uLT:{value:LT},uL0:{value:L0},uLen:{value:len},uW:{value:W},uO:{value:Array.from({length:8},()=>new THREE.Vector4())},uN:{value:0},uSp:{value:.9}},
    vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -1146,7 +1156,7 @@ export function doors(lit){
      {vec3 P=vP+V*(32./cosv);vec2 uv=vec2(dot(P,T),dot(P,B))*.05;float n=fbm(uv+vec2(uT*.004,0.)),m=fbm(uv*2.3+n*1.7-uT*.003);
       c+=(vec3(.004,.03,.022)*smoothstep(.45,.9,n)+vec3(.016,.007,.028)*smoothstep(.6,.95,m))*smoothstep(.06,.4,cosv);}
      gl_FragColor=vec4(c,1.);}`});
-   const parts=[];const sh=(pts,z)=>{const s=new THREE.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const g=new THREE.ShapeGeometry(s).translate(0,0,z).toNonIndexed();g.deleteAttribute('normal');g.deleteAttribute('uv');g.setAttribute('wood',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(1),1));g.setAttribute('ceil',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(0),1));parts.push(g)};
+   yield;const parts=[];const sh=(pts,z)=>{const s=new THREE.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const g=new THREE.ShapeGeometry(s).translate(0,0,z).toNonIndexed();g.deleteAttribute('normal');g.deleteAttribute('uv');g.setAttribute('wood',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(1),1));g.setAttribute('ceil',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(0),1));parts.push(g)};
    for(const s of [-1,1])sh([[X0,-.35],[ST.x0,-.35],[Un,At-.35],[Un,yc(Un)+.14],[X0,yc(X0)+.14]],ST.ut+s*pe);
    const q4=(a,b,c2,d2,cl=0)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([a,b,c2,a,c2,d2].flat(),3));g.setAttribute('wood',new THREE.Float32BufferAttribute([0,0,0,0,0,0],1));g.setAttribute('ceil',new THREE.Float32BufferAttribute(new Array(6).fill(cl),1));parts.push(g)};
    const cy=xx=>yc(xx)-.008/ca;q4([X0,cy(X0),ST.ut-pe],[X0,cy(X0),ST.ut+pe],[Un,cy(Un),ST.ut+pe],[Un,cy(Un),ST.ut-pe],1);
@@ -1166,7 +1176,7 @@ export function doors(lit){
     const lg=mergeGeometries(ln2);
     for(const s of [-1,1]){const zz=ST.ut+s*(ST.hw-.004);const b=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:false}).translate(0,0,s>0?-.02:0),sm);b.position.z=zz;D.parent.add(b);stNeon.push(b);   // Slain 11:40: in the wooden stairwell the treads meet 4.0's own walls; the stringer boards sat flush with the treads and flickered, so they go with the neon
      const l=new THREE.Mesh(lg,ln);l.position.z=zz-s*.006;D.parent.add(l);stNeon.push(l)}}
-   const void_=new THREE.Mesh(mergeGeometries(parts),vm);void_.material.side=THREE.DoubleSide;void_.frustumCulled=false;D.parent.add(void_);voidMat=vm;
+   yield;const void_=new THREE.Mesh(mergeGeometries(parts),vm);void_.material.side=THREE.DoubleSide;void_.frustumCulled=false;D.parent.add(void_);voidMat=vm;
    // Slain 10:44/10:45: the open door and the ceiling are one space. A single plane runs the whole ceiling, wall to wall and from the doorway to the
    // basement, just under the door as it lies open; over the last part of the swing it takes the door's place, so there is no line where the door ends.
    // It looks up into one of three works of ordered glyph geometry set in real depth (sheets behind the ceiling, seen along the view ray), the same
@@ -1270,23 +1280,23 @@ float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.0
   // ceiling cove and ledge over the stair head and the bent wall rail at the top step (Slain: "we don't need these rails")
   {const b={x0:1.032,x1:1.76,y0:.05,z0:ST.ut-.449,z1:ST.ut+.449};let root=D;while(root.parent)root=root.parent;const skip=new Set();D.traverse(o=>skip.add(o));
    const W=new THREE.Vector3();let cut=0;
-   root.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||skip.has(m)||m===ceilArt||m.material?.isShaderMaterial)return;const g=m.geometry;if(!g?.attributes?.position||g.groups.length>1)return;
+   {const ms=[];root.traverse(o=>ms.push(o));let tY=performance.now();for(const m0 of ms){if(performance.now()-tY>4){yield;tY=performance.now()}yield* (function*(m){if(!m.isMesh||m.isInstancedMesh||skip.has(m)||m===ceilArt||m.material?.isShaderMaterial)return;const g=m.geometry;if(!g?.attributes?.position||g.groups.length>1)return;
     m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromBufferAttribute(g.attributes.position).applyMatrix4(m.matrixWorld);if(bb.max.x<b.x0||bb.min.x>b.x1||bb.max.z<b.z0||bb.min.z>b.z1||bb.max.y<b.y0)return;
     const G=g.index?g.toNonIndexed():g,names=Object.keys(G.attributes),A=names.map(n=>G.attributes[n]),sz=A.map(a=>a.itemSize),N=G.attributes.position.count,out=names.map(()=>[]);let changed=false;
     const vert=i=>{const v=[];A.forEach((a,k)=>{for(let c=0;c<sz[k];c++)v.push(a.array[i*sz[k]+c])});W.fromBufferAttribute(G.attributes.position,i).applyMatrix4(m.matrixWorld);v.w=[W.x,W.y,W.z];return v};
     const lerp=(p,q,t)=>{const v=p.map((x,i)=>x+(q[i]-x)*t);v.w=p.w.map((x,i)=>x+(q.w[i]-x)*t);return v};
     const clip=(poly,ax,val,keepLess)=>{const ins=v=>keepLess?v.w[ax]<val:v.w[ax]>=val,r=[];for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],pi=ins(p),qi=ins(q);if(pi)r.push(p);if(pi!==qi)r.push(lerp(p,q,(val-p.w[ax])/(q.w[ax]-p.w[ax])))}return r};
     const emit=poly=>{for(let i=1;i+1<poly.length;i++)for(const v of [poly[0],poly[i],poly[i+1]]){let o=0;A.forEach((a,k)=>{for(let c=0;c<sz[k];c++)out[k].push(v[o++])})}};
-    for(let t=0;t<N;t+=3){const P=[vert(t),vert(t+1),vert(t+2)],xs=P.map(v=>v.w[0]),ys=P.map(v=>v.w[1]),zs=P.map(v=>v.w[2]);
+    for(let t=0;t<N;t+=3){if(t%6000===0)yield;const P=[vert(t),vert(t+1),vert(t+2)],xs=P.map(v=>v.w[0]),ys=P.map(v=>v.w[1]),zs=P.map(v=>v.w[2]);
      if(Math.max(...xs)<=b.x0||Math.min(...xs)>=b.x1||Math.max(...zs)<=b.z0||Math.min(...zs)>=b.z1||Math.max(...ys)<=b.y0){emit(P);continue}
      changed=true;let R=P;emit(clip(R,2,b.z0,true));R=clip(R,2,b.z0,false);emit(clip(R,2,b.z1,false));R=clip(R,2,b.z1,true);
      emit(clip(R,0,b.x0,true));R=clip(R,0,b.x0,false);emit(clip(R,0,b.x1,false));R=clip(R,0,b.x1,true);emit(clip(R,1,b.y0,true))}
     if(!changed)return;const ng=new THREE.BufferGeometry();names.forEach((n,k)=>ng.setAttribute(n,new THREE.BufferAttribute(new (A[k].array.constructor)(out[k]),sz[k],A[k].normalized)));
-    if(g.groups.length===1)ng.addGroup(0,out[0].length/sz[0],g.groups[0].materialIndex);ng.userData=g.userData;ng.name=g.name;ng.computeBoundingSphere();ng.computeBoundingBox();m.geometry=ng;cut++});
+    if(g.groups.length===1)ng.addGroup(0,out[0].length/sz[0],g.groups[0].materialIndex);ng.userData=g.userData;ng.name=g.name;ng.computeBoundingSphere();ng.computeBoundingBox();m.geometry=ng;cut++})(m0)}}
    window.__CUT=cut;
    // Slain 10:28: no reflections on the stairwell's own walls and ceiling. 4.0 builds the stairwell and basement shell as glossy panelling; a copy of
    // its material drops all specular light (lamps and surroundings) on the stair side of the basement wall, x < the foot of the stairs
-   {const xe=ST.x0+ST.going*ST.n+.02;root.traverse(m=>{if(!m.isMesh||skip.has(m)||!m.material?.isMeshStandardMaterial)return;const g=m.geometry;g.boundingBox||g.computeBoundingBox();
+   {const xe=ST.x0+ST.going*ST.n+.02;const ms2=[];root.traverse(o=>ms2.push(o));let tZ=performance.now();for(const m0 of ms2){if(performance.now()-tZ>4){yield;tZ=performance.now()}yield* (function*(m){if(!m.isMesh||skip.has(m)||!m.material?.isMeshStandardMaterial)return;const g=m.geometry;g.boundingBox||g.computeBoundingBox();
     const bb=g.boundingBox.clone().applyMatrix4(m.matrixWorld);if(bb.min.x<.98||bb.max.x<xe||bb.min.y>-1||bb.max.z<ST.ut-.5||bb.min.z>ST.ut+.5||m.material.metalness>.5)return;
     const o=m.material,c=o.clone(),ob=o.onBeforeCompile,ok=o.customProgramCacheKey?.bind(o);c.onBeforeCompile=(sh,r)=>{ob&&ob.call(c,sh,r);
      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vStX,vStY,vStNy;').replace('#include <project_vertex>','#include <project_vertex>\nvStX=(modelMatrix*vec4(transformed,1.)).x;vStY=(modelMatrix*vec4(transformed,1.)).y;vStNy=normalize(mat3(modelMatrix)*objectNormal).y;');
@@ -1308,14 +1318,26 @@ float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.0
       root.traverse(o=>{if(tm||!o.isMesh||skip.has(o)||!o.material?.isMeshStandardMaterial)return;const g=o.geometry;if(!g?.attributes?.position)return;g.boundingBox||g.computeBoundingBox();bb.copy(g.boundingBox).applyMatrix4(o.matrixWorld).expandByScalar(.02);if(!bb.containsPoint(T))return;
        const P=g.attributes.position;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(v.distanceToSquared(T)<4e-5){tm=o.material;break}}});
       if(tm){const box=(x0,x1,h,w)=>{const g=new THREE.BoxGeometry(x1-x0,h,w),P=g.attributes.position,UV=g.attributes.uv;for(let i=0;i<P.count;i++)UV.setXY(i,(P.getX(i)+(x0+x1)/2)*1.8,P.getZ(i)*1.8);return g.translate((x0+x1)/2,h/2,ST.ut)};
-       const fl=new THREE.Mesh(mergeGeometries([box(.95,1.0,.007,.824),box(1.0,1.5,.012,2*(ST.hw-.002))]),tm);fl.receiveShadow=true;D.parent.add(fl);window.__LANDING=fl}}}})}}
+       const fl=new THREE.Mesh(mergeGeometries([box(.95,1.0,.007,.824),box(1.0,1.5,.012,2*(ST.hw-.002))]),tm);fl.receiveShadow=true;D.parent.add(fl);window.__LANDING=fl}}}})(m0)}}}
   // where the strands start: the outer edge of the big cog, then the outer edge of each cog that sits off the spine
   flow=d=>{const U=ceilArt.material.uniforms,ns=d?.g.userData.nodes||[];let n=0;const put=(uu,ss,am)=>{if(n<8)U.uO.value[n++].set(uu,ss,uu<0?Math.PI:0,am)};
    const m=ns.find(q=>q.main);if(m){put(m.r,m.s,.07);put(-m.r,m.s,.07);if(spaceU){spaceU.uMs.value=m.s;spaceU.uMr.value=m.r}}
    for(const q of ns.filter(q=>!q.main&&Math.abs(q.u)>.04).sort((p,q)=>p.s-q.s)){const e=q.u+Math.sign(q.u)*q.r;put(e,q.s,.035+.03*(n%3))}
    U.uN.value=n;U.uSp.value=ns.length?Math.max(...ns.filter(q=>Math.abs(q.u)<.04).map(q=>q.s+q.r)):.9}}
  let cur=null,T0=null;
- return {chakra:CHAKRA,get rt(){return cur?.rt},get spaceU(){return spaceU},get stairWalls(){return window.__STWOOD===false?'void':'wood'},set stairWalls(v){window.__STWOOD=v!=='void';fitSpace?.(openK)},openPad:(k,cb,open)=>openLockPad(k,cb,()=>{UNLOCK.t0=-1;UNLOCK.cb=open}),relock(){UNLOCK.k=0;UNLOCK.t0=null;UNLOCK.cb=null;UNLOCK.tEnd=null},playOpening(open){UNLOCK.k=0;UNLOCK.t0=-1;UNLOCK.cb=open;UNLOCK.tEnd=null},get unlocking(){return UNLOCK.t0!=null},hover(on){hoverOn=on},set hoverStyle(s){hoverStyle=s;hm.material=s==='rainbow'?rainbow:white},get hoverStyle(){return hoverStyle},names:Object.keys(make),
+ /* Dec 17: warm(), for a phone's start-up. Sends this file's textures to the graphics card a few at a time and starts every shader building, one piece per frame (next() waits one
+    frame), while the door is still hidden, so the first time it is shown nothing is built or uploaded at once. A shader is built for the screen or for the door's own picture (its render target), whichever draws it */
+ const warm=async(ren,cam,scene,next,budget=3e6)=>{let b=0;for(const t of MADE){const pr=ren.properties.get(t);if(pr&&pr.__webglTexture)continue;const im=t.image;ren.initTexture(t);b+=im&&im.width?im.width*im.height*5.3:0;if(b>=budget){b=0;await next()}}
+  await next();
+  /* shaders: one material at a time (a mesh at a time, a frame whenever that built a new shader or 8 ms have passed); compileAsync starts each building and, where the browser builds in the background (KHR_parallel_shader_compile), does not wait for it */
+  const WL=window.__wxWarmLog=[],stepCompile=async(root,target,rt,tag)=>{const ms=[];root.traverse(m=>{if(m.isMesh||m.isPoints||m.isLine||m.isSprite)ms.push(m)});const seen=new Set(),ps=[];let tf=performance.now();
+   for(const m of ms){const mat=m.material;if(!mat||seen.has(mat))continue;seen.add(mat);const n0=ren.info.programs.length,prev=ren.getRenderTarget(),t1=performance.now();if(rt)ren.setRenderTarget(rt);const pr=ren.compileAsync(m,cam,target);if(rt)ren.setRenderTarget(prev);ps.push(pr);
+    const made=ren.info.programs.length-n0;if(made>0)WL.push([tag,m.type+':'+(mat.type||'array'),made,Math.round(performance.now()-t1)]);if(made>0||performance.now()-tf>8){await next();tf=performance.now()}}
+   await Promise.all(ps)};
+  for(const d of Object.values(built)){const ds=d.g.userData.deepScene;if(ds)await stepCompile(ds,ds,d.rt,'inner')}
+  const objs=[...D.children.filter(o=>!leafBefore.has(o)),...(D.parent?D.parent.children.filter(o=>!parentBefore.has(o)):[]),...Object.values(pads).map(p=>p.g)];
+  for(const o of objs)await stepCompile(o,scene,null,'door')};
+ return {chakra:CHAKRA,warm,get rt(){return cur?.rt},get cur(){return cur},get spaceU(){return spaceU},get stairWalls(){return window.__STWOOD===false?'void':'wood'},set stairWalls(v){window.__STWOOD=v!=='void';fitSpace?.(openK)},openPad:(k,cb,open)=>openLockPad(k,cb,()=>{UNLOCK.t0=-1;UNLOCK.cb=open}),relock(){UNLOCK.k=0;UNLOCK.t0=null;UNLOCK.cb=null;UNLOCK.tEnd=null},playOpening(open){UNLOCK.k=0;UNLOCK.t0=-1;UNLOCK.cb=open;UNLOCK.tEnd=null},get unlocking(){return UNLOCK.t0!=null},hover(on){hoverOn=on},set hoverStyle(s){hoverStyle=s;hm.material=s==='rainbow'?rainbow:white},get hoverStyle(){return hoverStyle},names:Object.keys(make),
   show(n){cur=built[n]||null;flow?.(cur);const pk=padFor(n);pad=pads[pk]||null;for(const o of kpOrig)o.visible=!pad;for(const [k,p] of Object.entries(pads))p.g.visible=k===pk;for(const o of original)o.visible=!cur;for(const [k,d] of Object.entries(built))d.g.visible=k===n},
   update(t,cam,ren){if(UNLOCK.t0===-1)UNLOCK.t0=t;if(UNLOCK.t0!=null){UNLOCK.k=Math.min(1,(t-UNLOCK.t0)/2.8);if(UNLOCK.k>=.82&&UNLOCK.cb){const f=UNLOCK.cb;UNLOCK.cb=null;f()}if(UNLOCK.k>=1&&UNLOCK.tEnd==null)UNLOCK.tEnd=t}hoverA+=((hoverOn&&hoverStyle!=='off'?1:0)-hoverA)*.15;hov.visible=hoverA>.01;white.color.setScalar(2.4*hoverA);rainbow.uniforms.uA.value=hoverA;rainbow.uniforms.uT.value=t;HUM.target=0;cur?.update?.(t,cam,ren);if(cur){for(const o of cur.tubes)o.material.color.copy(o.userData.tubeBase).multiplyScalar(CHAKRA.frame);const fb=(q=>q*q)(1-sm(.03,.8,openK));/* Slain 12:17: a long, eased fade over the swing, gone before the bar reaches the ceiling */for(const o of cur.bottoms){o.material.color.copy(o.userData.base).multiplyScalar(CHAKRA.frame*fb);o.visible=fb>.002}}T0??=t;if(ceilArt)ceilArt.material.uniforms.uT.value=t-T0+(window.__UTOFF||0);if(voidMat)voidMat.uniforms.uT.value=t-T0;if(spaceU)spaceU.uT.value=t-T0+(window.__UTOFF||0);if(spaceU&&cur?.face){const F=cur.face.material.uniforms,S=spaceU;S.uMap.value=cur.rt.texture;S.uRes.value.copy(F.res.value);S.uGrain.value=F.uGrain.value;S.uHal.value=F.uHal.value;S.uWeave.value=0;S.uFlick.value=F.uFlick.value;S.uT.value=F.uT.value;const lf=1-sm(.6,1,openK);F.uVig.value*=lf;F.uCA.value*=lf;F.uWeave.value*=lf/* Slain 12:06: the film weave rocked the depth while standing still; it lets go as the door opens */}HUM.apply();pad?.update(t,KP.light.color)}};
 }
