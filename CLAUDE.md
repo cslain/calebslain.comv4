@@ -46,6 +46,7 @@ Deploys take about 90 seconds. Check with `gh api repos/cslain/calebslain.comv4/
 
 - **Live changes need his say-so.** Lab changes do not.
 - **Another chat pushes to the same repo**: "3D WORX" (he writes 3DX). It owns the east door, the vault, the stairs and the train props: `lab/worx/*` and the glue script at the end of `lab/index.html`. When he says 3DX is pushing, hold your pushes until he says it is done. Always fetch and rebase before pushing. After any rebase that touches `states/`, check the state files for conflict markers.
+- **Update, Dec 16 (Slain): no more 3D WORX changes.** The door, vault, stairs and train props (`lab/worx/*` and the glue script) are now changed by this Code session or the 4.0 chat. Still fetch and rebase before pushing.
 - **Re-read a project doc before you write it.** Other chats edit them.
 - **Never** store, write or repeat credentials, tokens or recovery codes, even if they appear in a chat. Never type passwords.
 - **FAL is signed in in his Chrome.** Generating spends his credits. Ask which sounds first.
