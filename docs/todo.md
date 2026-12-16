@@ -45,7 +45,7 @@ Updated Dec 16, 17:50 Tokyo.
 
 ## Coming: LAB.1
 
-Ideas from the 4.1 chat, to be built in a fork of the lab when he sends them. The main lab is not changed by them.
+Brief received Dec 16, saved as `docs/lab1-brief.md` (six cinematic items in order 1, 8, 4, 5, 7, 10, then props). Fork is made once the door and piano fixes above are merged, so LAB.1 starts with them. Models to be copied into `lab1/props/` by Slain.
 
 ## Parked, built in part
 
