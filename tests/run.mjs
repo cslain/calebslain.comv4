@@ -56,6 +56,10 @@ if (targets.includes('lab')) jobs.push(['piano', 'tests/piano.test.mjs', { PORT:
 // at once, no debug boxes on the plain address, the waterfall's muffle, the pieces card on one line (tests/published-*.test.mjs).
 if (targets.includes('lab')) jobs.push(['published-lab', 'tests/published-lab.test.mjs', { PORT: String(basePort + 9) }]);
 if (targets.includes('phone')) jobs.push(['published-phone', 'tests/published-phone.test.mjs', { PORT: String(basePort + 10) }]);
+// The browser takes the graphics away (docs/todo.md rows 6 and 7): forced losses during loading and after Enter, hall, train window and
+// white gallery; the page waits, then carries on or loads itself again once and puts the visitor back (tests/gl-loss.test.mjs).
+if (targets.includes('lab')) jobs.push(['gl-loss-computer', 'tests/gl-loss.test.mjs', { PORT: String(basePort + 11), GL_GROUP: 'computer' }]);
+if (targets.includes('phone')) jobs.push(['gl-loss-phone', 'tests/gl-loss.test.mjs', { PORT: String(basePort + 12), GL_GROUP: 'phone' }]);
 if (targets.includes('phone')) jobs.push(['phone-tap', 'tests/phone-tap.test.mjs', { PORT: String(basePort + 6) }]);
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
 // by the memory limit on a 14 GB box, so one at a time is the default; TEST_PARALLEL=2 or 3 opts in.
