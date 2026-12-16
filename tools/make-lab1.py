@@ -53,11 +53,14 @@ def build(lab):
     snd = re.search(r'var ([\w$]+)=!\(__LAB&&/\[\?&\]mute=1', lab)
     if not snd:
         raise SystemExit('make-lab1: the page\'s sound switch (M key) was not found')
+    db = re.search(r'([\w$]+)\.dblk=[\w$]+\.slice\(', lab)
+    if not db:
+        raise SystemExit('make-lab1: the desert\'s walk-blocking list (.dblk) was not found')
     cls = ','.join('%s:%s' % (c, class_name(lab, c)) for c in CLASSES)
     # audio(): the page's AudioContext (created or resumed as the page does); bus(): the page's compressor the other sounds go through;
-    # on(): whether sound is on (the M key and ?mute=1)
-    return ('window.__L1G={v:1,C:{%s},ft:%s,rn:%s,eye:()=>%s,inWhite:()=>%s(),audio:()=>%s(),bus:()=>%s,on:()=>%s},'
-            % (cls, ft, rn, eye, inwhite, audio, bus, snd.group(1)))
+    # on(): whether sound is on (the M key and ?mute=1); blocks(): the desert's list of rectangles {x0,x1,z0,z1} the visitor cannot walk into
+    return ('window.__L1G={v:1,C:{%s},ft:%s,rn:%s,eye:()=>%s,inWhite:()=>%s(),audio:()=>%s(),bus:()=>%s,on:()=>%s,blocks:()=>%s.dblk},'
+            % (cls, ft, rn, eye, inwhite, audio, bus, snd.group(1), db.group(1)))
 
 
 def make():
