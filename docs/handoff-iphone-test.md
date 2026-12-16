@@ -69,3 +69,12 @@ Short, plain words, result first. A table of the eight runs with pass or fail, t
 
 - `/lab/?at=hall`, `?at=train`, `?at=lockdoor`, `?at=traindoor`, `?at=white`, `?at=falls`, `?at=sphere`: after Enter the visitor stands there, facing the thing. Does nothing on the live page.
 - `/lab/?mute=1` starts with the radio and room sound off. Combine: `/lab/?at=lockdoor&mute=1`.
+
+## Switches for finding the crash (lab only, they combine)
+
+- `?worx=0`: the 3D WORX door module never starts (no `lab/worx` file is asked for; the lock door is a plain wall).
+- `?fardoor=0`: the train's far doorway does not draw the other world, and the white world is not drawn from the green side.
+- `?films=0`: no film is loaded or played.
+- `?q=low`: start at Low and never raise it (the G key too).
+- `?dbg=1`: a small readout top left (minutes since Enter, x, z, quality, textures, geometries, draw calls of the last pass, films playing/loaded, canvas size, door module) and the same line saved once a second. If the last session did not end cleanly, the intro card shows "Last session ended at: ..." (the saved line, UTC time first).
+- Example: `/lab/?at=lockdoor&dbg=1&worx=0&films=0&mute=1`.

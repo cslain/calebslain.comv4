@@ -117,7 +117,7 @@ test('lab: the loading bar\'s data size (__PAINT_BYTES) matches data/gallery2.js
 
 // Lab-only start positions and mute (Dec 16): ?at=... and ?mute=1 must not exist on the live page, and must test __LAB in the lab.
 test('?at= and ?mute= are lab only', () => {
-  assert.ok(!/__atGo|[?&]mute=1/.test(read('index.html')), 'the live page has the lab start-position or mute code');
+  assert.ok(!/__atGo|__SW|[?&]mute=1/.test(read('index.html')), 'the live page has the lab start-position or mute code');
   const s = read('lab/index.html');
   assert.match(s, /function __atGo\(\)\{if\(!__LAB\)return;/, 'the start positions do not test __LAB first');
   assert.match(s, /var pl=!\(__LAB&&\/\[\?&\]mute=1/, 'the mute switch does not test __LAB');
