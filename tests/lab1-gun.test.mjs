@@ -1,7 +1,7 @@
 // LAB.1 batches A and E: the fork and the desert gun (lab1/index.html, lab1/features/gun.js). Run: node tests/run.mjs --only=lab1
 // Three headless browsers, one after the other (software rendering, 4 to 7 minutes each):
-//   1. the lab, 2. the fork with its only switch off (?gun=0): the same observable facts, and no LAB.1 feature file asked for,
-//   3. the fork as shipped: nothing of the gun in the hall; at the desert the prop (6 meshes, 3 materials); pick up, fire, put back.
+//   1. the lab, 2. the fork with every switch off (?lab1=0): the same settled facts, and no LAB.1 feature file asked for; 3. ?gun=0 alone: no gun file, even at the desert,
+//   4. the fork as shipped: nothing of the gun in the hall; at the desert the prop (6 meshes, 3 materials); pick up, fire, put back.
 // LAB1_SHOTS=<folder> saves the pictures (default tests/.out/lab1). Headless Chromium, not Safari: the sound is checked by the nodes
 // created, not by listening, and nothing here judges how it looks.
 import test from 'node:test';
@@ -49,25 +49,51 @@ const facts = page => page.evaluate(() => ({
   inDesert: window.__T('Oi.dblk.length'),
 }));
 
-let labFacts, forkOffFacts;
+// The lab's door module now starts in steps over many frames and loads things for minutes after Enter (measured Dec 16: the lab alone
+// goes from 294 to 308 scene children and 202 to 299 textures between 100 s and 200 s), so counts only mean something once they stop
+// moving: wait for the door module, then for two samples 10 s apart that are equal.
+async function settled(page) {
+  await page.waitForFunction(() => !!window.__WX, null, { timeout: 600_000, polling: 1000 });
+  let last = '', same = 0;
+  for (let i = 0; i < 60 && same < 1; i++) {
+    await page.waitForTimeout(10_000);
+    const now = JSON.stringify(await facts(page));
+    same = now === last ? same + 1 : 0; last = now;
+  }
+  assert.ok(same >= 1, 'the page never settled: ' + last);
+  return JSON.parse(last);
+}
+
+let labFacts;
 
 test('lab: facts to compare with the fork', { timeout: 1_500_000 }, async () => {
   const E = await open('lab/index.html');
-  try { labFacts = await facts(E.page); } finally { await E.close(); }
+  try { labFacts = await settled(E.page); } finally { await E.close(); }
   assert.ok(labFacts.children > 50, JSON.stringify(labFacts));
 });
 
-test('fork with its switch off (?gun=0) shows the same facts as the lab and asks for no LAB.1 feature file', { timeout: 1_500_000 }, async () => {
+// "Equals the lab" is the master switch: ?lab1=0 turns every LAB.1 feature off (the camera finish is on by default, so ?gun=0 alone is not the lab).
+test('fork with every switch off (?lab1=0) shows the same settled facts as the lab and asks for no LAB.1 feature file', { timeout: 1_500_000 }, async () => {
+  const E = await open('lab1/index.html?lab1=0');
+  try {
+    const off = await settled(E.page);
+    assert.deepEqual(off, labFacts, 'the fork with every switch off differs from the lab');
+    const st = await E.page.evaluate(() => ({ f: window.LAB1.features, label: document.getElementById('forktag').textContent }));
+    assert.ok(Object.values(st.f).every(v => v === 'off'), JSON.stringify(st.f)); assert.equal(st.label, 'LAB.1');
+    assert.deepEqual(E.requests.filter(r => /^lab1\/(features|props)\//.test(r)), [], 'a feature or prop file was asked for with every switch off');
+    assert.deepEqual(E.log.pageErrors, []);
+  } finally { await E.close(); }
+});
+
+test('the gun switch alone (?gun=0): its files are never asked for, even at the desert, and nothing of it exists', { timeout: 1_500_000 }, async () => {
   const E = await open('lab1/index.html?gun=0');
   try {
-    forkOffFacts = await facts(E.page);
-    assert.deepEqual(forkOffFacts, labFacts, 'the fork with every switch off differs from the lab');
-    const st = await E.page.evaluate(() => ({ g: window.LAB1.features.gun, label: document.getElementById('forktag').textContent }));
-    assert.equal(st.g, 'off'); assert.equal(st.label, 'LAB.1');
-    assert.deepEqual(E.requests.filter(r => /^lab1\/(features|props)\//.test(r)), [], 'a feature or prop file was asked for with its switch off');
-    await E.page.evaluate(() => window.__gallery.setPose(9.2, 6.2, -1.2, -.35));   // the desert, switch off: still nothing
+    assert.equal(await E.page.evaluate(() => window.LAB1.features.gun), 'off');
+    await E.page.evaluate(() => window.__gallery.setPose(9.2, 6.2, -1.2, -.35));
     await E.frames(30);
     assert.equal(await E.page.evaluate(() => window.__T('Ft.scene.children.filter(c=>/LAB1/.test(c.name)).length')), 0);
+    assert.equal(await E.page.evaluate(() => 'gun' in window.LAB1), false, 'LAB1.gun exists with the switch off');
+    assert.deepEqual(E.requests.filter(r => /^lab1\/(features\/gun|props)\//.test(r)), [], 'the gun or its model was asked for with the switch off');
     assert.deepEqual(E.log.pageErrors, []);
   } finally { await E.close(); }
 });
