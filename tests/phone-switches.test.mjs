@@ -94,3 +94,33 @@ T('without ?dbg=1 nothing is sent to the collector', async () => {
   await e2.page.waitForTimeout(9000);
   assert.deepEqual(seen.filter(u => u.includes(HOST)), [], 'a request went to the collector without ?dbg=1');
 });
+
+// After a crash the page starts at Low (its own crash flag in sessionStorage). ?q=medium / ?q=high start at that level and ignore the flag.
+async function startQuality(query) {
+  await env.browser.close();
+  const got = [];
+  env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: `lab/index.html?dbg=1&run=t-q&${query}`, mobile: true, hook: true, films: false, label: 'phone-switches quality',
+    onPage: p => {
+      p.addInitScript(() => { try { sessionStorage.setItem('slain-galleries-running', '1'); } catch {} });   // the last session did not end cleanly
+      p.route(u => u.host === HOST, async route => { got.push(route.request().postData() || ''); await route.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'ok' }); });
+    } });
+  await env.page.waitForFunction(() => window.__gallery && window.__gallery.ready === true, null, { timeout: 900_000, polling: 1000 });
+  await env.page.waitForTimeout(5500);
+  return { vs: await env.page.evaluate(() => window.__T('vs')), body: got[got.length - 1] || '' };
+}
+T('crash flag set: ?q=medium starts at Medium and says so; ?q=high starts at High', async () => {
+  const m = await startQuality('q=medium');
+  console.log(`NOTE [phone-switches] ?q=medium: ${m.body.split('\n').filter(l => /HEADER|crash flag/.test(l)).join(' / ').slice(0, 400)}`);
+  assert.equal(m.vs, 1, 'did not start at Medium');
+  assert.match(m.body, /start quality Medium \| crash flag set at load: yes \(ignored, \?q= given\)/);
+  assert.match(m.body, /EVENT \d+s crash flag SET at load, ignored/);
+  const h = await startQuality('q=high');
+  assert.equal(h.vs, 0, 'did not start at High');
+  assert.match(h.body, /start quality High/);
+});
+T('crash flag set and no ?q=: the page still starts at Low, and the header says so', async () => {
+  const d = await startQuality('at=hall');
+  assert.equal(d.vs, 2, 'did not start at Low after a crash');
+  assert.match(d.body, /start quality Low \| crash flag set at load: yes \(so Low\)/);
+  assert.match(d.body, /EVENT \d+s crash flag SET at load, so the page starts at Low/);
+});
