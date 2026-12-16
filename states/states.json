@@ -24,38 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1215-1811-lab before bake",
-  "label": "lab before bake",
-  "note": "Before: Slain's dials baked as defaults, soft even white floor mirror, hall floor loses its shine at the foot of the walls",
-  "date": "Dec 15, 18:11 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1215-2032-pre-train-settings-2030",
-  "label": "pre train settings 2030",
-  "note": "before Slain's 20:30 train settings: train light defaults, levels.json",
-  "date": "Dec 15, 20:32 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1215-2359-pre-evening-assets",
-  "label": "pre evening assets",
-  "note": "before the Dec 15 evening 3D WORX assets: radiators, plants, hourglass, vault arch, halos opening out, lock pad staying",
-  "date": "Dec 15, 23:59 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1216-0037-pre-intro-revert",
-  "label": "pre intro revert",
-  "note": "before restoring the old intro card, smaller, with the blur",
-  "date": "Dec 16, 00:37 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1216-0114-pre-phone-crash-fix",
   "label": "pre phone crash fix",
   "note": "before cutting phone memory near the lock door and train",
@@ -116,6 +84,14 @@
   "label": "pre carriage memory",
   "note": "Lab before the phone piano change: recordings unpacked one note at a time on phones",
   "date": "Dec 16, 10:45 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-1147-pre-clue-line",
+  "label": "pre clue line",
+  "note": "before shortening the pieces-left line",
+  "date": "Dec 16, 11:47 Tokyo",
   "commit": "",
   "pin": false
  }
