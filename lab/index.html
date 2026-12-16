@@ -12834,7 +12834,7 @@ const boot=async()=>{const G=window.__WXG;if(!want||!G||!window.__WXD||busy||win
  const tip=document.createElement('div');tip.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:60;font:12px Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#bfffe0;text-shadow:0 0 8px #1eea8c;opacity:0;transition:opacity .4s;pointer-events:none';document.body.append(tip);let tt=0;
  const show=(n,say)=>{pick=n;D.show(n);try{localStorage.setItem(K,n)}catch{}if(ft.doorOpen())ft.setDoor(!0,!0);if(say){tip.textContent='Door: '+n;tip.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>tip.style.opacity=0,1600)}};
  const orig=ft.setDoor.bind(ft);ft.setDoor=(z,he)=>{if(z&&!he&&!ft.doorOpen()&&pick!=='4.0 as built')D.playOpening(()=>orig(z,he));else{if(!z)D.relock();orig(z,he)}};
- {const t2=performance.now();await D.warm(G.rn,ft.camera,ft.scene,nextFrame);mk('gpu');LZ.t.warmed_gpu=1;LZ.t.warmMsWall=Math.round(performance.now()-t2)}
+ {const t2=performance.now();await D.warm(G.rn,ft.camera,ft.scene,nextFrame);await D.prime(G.rn,ft.camera,ft.scene,nextFrame);mk('gpu');LZ.t.warmed_gpu=1;LZ.t.warmMsWall=Math.round(performance.now()-t2)}
  show(pick);mk('shown');
  addEventListener('paste',e=>{if(e.target.closest?.('input,textarea'))return;let L=null;try{L=JSON.parse(e.clipboardData.getData('text'))}catch{return}if(!L||!/TALL DOOR/.test(L.build||''))return;e.preventDefault();
   try{localStorage.setItem(LVK,JSON.stringify(L))}catch{}applyLv(L,true);show(pick);pipeOn=null;tip.textContent='3D WORX levels applied';tip.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>tip.style.opacity=0,2200)});
