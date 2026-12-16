@@ -40,6 +40,7 @@ Updated Dec 16, 17:50 Tokyo.
 | 18 | Halo fix (halos keep their size when open) | As the 3D WORX script | Picture of the open door, before and after | published, unproven | Mac |
 | 19 | Rebake all lighting after any dial change | Staged: train on phones, rebake on dial change, hall, white gallery | Per stage | open | By eye |
 | 21 | Lower the train's cost: merge what never moves, then bake its light | Step 1: a count of every train object by finish, moving or clicked. Step 2: merged carriage, same picture. Step 3: baked light on phones | Step 1 is a list. Step 2: draw count facing the train before and after, pictures from four poses must match. Step 3: frame time before and after | open | By eye, and smoothness on the phone |
+| 22 | Free the page's painted pictures once the graphics chip has them (about 144 MB on a phone) | Stage 1: a list of every painted picture, its size, and whether it is ever repainted. Stage 2: phones free the ones never repainted, right after sending. Stage 3: on a graphics loss they are repainted (pairs with row 7) | Phone memory estimate drops by the listed amount; pictures from every room match before and after; a full walk shows no blank surface; forced graphics loss recovers | open | Walk every room on the phone |
 | 20 | The two reference posts on X | Dropped on his word, Dec 16 | | dropped | |
 
 ## Coming: LAB.1
