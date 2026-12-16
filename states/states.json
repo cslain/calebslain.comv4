@@ -102,5 +102,13 @@
   "date": "Dec 16, 10:21 Tokyo",
   "commit": "",
   "pin": false
+ },
+ {
+  "dir": "1216-1043-pre-joystick",
+  "label": "pre joystick",
+  "note": "before the permanent phone joystick",
+  "date": "Dec 16, 10:43 Tokyo",
+  "commit": "",
+  "pin": false
  }
 ]

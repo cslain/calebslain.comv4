@@ -164,3 +164,11 @@ T(`computer: pressing Enter adds under ${ENTER_STEP_MB} MB, the door module hold
   assert.ok(r.enterStep <= ENTER_STEP_MB, `Enter added ${r.enterStep} MB on the computer profile, over the ${ENTER_STEP_MB} MB budget (${r.entered.films} films playing after it)`);
   assert.ok(r.doorStep <= DOOR_STEP_MB.computer, `the door module holds ${r.doorStep} MB on the computer profile, over the ${DOOR_STEP_MB.computer} MB budget`);
 }, 1_500_000);
+
+// Dec 16: phones got a permanent walk joystick in the bottom left corner. A computer must never show it. Runs on the computer page
+// the test above left open, in the gallery (Enter pressed).
+T('computer: no walk joystick is shown', async () => {
+  const r = await page.evaluate(() => { const el = document.getElementById('stick'); return { has: !!el, display: el && getComputedStyle(el).display, touch: document.body.classList.contains('touch'), on: !!el && el.classList.contains('on') }; });
+  assert.ok(r.has, 'the page has no #stick element at all (the phone joystick is gone?)');
+  assert.ok(!r.touch && r.display === 'none' && !r.on, `a computer shows the phone joystick: ${JSON.stringify(r)}`);
+});
