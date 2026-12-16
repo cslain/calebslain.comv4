@@ -54,10 +54,13 @@ def build(lab):
     if not snd:
         raise SystemExit('make-lab1: the page\'s sound switch (M key) was not found')
     cls = ','.join('%s:%s' % (c, class_name(lab, c)) for c in CLASSES)
+    ec = re.search(r'([\w$]+)=class\{constructor\(e,t\)\{if\(this\.renderer=e,this\._pixelRatio=e\.getPixelRatio\(\)', lab)   # EffectComposer (features/camera.js)
+    if not ec:
+        raise SystemExit('make-lab1: the page\'s EffectComposer class was not found')
     # audio(): the page's AudioContext (created or resumed as the page does); bus(): the page's compressor the other sounds go through;
     # on(): whether sound is on (the M key and ?mute=1)
-    return ('window.__L1G={v:1,C:{%s},ft:%s,rn:%s,eye:()=>%s,inWhite:()=>%s(),audio:()=>%s(),bus:()=>%s,on:()=>%s},'
-            % (cls, ft, rn, eye, inwhite, audio, bus, snd.group(1)))
+    return ('window.__L1G={v:1,C:{%s},ft:%s,rn:%s,eye:()=>%s,inWhite:()=>%s(),audio:()=>%s(),bus:()=>%s,on:()=>%s,EC:%s},'
+            % (cls, ft, rn, eye, inwhite, audio, bus, snd.group(1), ec.group(1)))
 
 
 def make():

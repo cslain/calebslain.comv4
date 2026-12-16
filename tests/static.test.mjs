@@ -145,3 +145,25 @@ test('lab1: only the fork, its files and the tools/tests change (live page, data
   const bad = diff.split('\n').filter(f => /^(index\.html|data\/|media\/|sphere\/|lab\/)/.test(f));
   assert.deepEqual(bad, []);
 });
+
+// LAB.1 item 1, the camera finish (lab1/features/camera.js). The rendering checks are in tests/lab1-camera.test.mjs.
+test('lab1 camera: has a switch, and with the switch off nothing of it is loaded', () => {
+  const l = read('lab1/lab1.js'), page = read('lab1/index.html');
+  assert.match(l, /camera: \{ file: '\.\/features\/camera\.js', on: true \}/, 'no camera line in FEATURES');
+  assert.ok(exists('lab1/features/camera.js'));
+  // a feature file is reached only through the dynamic import in lab1.js, which runs for switched-on features only
+  assert.equal(l.split('import(').length - 1, 1, 'lab1.js has more than its one dynamic import');
+  assert.match(l, /const names = Object\.keys\(FEATURES\)\.filter\(n => state\.features\[n\] === 'on'\)/);
+  assert.match(l, /await import\(FEATURES\[n\]\.file\)/);
+  for (const [f, s] of [['lab1/index.html', page], ['lab1/three-bridge.js', read('lab1/three-bridge.js')]]) assert.ok(!/camera\.js/.test(s), f + ' names camera.js');
+  assert.ok(!/from\s+['"][^'"]*features\//.test(l), 'lab1.js imports a feature statically');
+});
+test('lab1 camera: no second three.js, no keys, no onBeforeCompile, off on phones unless asked', () => {
+  const s = read('lab1/features/camera.js');
+  assert.ok(!/^\s*import\s|\bimport\(|\bfrom\s+['"]|jsdelivr|unpkg|three\.module/m.test(s), 'camera.js loads something (it must use the page\'s own three.js through ctx)');
+  assert.ok(!/addEventListener\(\s*['"]key/.test(s), 'camera.js listens for keys');
+  assert.ok(!/onBeforeCompile/.test(s), 'camera.js uses onBeforeCompile (then it needs its own customProgramCacheKey)');
+  const guard = s.indexOf("if (phone && ctx.arg('camera') === null)"), firstBuild = s.search(/proto\.render = function|new WeakMap/);
+  assert.ok(guard > 0 && guard < firstBuild, 'the phone check does not come before anything is built');
+  assert.match(read('lab1/index.html'), /window\.__L1G=\{[^;]*,EC:[\w$]+\}/, 'the page does not hand over its picture-chain class');
+});
