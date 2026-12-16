@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-0828-pre-phone-tap",
-  "label": "pre phone tap",
-  "note": "before the phone tap fix and start positions",
-  "date": "Dec 16, 08:28 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1216-0845-pre-train-exterior-phone",
   "label": "pre train exterior phone",
   "note": "before the phone view outside the train",
@@ -100,6 +92,14 @@
   "label": "pre door phone bugs",
   "note": "before the stairs freeze, pad stall and door settings fixes",
   "date": "Dec 16, 17:39 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1216-2052-pre-gl-loss",
+  "label": "pre gl loss",
+  "note": "before the graphics-loss and app-switching fixes",
+  "date": "Dec 16, 20:52 Tokyo",
   "commit": "",
   "pin": false
  }

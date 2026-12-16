@@ -28,5 +28,18 @@ export async function difference(page, a, b) {
   }, [a.toString('base64'), b.toString('base64')]);
 }
 
+// The same on a coarse grid (cols x rows blocks, each the mean colour of its area): for pictures whose detail moves (scenery passing a
+// train window) but whose overall light and colour must be the same. A black or flat picture against a drawn one scores about 100.
+export async function differenceBlocks(page, a, b, cols = 2, rows = 2) {
+  return page.evaluate(async ([x, y, cols, rows]) => {
+    const load = async s => createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob());
+    const [i, j] = await Promise.all([load(x), load(y)]);
+    const get = im => { const c = new OffscreenCanvas(cols, rows); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, cols, rows); return g.getImageData(0, 0, cols, rows).data; };
+    const p = get(i), q = get(j); let s = 0;
+    for (let k = 0; k < p.length; k += 4) s += Math.abs(p[k] - q[k]) + Math.abs(p[k + 1] - q[k + 1]) + Math.abs(p[k + 2] - q[k + 2]);
+    return +(s / (p.length / 4) / 3).toFixed(2);
+  }, [a.toString('base64'), b.toString('base64'), cols, rows]);
+}
+
 // A picture counts as "drawn" when it has plenty of colours and real contrast.
 export const looksDrawn = a => a.colours > 150 && a.std > 12;
