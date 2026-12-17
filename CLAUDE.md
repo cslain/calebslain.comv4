@@ -97,4 +97,5 @@ Code rules that have each cost a day (full list in `claude/lab-todo.md`): every 
 | `claude/headless-render-setup.md` | How to render the site without a GPU |
 | `claude/bruno-simon-lessons.md` | Why the site lags and what smooth three.js sites do |
 | `claude/site-handoff-log.md` | The running log across chats |
+| `docs/achievements.md` (this repo) | Slain's running list of secret achievements (curiosity trophies). Add new ones there when he names them |
 | `claude/calebslain-site-data.json`, the project-pages docs | Projects, credits, press and awards carried over from 3.5 |

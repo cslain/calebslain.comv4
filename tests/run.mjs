@@ -51,12 +51,14 @@ jobs.push(['phone-load', 'tests/phone-load.test.mjs', {}]);   // phone-load meas
   { TARGET: t === 'lab-films' ? 'lab' : t, GROUP: t === 'lab-films' ? 'films' : 'core', PORT: String(basePort + i) }]));
 // The phone target also walks the lab to the lock door and checks its memory (tests/phone-memory.test.mjs, Dec 16 iPhone crash).
 if (targets.includes('phone')) jobs.push(['phone-memory', 'tests/phone-memory.test.mjs', { PORT: String(basePort + 5) }]);
-// Phone touch (a tap in the stick's half opens a painting) and the lab's ?at= start positions (tests/phone-tap.test.mjs).
+// Phone touch (the permanent joystick walks, everywhere else looks and taps) and the lab's ?at= start positions (tests/phone-tap.test.mjs).
 if (targets.includes('phone')) jobs.push(['phone-switches', 'tests/phone-switches.test.mjs', { PORT: String(basePort + 7) }]);
 // The seated piano keys and the piano sign, computer and phone (tests/piano.test.mjs). Lab only; runs with the lab target, one browser at a time.
 if (targets.includes('lab')) jobs.push(['piano', 'tests/piano.test.mjs', { PORT: String(basePort + 8) }]);
 // Jump (Space), crouch (C), Return or P for the portfolio view, Shift+P for the lab radio (docs/todo.md row 23; tests/jump-crouch.test.mjs). Lab only.
 if (targets.includes('lab')) jobs.push(['jump-crouch', 'tests/jump-crouch.test.mjs', { PORT: String(basePort + 17) }]);
+// The starting view (tests/start-view.test.mjs): the hall's diagonal pose, not down the train. Lab only.
+if (targets.includes('lab')) jobs.push(['start-view', 'tests/start-view.test.mjs', { PORT: String(basePort + 40) }]);
 // The lock door and its stairs on a phone: the stairwell picture, the pad's Enter, the door's start (tests/phone-door.test.mjs, Dec 17 iPhone reports).
 if (targets.includes('phone')) jobs.push(['phone-door', 'tests/phone-door.test.mjs', { PORT: String(basePort + 15) }]);
 // The white gallery's films on a phone placed there by ?at=white, clean and after a graphics loss and reload (tests/phone-white-films.test.mjs, Dec 17 iPhone report).
@@ -71,6 +73,7 @@ if (targets.includes('phone')) jobs.push(['phone-low-start', 'tests/phone-low-st
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);
 if (targets.includes('phone')) jobs.push(['phone-stair-walls', 'tests/phone-stair-walls.test.mjs', { PORT: String(basePort + 32) }]);   // the stairway's side walls are the wood panelling (Dec 17)
 if (targets.includes('phone')) jobs.push(['phone-pad-enter', 'tests/phone-pad-enter.test.mjs', { PORT: String(basePort + 31) }]);
+if (targets.includes('phone')) jobs.push(['phone-door-thumb', 'tests/phone-door-thumb.test.mjs', { PORT: String(basePort + 35) }]);   // the still of the green door stands in until the live door is shown
 if (targets.includes('phone')) jobs.push(['phone-pad-round2', 'tests/phone-pad-round2.test.mjs', { PORT: String(basePort + 34) }]);   // tap off the pad hands control back; no guide for a new visitor
 // Checks for fixes published without a test (docs/todo.md rows 8, 9, 11, 16, 17): the lock door closed on a fresh profile, ENTER answering
 // at once, no debug boxes on the plain address, the waterfall's muffle, the pieces card on one line (tests/published-*.test.mjs).
@@ -82,10 +85,14 @@ if (targets.includes('lab')) jobs.push(['gl-loss-computer', 'tests/gl-loss.test.
 if (targets.includes('phone')) jobs.push(['gl-loss-phone', 'tests/gl-loss.test.mjs', { PORT: String(basePort + 12), GL_GROUP: 'phone' }]);
 // LAB.1 (fork and gun, tests/lab1-gun.test.mjs): only with --only=lab1, never in the default run. Three browsers, one at a time.
 if (targets.includes('lab1')) jobs.push(['lab1', 'tests/lab1-gun.test.mjs', { PORT: String(basePort + 9) }]);
+if (targets.includes('lab1')) jobs.push(['lab1-sound', 'tests/lab1-gun-sound.test.mjs', { PORT: String(basePort + 13) }]);   // the gun's recorded shot, rendered offline
+if (targets.includes('lab1')) jobs.push(['lab1-phone', 'tests/lab1-gun-phone.test.mjs', { PORT: String(basePort + 14) }]);   // the gun on a phone: tap fires, DROP, held pose
 if (targets.includes('lab1')) jobs.push(['lab1-camera', 'tests/lab1-camera.test.mjs', { PORT: String(basePort + 10) }]);   // item 1, the camera finish
 if (targets.includes('lab1')) jobs.push(['lab1-reflect', 'tests/lab1-reflect.test.mjs', { PORT: String(basePort + 11) }]);   // item 8, reflections captured once
 if (targets.includes('phone')) jobs.push(['phone-data-first', 'tests/phone-data-first.test.mjs', {}]);   // data asked for first, films held until it is in (docs/phone-load.md fix 1), own server
 if (targets.includes('phone')) jobs.push(['phone-tap', 'tests/phone-tap.test.mjs', { PORT: String(basePort + 6) }]);
+// The phone toggle row (RUN, LIGHT) bottom right, and none on a computer (Dec 17).
+if (targets.includes('phone')) { jobs.push(['phone-toggles', 'tests/phone-toggles.test.mjs', { PORT: String(basePort + 21) }]); jobs.push(['phone-toggles-computer', 'tests/phone-toggles-computer.test.mjs', { PORT: String(basePort + 22) }]); }
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
 // by the memory limit on a 14 GB box, so one at a time is the default; TEST_PARALLEL=2 or 3 opts in.
 const width = serial ? 1 : Math.max(1, +process.env.TEST_PARALLEL || 1);

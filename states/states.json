@@ -24,30 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1217-1024-pre-jump-crouch",
-  "label": "pre jump crouch",
-  "note": "before jump, crouch and portfolio keys",
-  "date": "Dec 17, 10:24 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1217-1106-pre-pad-enter",
-  "label": "pre pad enter",
-  "note": "before the pad Enter fix",
-  "date": "Dec 17, 11:06 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1217-1156-pre-white-pictures",
-  "label": "pre white pictures",
-  "note": "before the white gallery pictures fix",
-  "date": "Dec 17, 11:56 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1217-1208-pre-stair-walls",
   "label": "pre stair walls",
   "note": "before the stair walls fix",
@@ -88,10 +64,34 @@
   "pin": false
  },
  {
-  "dir": "1217-1525-pre-phone-diet",
-  "label": "pre phone diet",
-  "note": "before the phone memory diet",
-  "date": "Dec 17, 15:25 Tokyo",
+  "dir": "1217-1423-pre-phone-toggles",
+  "label": "pre phone toggles",
+  "note": "before phone toggles",
+  "date": "Dec 17, 14:23 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1528-pre-button-style",
+  "label": "pre button style",
+  "note": "before flat buttons and simpler joystick",
+  "date": "Dec 17, 15:28 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1535-pre-start-view",
+  "label": "pre start view",
+  "note": "before the new starting view",
+  "date": "Dec 17, 15:35 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1537-pre-recorder-films",
+  "label": "pre recorder films",
+  "note": "before the recorder and film restart fixes",
+  "date": "Dec 17, 15:37 Tokyo",
   "commit": "",
   "pin": false
  }
