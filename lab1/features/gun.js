@@ -187,7 +187,10 @@ export default function (ctx) {
   tip.style.cssText = css + 'left:50%;bottom:16%;transform:translateX(-50%);';
   document.body.append(tip); offs.push(() => tip.remove());
   let tipT = 0, tipTxt = '';
-  const say = (t, ms = 2600) => { tip.textContent = t; tipTxt = t; tip.style.opacity = 1; clearTimeout(tipT); tipT = setTimeout(() => { tip.style.opacity = 0; tipTxt = ''; }, ms); };
+  let toastT = 0;
+  const say = (t, ms = 2600) => {
+    if (touch) { const el = document.getElementById('toast'); if (el) { el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 3000); return; } }
+    tip.textContent = t; tipTxt = t; tip.style.opacity = 1; clearTimeout(tipT); tipT = setTimeout(() => { tip.style.opacity = 0; tipTxt = ''; }, ms); };
   const btn = (txt, st) => {
     const b = document.createElement('button');
     b.textContent = txt; b.type = 'button';
@@ -195,13 +198,47 @@ export default function (ctx) {
     document.body.append(b); offs.push(() => b.remove()); return b;
   };
   const bPick = touch ? btn('Pick up', 'left:50%;bottom:22%;transform:translateX(-50%);') : null;
-  const bFire = touch ? btn('Fire', 'right:22px;bottom:34%;padding:24px 22px;') : null;
-  const bBack = touch ? btn('Drop', 'right:22px;bottom:26%;background:rgba(4,19,12,.7);color:#bfffe0;border:1px solid #1eea8c;padding:10px 14px;') : null;
+  if (bPick) bPick.id = 'lab1-pick';
+  // DROP: one small button in the page's own RUN row (#tgls, bottom right), to the left of RUN, in the same style, shown only while the gun is held
+  let bBack = null;
   if (touch) {
-    for (const b of [bPick, bFire, bBack]) b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+    bPick.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
     bPick.addEventListener('click', e => { e.preventDefault(); pickUp(); });
-    bFire.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fire(); });
-    bBack.addEventListener('click', e => { e.preventDefault(); drop(); });
+    const row = document.getElementById('tgls');
+    if (row) {
+      bBack = document.createElement('button'); bBack.type = 'button'; bBack.textContent = 'Drop'; bBack.setAttribute('aria-label', 'Drop the gun'); bBack.id = 'lab1-drop'; bBack.style.display = 'none';
+      row.prepend(bBack); offs.push(() => bBack.remove());
+      bBack.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+      bBack.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); drop(); });
+    }
+  }
+  // phones: a short tap anywhere on the picture fires (under 10 px of travel, under half a second; not on a button or the joystick; a tap on a painting near enough to open
+  // still opens it). A drag looks around as before. Seen from the window first (capture), so the page's own tap handling does not run when the tap fired.
+  if (touch) {
+    const tp = { id: null, x: 0, y: 0, t: 0 };
+    const onUi = el => !!(el && el.closest && el.closest('button,#stick,#tgls,#modal,#about,#cat,#script,#radio,#keypad,#lockpad,#intro'));
+    on(window, 'touchstart', e => {
+      if (!S.held || uiOpen() || tp.id !== null || e.touches.length > 1) { tp.id = null; return; }
+      const t = e.changedTouches[0], st = document.getElementById('stick');
+      if (onUi(e.target)) return;
+      if (st && st.classList.contains('on')) { const r = st.getBoundingClientRect(); if (Math.hypot(t.clientX - (r.left + r.width / 2), t.clientY - (r.top + r.height / 2)) < 80) return; }
+      tp.id = t.identifier; tp.x = t.clientX; tp.y = t.clientY; tp.t = performance.now();
+    }, { capture: true, passive: true });
+    on(window, 'touchmove', e => { if (tp.id === null) return; for (const t of e.changedTouches) if (t.identifier === tp.id && Math.hypot(t.clientX - tp.x, t.clientY - tp.y) >= 10) tp.id = null; }, { capture: true, passive: true });
+    on(window, 'touchcancel', () => { tp.id = null; }, { capture: true, passive: true });
+    on(window, 'touchend', e => {
+      if (tp.id === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier !== tp.id) continue;
+        tp.id = null;
+        if (!S.held || uiOpen() || performance.now() - tp.t > 500 || Math.hypot(t.clientX - tp.x, t.clientY - tp.y) >= 10) return;
+        camera.updateMatrixWorld(); rc.setFromCamera(new T.Vector2(t.clientX / innerWidth * 2 - 1, -(t.clientY / innerHeight) * 2 + 1), camera);
+        const r = firstSolid(rc.ray.origin.clone(), rc.ray.direction.clone(), 40);
+        if (r && r.art && r.hit.distance < 6) return;                       // a painting within reach: the page opens it, as it always did
+        S.tapShots = (S.tapShots || 0) + 1; S.lastTap = (e.target && (e.target.id || e.target.tagName)) + ' ' + Math.round(t.clientX) + ',' + Math.round(t.clientY);
+        if (fire()) { e.stopImmediatePropagation(); e.preventDefault(); }
+      }
+    }, { capture: true });
   }
 
   // ---- what a ray may land on: the real, visible, solid things. Not the gun's own objects, not the page's light and sky shaders, not additive glows.
@@ -679,7 +716,8 @@ export default function (ctx) {
     gun.position.set(0, 0, 0); gun.rotation.set(0, 0, 0);
     glow.visible = false;
     rec.hammer = 1; rec.k = 0; rec.trig = 0;      // hammer cocked in hand
-    say(touch ? 'Tap FIRE. DROP puts it down' : 'Click to fire. U drops it', 4200);
+    if (touch) { fit.x = 0.1; fit.y = -0.12; fit.z = -0.45; fit.snap = 10; }
+    say(touch ? 'Tap to fire' : 'Click to fire. U drops it', 3000);
     ensureAudio();
     return true;
   }
@@ -760,6 +798,35 @@ export default function (ctx) {
   const hold = design === 'rifle'
     ? { x: 0.2, y: -0.2, z: -0.18, yaw: 0.05, pitch: 0.02, s: 1 }
     : { x: 0.15, y: -0.15, z: -0.45, yaw: 0.10, pitch: 0.05, s: 1, fx: 0.62, fy: 0.60, xmax: 0.26 };   // fx, fy: where it sits as a share of the half picture (right, down), so it is in the lower right corner on any screen shape (Slain, Dec 17: like a first-person game, not floating)
+  // Phones: the held gun is fitted to the screen, not to a fixed offset. Its projected rectangle is measured each frame and nudged until its right edge sits 12 px from the screen's
+  // right edge, its bottom edge just above the RUN row (the page's #tgls, whatever shape the phone is), and its width is a fixed share of the screen. So on any phone, either way
+  // up, it is in the lower right, clear of every button, large enough to read, with the barrel running up toward the crosshair.
+  const fit = { x: 0.1, y: -0.12, z: -0.45 }, fitRect = { l: 0, t: 0, r: 0, b: 0, w: 0, h: 0, ok: false };
+  const fv = new T.Vector3();
+  function measureRect() {
+    if (!pts) return false;
+    if (!fit.box) { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < pts.length; i += 3) for (let a = 0; a < 3; a++) { b[a] = Math.min(b[a], pts[i + a]); b[a + 3] = Math.max(b[a + 3], pts[i + a]); } fit.box = b; }
+    holder.updateMatrixWorld(true);
+    const W = innerWidth, H = innerHeight, b = fit.box; let l = 1e9, t = 1e9, r = -1e9, bt = -1e9;
+    for (const x of [b[0], b[3]]) for (const y of [b[1], b[4]]) for (const z of [b[2], b[5]]) {
+      fv.set(x, y, z).applyMatrix4(holder.matrixWorld).project(camera);
+      const px = (fv.x + 1) / 2 * W, py = (1 - fv.y) / 2 * H; l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); bt = Math.max(bt, py);
+    }
+    Object.assign(fitRect, { l, t, r, b: bt, w: r - l, h: bt - t, ok: true });
+    return true;
+  }
+  function clearBottom() {                                                  // how many px from the screen's bottom the gun must stay above (the RUN row, or a share of the screen if it is not shown)
+    const row = document.getElementById('tgls'), H = innerHeight;
+    if (row) { const r = row.getBoundingClientRect(); if (r.height > 0) return H - r.top + 10; }
+    return H * 0.16;
+  }
+  function fitStep(gain) {
+    if (!measureRect()) return;
+    const W = innerWidth, H = innerHeight, tw = Math.min(0.36 * W, 0.55 * H), d = -fit.z, mpp = 2 * Math.tan((camera.fov || 60) * Math.PI / 360) * d / H;   // metres per pixel at the gun's depth
+    fit.x += ((W - 12) - fitRect.r) * mpp * gain;
+    fit.y -= ((H - clearBottom()) - fitRect.b) * mpp * gain;
+    const nz = Math.max(0.22, Math.min(1.2, d * Math.pow(fitRect.w / tw, gain))); fit.z = -nz;
+  }
   const q = new T.Quaternion(), qa = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3();
   function follow(dt) {
     camera.updateMatrixWorld();
@@ -769,11 +836,13 @@ export default function (ctx) {
     const k = rec.k * rec.k;
     eu.set(hold.pitch + 0.2 * k, hold.yaw + 0.03 * k, 0.04 * k);
     qa.setFromEuler(eu);
-    let hx = hold.x, hy = hold.y;
-    if (hold.fx) { const hh = Math.tan((camera.fov || 60) * Math.PI / 360) * -hold.z, hw = hh * (camera.aspect || 1); hx = Math.min(hw * hold.fx, hold.xmax); hy = -hh * hold.fy; }
-    v3.set(hx, hy - 0.01 * k, hold.z + 0.06 * k).applyMatrix4(camera.matrixWorld);
+    let hx = hold.x, hy = hold.y, hz = hold.z;
+    if (touch) { hx = fit.x; hy = fit.y; hz = fit.z; }
+    else if (hold.fx) { const hh = Math.tan((camera.fov || 60) * Math.PI / 360) * -hold.z, hw = hh * (camera.aspect || 1); hx = Math.min(hw * hold.fx, hold.xmax); hy = -hh * hold.fy; }
+    v3.set(hx, hy - 0.01 * k, hz + 0.06 * k).applyMatrix4(camera.matrixWorld);
     holder.position.copy(v3);
     camera.getWorldQuaternion(q); holder.quaternion.copy(q).multiply(qa);
+    if (touch && k < 0.01) { fitStep(0.4); for (; fit.snap > 0; fit.snap--) { camera.getWorldQuaternion(q); v3.set(fit.x, fit.y, fit.z).applyMatrix4(camera.matrixWorld); holder.position.copy(v3); holder.quaternion.copy(q).multiply(qa); fitStep(0.8); } }
     if (hammer) hammer.rotation.x += ((rec.hammer * 0.65) - hammer.rotation.x) * Math.min(1, dt * 40);
     if (trig) trig.rotation.x += ((-rec.trig * 0.5) - trig.rotation.x) * Math.min(1, dt * 40);
     if (cyl) cyl.rotation.z += (rec.cylTo - cyl.rotation.z) * Math.min(1, dt * 14);
@@ -891,8 +960,8 @@ export default function (ctx) {
         const sc = Math.min(1.5, 0.5 + 0.11 * dd); glow.scale.set(sc, sc, 1); glow.material.opacity = Math.min(0.75, 0.28 + 0.14 * dd);
       }
     }
-    if (S.held) { if (bFire) { bFire.style.display = ctx.inWhite() ? 'none' : 'block'; bBack.style.display = bFire.style.display; } if (bPick) bPick.style.display = 'none'; return; }
-    if (bFire) { bFire.style.display = 'none'; bBack.style.display = 'none'; }
+    if (S.held) { if (bBack) bBack.style.display = ctx.inWhite() ? 'none' : ''; if (bPick) bPick.style.display = 'none'; return; }
+    if (bBack) bBack.style.display = 'none';
     const a = !uiOpen() && (touch ? near() : aimed());
     if (bPick) bPick.style.display = a ? 'block' : 'none';
     else if (a && !hintShown) { hintShown = true; say('Click to pick up', 1800); }
@@ -921,7 +990,7 @@ export default function (ctx) {
     return r && r.hit ? { gap: pv.y - r.hit.point.y, lowest: { x: pv.x, y: pv.y, z: pv.z }, surface: { x: r.hit.point.x, y: r.hit.point.y, z: r.hit.point.z }, object: r.hit.object.name || (r.hit.object.parent && r.hit.object.parent.name) || '' } : null;
   }
   L.gunApi = {
-    pickUp, drop, putBack: drop, fire, playShot: shot, flashHold: v => { S.flashHold = !!v; if (v) rec.flash = 1; else rec.flash = 0; }, aimed, near, clearHoles, contactGap, toRest,
+    pickUp, drop, putBack: drop, fire, heldRect: () => { if (!measureRect()) return null; return { ...fitRect }; }, fit: () => ({ ...fit }), playShot: shot, flashHold: v => { S.flashHold = !!v; if (v) rec.flash = 1; else rec.flash = 0; }, aimed, near, clearHoles, contactGap, toRest,
     parts: () => { const m = new Set(), mat = new Set(); gun && gun.traverse(o => { if (o.isMesh) { m.add(o); mat.add(o.material); } }); return { meshes: m.size, materials: mat.size }; },
     rest: () => S.rest, at: () => at.clone(), gun: () => gun, holder: () => holder, gunScene: () => gunScene,
     holes: () => holes.list.filter(r => !r.fade).map(r => ({ x: r.x, y: r.y, z: r.z, nx: r.nx, ny: r.ny, nz: r.nz, kind: r.kind })),
