@@ -51,7 +51,7 @@ jobs.push(['phone-load', 'tests/phone-load.test.mjs', {}]);   // phone-load meas
   { TARGET: t === 'lab-films' ? 'lab' : t, GROUP: t === 'lab-films' ? 'films' : 'core', PORT: String(basePort + i) }]));
 // The phone target also walks the lab to the lock door and checks its memory (tests/phone-memory.test.mjs, Dec 16 iPhone crash).
 if (targets.includes('phone')) jobs.push(['phone-memory', 'tests/phone-memory.test.mjs', { PORT: String(basePort + 5) }]);
-// Phone touch (a tap in the stick's half opens a painting) and the lab's ?at= start positions (tests/phone-tap.test.mjs).
+// Phone touch (the permanent joystick walks, everywhere else looks and taps) and the lab's ?at= start positions (tests/phone-tap.test.mjs).
 if (targets.includes('phone')) jobs.push(['phone-switches', 'tests/phone-switches.test.mjs', { PORT: String(basePort + 7) }]);
 // The seated piano keys and the piano sign, computer and phone (tests/piano.test.mjs). Lab only; runs with the lab target, one browser at a time.
 if (targets.includes('lab')) jobs.push(['piano', 'tests/piano.test.mjs', { PORT: String(basePort + 8) }]);
