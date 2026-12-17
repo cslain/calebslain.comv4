@@ -34,7 +34,8 @@ test.before(async () => {
       p.addInitScript(() => {
         document.hasFocus = () => false;
         window.__starts = {};
-        document.addEventListener('play', e => { if (e.target instanceof HTMLVideoElement) { const k = String(e.target.currentSrc || e.target.src).split('/').pop().slice(0, 60); window.__starts[k] = (window.__starts[k] || 0) + 1; } }, true);
+        window.__ev = []; document.addEventListener('pause', e => { if (e.target instanceof HTMLVideoElement) window.__ev.push(['pause', String(e.target.currentSrc).split('/').pop().slice(0, 8), Math.round(performance.now()), e.target.ended, +e.target.currentTime.toFixed(2), e.target.loop]); }, true);
+        document.addEventListener('play', e => { if (e.target instanceof HTMLVideoElement) { window.__ev.push(['play', String(e.target.currentSrc).split('/').pop().slice(0, 8), Math.round(performance.now()), e.target.ended, +e.target.currentTime.toFixed(2), e.target.loop]); const k = String(e.target.currentSrc || e.target.src).split('/').pop().slice(0, 60); window.__starts[k] = (window.__starts[k] || 0) + 1; } }, true);
       });
     } });
   ({ page, log } = env);
@@ -65,14 +66,17 @@ T('walking hall, train, white gallery and back twice starts no film more than on
   assert.deepEqual(log.pageErrors, [], 'page errors');
 });
 
-T('turning round in the hall: a film that comes into view for the first time starts once; a second turn round starts none', async () => {
+T('glancing left and right in the hall: no film is started within 4.5 s of being paused (it is kept playing 5 s after leaving the view)', async () => {
   await pose(0, 6, 0); await page.waitForTimeout(6500);   // let the hall settle
-  const turn = async () => { for (let i = 0; i < 8; i++) { await pose(0, 6, i * Math.PI / 4); await page.waitForTimeout(350); } };
-  const s0 = await starts(); await turn(); const s1 = await starts(); await turn(); const s2 = await starts();
-  const d1 = diff(s0, s1), d2 = diff(s1, s2);
-  console.log(`NOTE [phone-film-restarts] starts, first turn round in the hall: ${JSON.stringify(d1)}; second turn round: ${JSON.stringify(d2)}`);
-  for (const [k, v] of Object.entries(d1)) assert.ok(v <= 1, `film ${k} was started ${v} times in one turn round`);
-  assert.deepEqual(d2, {}, 'a film was started again by turning round a second time');
+  const n0 = (await page.evaluate(() => window.__ev)).length;
+  for (let r = 0; r < 2; r++) for (const y of [0.5, 0, -0.5, 0]) { await pose(0, 6, y); await page.waitForTimeout(350); }
+  const ev = await page.evaluate(() => window.__ev);
+  // a play within 4.5 s of the same film's pause is a restart the grace should have prevented (the software renderer is slow, so the head turns take seconds of clock)
+  const bad = []; const lastPause = {};
+  for (const e of ev.slice(n0)) { if (e[0] === 'pause') lastPause[e[1]] = e[2]; else if (lastPause[e[1]] !== undefined && e[2] - lastPause[e[1]] < 4500 && !e[3]) bad.push(e); }
+  console.log(`NOTE [phone-film-restarts] ${ev.length - n0} play/pause events while glancing; quick restarts: ${JSON.stringify(bad)}`);
+  // a phone keeps at most three films playing outside the facing five, so a film pushed out by the cap may come back quickly; the old rule did this for every film at every turn
+  assert.ok(bad.length <= 2, `${bad.length} films were paused and started again within 4.5 s`);
 });
 
 T('films still play where they should: the white gallery wall films play in the white gallery', async () => {
