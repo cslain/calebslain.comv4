@@ -15,8 +15,8 @@ import { makeTHREE } from './three-bridge.js';
 
 const FEATURES = {
   gun: { file: './features/gun.js', on: true },
-  camera: { file: './features/camera.js', on: true },   // item 1, the camera finish (?camera=0.5 half strength)
-  reflect: { file: './features/reflect.js', on: true }, // item 8, reflections captured once (?reflect=0.5 half strength)
+  camera: { file: './features/camera.js', on: false },  // item 1, the camera finish. Off by default (Slain, Dec 17: no visible difference); ?camera=1 turns it on
+  reflect: { file: './features/reflect.js', on: false }, // item 8, reflections. Off by default (Slain, Dec 17: no visible difference); ?reflect=1 turns it on
 };
 
 const q = new URLSearchParams(location.search);
