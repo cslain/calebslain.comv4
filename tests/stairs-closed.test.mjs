@@ -11,9 +11,10 @@
 //      before the door opens, after the pad opened it, after it is closed again, after unlock() opened it
 //   2. from ten spots down the stairs and in the room, rays in every direction (1,152 a spot): none meets a black-space piece, none meets nothing,
 //      none ends outside the stairwell, the room at its foot, or the train seen through the doorway
-//   3. pictures from seven spots looking down, up, left, right and back: over the cells that are wall, ceiling, step or room (the door leaf and the
-//      train through the doorway are left out) almost none is near black or neon green. The picture check is what catches a hole that the rays
-//      cannot see (a surface the shader drops).
+//   3. pictures from seven spots looking down, up, left, right and back: over the cells that are wall, ceiling or step (the door leaf, the train
+//      through the doorway and the room are left out) nearly all are wood coloured (more red than green) and almost none neon green. Pictures in
+//      which the open door leaf itself takes more than 2% are not judged by colour (its glow spills on the wood). The picture check is what
+//      catches a hole that the rays cannot see (a surface the shader drops).
 // Both ways of opening (the solved pad, and unlock()) are checked in the same visit. Progress is printed with the seconds since the start.
 // Headless Chromium with software rendering, not Safari. STAIRS_PROFILES=computer|phone runs one; STAIRS_SHOTS=<folder> moves the pictures.
 import test from 'node:test';
@@ -30,7 +31,7 @@ const OUT = path.resolve(root, process.env.STAIRS_SHOTS || 'tests/.out/stairs-cl
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const [VW, VH] = (process.env.STAIRS_VIEWPORT || '1440x900').split('x').map(Number);
-const BLACK_MAX = +process.env.STAIRS_BLACK_MAX || 0.04, NEON_MAX = +process.env.STAIRS_NEON_MAX || 0.01;   // set against the pictures of Dec 17, see tests/README.md
+const COLD_MAX = +process.env.STAIRS_COLD_MAX || 0.08, NEON_MAX = +process.env.STAIRS_NEON_MAX || 0.01, DOOR_SKIP = 0.02;   // set against the pictures of Dec 17, see tests/README.md
 const SPOTS = [1.3, 1.6, 1.9, 2.4, 2.9, 3.4, 3.9, 4.4, 4.9, 5.25, 5.8, 6.6];   // x down the stairs (they run from 1.65 to 5.29), then the room
 const SHOT_X = [1.3, 1.9, 2.5, 3.1, 3.9, 4.6, 5.25];
 const D = -Math.PI / 2, U = Math.PI / 2;
@@ -105,8 +106,9 @@ for (const profile of (process.env.STAIRS_PROFILES || 'computer,phone').split(',
     for (const n of names) { const v = r.views[n];
       if (v.V) bad.push(`${n}: a black-space piece is the first surface under ${v.V} cells of the picture`);
       if (v.open) bad.push(`${n}: nothing under ${v.open} cells of the picture`);
-      if (v.black > BLACK_MAX) bad.push(`${n}: ${(v.black * 100).toFixed(1)}% of the wall, ceiling and room cells are near black (limit ${BLACK_MAX * 100}%)`);
-      if (v.neon > NEON_MAX) bad.push(`${n}: ${(v.neon * 100).toFixed(1)}% of the wall, ceiling and room cells are neon green (limit ${NEON_MAX * 100}%)`); }
+      if (v.doorShare > DOOR_SKIP) continue;   // the open door leaf is in the picture: its glow spills on the wood beside it
+      if (v.cold > COLD_MAX) bad.push(`${n}: ${(v.cold * 100).toFixed(1)}% of the wall, ceiling and step cells are not wood coloured (limit ${COLD_MAX * 100}%)`);
+      if (v.neon > NEON_MAX) bad.push(`${n}: ${(v.neon * 100).toFixed(1)}% of the wall, ceiling and step cells are neon green (limit ${NEON_MAX * 100}%)`); }
     assert.deepEqual(bad, [], 'the stairwell is not closed wood:\n' + bad.join('\n'));
     assert.deepEqual(r.pageErrors, []);
   });

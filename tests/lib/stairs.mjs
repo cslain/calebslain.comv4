@@ -86,10 +86,13 @@ export const CELLS = `async ([b64, cols, rows]) => {
     row.push([bl / 64, ne / 64, Math.round(r / 64), Math.round(g / 64), Math.round(b / 64)]) } out.push(row) }
   return out }`;
 
-// One picture against its grid: over the cells that are wall, step or room (not the door leaf, not the train through the doorway), the share that is
-// mostly near black and the share that is mostly neon green; and how many cells have a black-space piece or nothing at all under them.
+// One picture against its grid. Brightness cannot tell the star field from the stairwell's dark wood (both are dark), colour can: the panelling
+// is warm (more red than green) and the black space is green or grey. Over the cells that are wall, ceiling or step (not the door leaf, not the train
+// through the doorway, not the room with its green walls and rug): the share that is not warm ("cold") and the share that is mostly neon green.
+// doorShare is how much of the picture the open door leaf takes: its own glow spills on the wood around it, so the test skips the colour limits there.
+// Also how many cells have a black-space piece or nothing at all under them.
 export function judgeView(grid, cells) {
-  let n = 0, black = 0, neon = 0, V = 0, open = 0;
-  grid.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === 'V') V++; if (ch === '.') open++; if (ch !== 'w' && ch !== 'r' && ch !== 'V' && ch !== '.') return; n++; const c = cells[j][i]; if (c[0] > .6) black++; if (ch !== 'r' && c[1] > .4) neon++; }));
-  return { cells: n, black: +(black / Math.max(1, n)).toFixed(3), neon: +(neon / Math.max(1, n)).toFixed(3), V, open };
+  let n = 0, cold = 0, neon = 0, V = 0, open = 0, door = 0, all = 0;
+  grid.forEach((row, j) => [...row].forEach((ch, i) => { all++; if (ch === 'D') door++; if (ch === 'V') V++; if (ch === '.') open++; if (ch !== 'w' && ch !== 'V' && ch !== '.') return; n++; const c = cells[j][i]; if (c[3] >= c[2]) cold++; if (c[1] > .4) neon++; }));
+  return { cells: n, cold: +(cold / Math.max(1, n)).toFixed(3), neon: +(neon / Math.max(1, n)).toFixed(3), doorShare: +(door / all).toFixed(3), V, open };
 }
