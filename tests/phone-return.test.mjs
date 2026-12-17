@@ -102,7 +102,9 @@ T('back from another app with the picture gone dark: a cover goes up and the pag
   assert.equal(await page.evaluate(() => document.getElementById('ownnote')), null, 'the line is still up');
 });
 
-T('a second dark return within three minutes does not load the page again by itself: it asks for a tap', async () => {
+T('a second dark return within three minutes does not load the page again by itself: it asks, TRY AGAIN or LIGHTER MODE', async () => {
+  await open('lab/index.html', false);
+  await enter();
   await waitRef();
   // the page loaded itself again a few minutes ago on this slow machine (a load takes longer than the three minutes): say it was just now
   await page.evaluate(() => sessionStorage.setItem('cs_gl_reload', String(Date.now())));
@@ -111,9 +113,12 @@ T('a second dark return within three minutes does not load the page again by its
   await darken();
   await page.evaluate(() => window.__hide(false));
   await page.waitForFunction(() => !!document.getElementById('hccover'), null, { timeout: 600_000, polling: 250 });
-  assert.match(await cover(), /Tap to load/);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#hccover button')].map(b => b.textContent)), ['Try again', 'Lighter mode']);
   await page.waitForTimeout(15_000);
   assert.equal(await origin(), t0, 'the page loaded itself again a second time inside three minutes');
+  await page.click('#hccover button:nth-of-type(2)');
+  await page.waitForFunction(t0 => performance.timeOrigin !== t0, t0, { timeout: 180_000, polling: 100 });
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('cs_lighter')), '1', 'LIGHTER MODE was not kept');
 });
 
 T('Low Power Mode (frames 33 ms apart, a missed one 50): the quality stays; a phone that really draws 20 a second is still lowered', async () => {

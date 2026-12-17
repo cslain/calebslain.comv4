@@ -8,7 +8,8 @@
 //      every few seconds (so "older than ten minutes" means ten minutes of silence, not ten minutes since load: a crash an hour into a visit
 //      must still start the next load at Low);
 //   2. hidden clears the mark, back in front sets it again with a fresh time and gives the frame-rate watch its 90 frames of grace again;
-//   3. a mark left two minutes ago (a real crash) still starts the page at Low; a mark with no time on it (written by an older page) counts as a crash;
+//   3. one interrupted load (a mark left two minutes ago) never lowers the quality by itself; a second in a row inside five minutes holds the loading and shows a card,
+//      TRY AGAIN (Medium) or LIGHTER MODE (Low, kept for the tab); the count is cleared once the page has run a while; a mark with no time on it counts as interrupted;
 //   4. the saved place of a graphics-reset reload is gone from storage when the browser restores the page from its back-forward cache (pageshow, persisted).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,18 +71,47 @@ T('the saved place is dropped when the browser restores the page from its back-f
   assert.equal(await page.evaluate(() => sessionStorage.getItem('cs_gl_place')), null, 'the saved place survived a restore from the cache');
 });
 
-T('a mark left two minutes ago (a real crash) still starts the page at Low', async () => {
-  await page.evaluate(() => sessionStorage.setItem('__seed', JSON.stringify([120_000])));
+T('a first interrupted load (a mark left two minutes ago) does not lower the quality by itself; the count of interrupted loads is cleared once the page has run for a while', async () => {
+  await page.evaluate(() => { sessionStorage.removeItem('cs_crashes'); sessionStorage.setItem('__seed', JSON.stringify([120_000])); });
   await page.reload({ waitUntil: 'commit' });
   await ready();
-  assert.equal(await page.evaluate(() => window.__T('__LV0')), true, 'a two minute old mark was not taken for a crash');
-  assert.equal(await quality(), 'Low');
+  assert.equal(await page.evaluate(() => window.__T('__LV0')), true, 'a two minute old mark was not seen');
+  assert.equal(await quality(), 'Medium', 'one interrupted load lowered the quality');
+  assert.equal(await page.evaluate(() => document.getElementById('crashcard')), null, 'a card was shown after one interrupted load');
+  assert.equal(await page.evaluate(() => window.__CR), 1, 'the first interrupted load was not counted as one');
+  await page.waitForTimeout(8000);   // the page has been up for minutes: the heartbeat clears the count
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('cs_crashes')), null, 'the count of interrupted loads was not cleared');
 });
 
-T('a mark with no time on it (written by an older page) counts as a crash', async () => {
-  await page.evaluate(() => { sessionStorage.setItem('__seed', JSON.stringify([null])); sessionStorage.removeItem('__seeded'); });
+T('a second interrupted load in a row inside five minutes holds the loading and asks; LIGHTER MODE starts at Low and keeps it for the tab', async () => {
+  await page.evaluate(() => { sessionStorage.setItem('cs_crashes', JSON.stringify({ n: 1, t: Date.now() })); sessionStorage.setItem('__seed', JSON.stringify([120_000])); sessionStorage.removeItem('__seeded'); });
+  await page.reload({ waitUntil: 'commit' });
+  await page.waitForSelector('#crashcard', { timeout: 120_000 });
+  const label = await page.evaluate(() => [...document.querySelectorAll('#crashcard button')].map(b => b.textContent));
+  assert.deepEqual(label, ['Try again', 'Lighter mode']);
+  await page.waitForTimeout(15_000);
+  assert.equal(await page.evaluate(() => !!(window.__gallery && window.__gallery.ready)), false, 'the loading went on behind the card');
+  await page.click('#crashcard button:nth-of-type(2)');
+  await ready();
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('cs_lighter')), '1');
+  assert.equal(await quality(), 'Low');
+  assert.equal(await page.evaluate(() => document.getElementById('crashcard')), null);
+});
+
+T('TRY AGAIN starts at Medium and clears the count and the lighter mode', async () => {
+  await page.evaluate(() => { sessionStorage.removeItem('cs_lighter'); sessionStorage.setItem('cs_crashes', JSON.stringify({ n: 1, t: Date.now() })); sessionStorage.setItem('__seed', JSON.stringify([120_000])); sessionStorage.removeItem('__seeded'); });
+  await page.reload({ waitUntil: 'commit' });
+  await page.waitForSelector('#crashcard', { timeout: 120_000 });
+  await page.click('#crashcard button:nth-of-type(1)');
+  await ready();
+  assert.equal(await quality(), 'Medium');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('cs_lighter')), null);
+});
+
+T('a mark with no time on it (written by an older page) is an interrupted load, not a stale one: counted once, Medium', async () => {
+  await page.evaluate(() => { sessionStorage.removeItem('cs_crashes'); sessionStorage.setItem('__seed', JSON.stringify([null])); sessionStorage.removeItem('__seeded'); });
   await page.reload({ waitUntil: 'commit' });
   await ready();
   assert.equal(await page.evaluate(() => window.__T('__LV0')), true);
-  assert.equal(await quality(), 'Low');
+  assert.equal(await quality(), 'Medium');
 });
