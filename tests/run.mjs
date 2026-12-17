@@ -63,6 +63,7 @@ if (targets.includes('phone')) jobs.push(['phone-door', 'tests/phone-door.test.m
 if (targets.includes('phone')) jobs.push(['phone-white-films', 'tests/phone-white-films.test.mjs', { PORT: String(basePort + 18) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);
 if (targets.includes('phone')) jobs.push(['phone-pad-enter', 'tests/phone-pad-enter.test.mjs', { PORT: String(basePort + 31) }]);
+if (targets.includes('phone')) jobs.push(['phone-door-thumb', 'tests/phone-door-thumb.test.mjs', { PORT: String(basePort + 35) }]);   // the still of the green door stands in until the live door is shown
 if (targets.includes('phone')) jobs.push(['phone-pad-round2', 'tests/phone-pad-round2.test.mjs', { PORT: String(basePort + 34) }]);   // tap off the pad hands control back; no guide for a new visitor
 // Checks for fixes published without a test (docs/todo.md rows 8, 9, 11, 16, 17): the lock door closed on a fresh profile, ENTER answering
 // at once, no debug boxes on the plain address, the waterfall's muffle, the pieces card on one line (tests/published-*.test.mjs).
