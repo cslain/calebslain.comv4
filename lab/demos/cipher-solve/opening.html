@@ -8,19 +8,24 @@
  html,body{margin:0;height:100%;background:radial-gradient(120% 90% at 50% 40%,#06120c 0%,#010302 70%);color:#8dffc6;font:12px ui-monospace,Menlo,monospace;overflow:hidden;-webkit-tap-highlight-color:transparent}
  #note{position:fixed;left:0;right:0;top:max(8px,env(safe-area-inset-top));text-align:center;opacity:.8;z-index:70;pointer-events:none;padding:0 14px;line-height:1.5}
  #note b{color:#eafff4;font-weight:600}
- #ui{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));padding:0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;z-index:70}
+ #ui{position:fixed;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));padding:0 10px;z-index:70}
+ #row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+ /* the frame readout: a tiny switch under the buttons, off until tapped */
+ #fps{display:flex;gap:8px;align-items:center;justify-content:center;height:18px;margin-top:4px;font-size:10px;opacity:.75;white-space:nowrap}
+ #fps button{flex:none;padding:1px 8px;min-width:0;font-size:10px;opacity:.7} #fps button.on{opacity:1}
+ button i.ph{display:none}
  button{font:inherit;color:#b8ffd9;background:rgba(1,6,4,.82);border:1px solid rgba(30,234,140,.4);padding:8px 12px;border-radius:999px;cursor:pointer;letter-spacing:.04em;touch-action:manipulation}
  button:hover{background:rgba(30,234,140,.16)} button.on{border-color:#b8ffd9;background:rgba(30,234,140,.2);color:#eafff4}
  button i{font-style:normal;opacity:.6;margin-right:7px}
  #note .how{opacity:.6}
  /* a phone: one row of short buttons (letters only; the chosen one's name is in the note above), so nothing sits on the pad */
- @media (max-width:640px){#ui{gap:5px;flex-wrap:nowrap;bottom:max(6px,env(safe-area-inset-bottom))} button{padding:10px 0;min-width:37px;flex:0 1 auto} button:first-child{padding:10px 9px} button span{display:none} button i{margin:0;opacity:1} #note{top:max(4px,env(safe-area-inset-top));line-height:1.35} #note .how{display:none}}
+ @media (max-width:640px){#ui{bottom:max(4px,env(safe-area-inset-bottom))} #row{gap:4px;flex-wrap:nowrap} #row button{padding:10px 0;min-width:33px;flex:0 1 auto} button span{display:none} button i,button i.ph{display:inline;margin:0;opacity:1} #note{top:max(4px,env(safe-area-inset-top));line-height:1.35} #note .how{display:none}}
  body.clean #ui,body.clean #note{display:none}
 </style>
 </head>
 <body>
 <div id="note"></div>
-<div id="ui"></div>
+<div id="ui"><div id="row"></div><div id="fps"><button id="fpsb" type="button" title="Show how many frames each play drew">fps</button><span id="fpsout"></span></div></div>
 <script type="module">
 // The real lock pad (openLockPad from lab/worx/doors.js, fetched and run as it is) with the right code already set.
 // A button resets the pad and presses ENTER for you after a beat; or tap ENTER on the pad yourself. Tap the finished pad to set it again.
@@ -29,24 +34,38 @@ const q = new URLSearchParams(location.search);
 if (q.has('clean')) document.body.classList.add('clean');
 const reduced = q.has('reduced') ? q.get('reduced') !== '0' : matchMedia('(prefers-reduced-motion: reduce)').matches;
 const {openLockPad} = await loadRealPad();
-const ui = document.getElementById('ui'), note = document.getElementById('note');
-let cur = Math.min(OPENINGS.length - 1, Math.max(0, (+q.get('v') || 7) - 1)), rate = 1, seekT = null, s0 = 0, solved = false, timer = 0, opens = 0, swapping = false;
-HOOK.clock = real => { if (!solved) return real; s0 = seekT ?? real * rate; return s0; };
+const ui = document.getElementById('row'), fpsb = document.getElementById('fpsb'), fpsout = document.getElementById('fpsout'), note = document.getElementById('note');
+let cur = Math.min(OPENINGS.length - 1, Math.max(0, (+q.get('v') || 8) - 1)), rate = 1, seekT = null, s0 = 0, solved = false, timer = 0, opens = 0, swapping = false;
+// F and F2 read the solve clock at the time the browser gives the frame (the same for everything drawn in it), not at the moment the script
+// happens to run, so the motion is evenly spaced when the frames are. F2 runs that clock a quarter faster.
+HOOK.clock = real => { if (!solved) return real; const o = OPENINGS[cur], own = o.fn && o.fn.frame && !reduced && HOOK.ts ? Math.max(0, real - (performance.now() - HOOK.ts) / 1000) : real;
+  s0 = seekT ?? own * rate * (o.speed || 1); tick(); return s0; };
 HOOK.opening = (s, t, K) => { solved = true; const f = openingFor(cur, reduced); return f ? f(s, t, K) : null; };
-function open() { solved = false; s0 = 0; opens++; openLockPad('dial', () => { if (!swapping) open(); }); }
+HOOK.frame = (ok, K) => { const f = openingFor(cur, reduced); return f && f.frame ? f.frame(ok, K) : false; };
+// The frame readout. Every play is timed from the frame after ENTER to the end of the fall: how many frames were drawn, the average gap
+// between them and the longest. 16.7 ms is 60 frames a second, 8.3 is 120, 33 is 30. It is shown only when the fps switch is on.
+let run = null, stats = null, showFps = q.has('fps');
+function tick() { if (seekT != null || !run || run.done) return; run.t.push(HOOK.ts || performance.now()); if (s0 < durationFor(cur, reduced)) return; run.done = true;
+  const t = run.t, gaps = t.slice(1).map((v, i) => v - t[i]), sorted = [...gaps].sort((a, b) => a - b), mid = sorted[sorted.length >> 1] || 0;
+  stats = {variant: cur, tag: OPENINGS[cur].tag || 'Current', frames: t.length, seconds: (t[t.length - 1] - t[0]) / 1000, avg: gaps.reduce((a, b) => a + b, 0) / (gaps.length || 1), worst: sorted[sorted.length - 1] || 0, typical: mid, late: gaps.filter(v => v > mid * 1.5 + 1).length};
+  paint(); }
+function paint() { fpsb.classList.toggle('on', showFps); fpsout.textContent = !showFps ? '' : !stats ? 'play one to measure' : `${stats.tag}: ${stats.frames} frames \u00b7 avg ${stats.avg.toFixed(1)} \u00b7 worst ${stats.worst.toFixed(0)} ms \u00b7 ${stats.late} late`; }
+fpsb.onclick = () => { fpsb.blur(); showFps = !showFps; paint(); };
+function open() { solved = false; s0 = 0; opens++; run = {t: [], done: false}; openLockPad('dial', () => { if (!swapping) open(); }); }
 function setPad() { clearTimeout(timer); seekT = null; swapping = true; dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); swapping = false; open(); }
 function show(n) { cur = n; btns.forEach((b, i) => b.classList.toggle('on', i === cur)); const o = OPENINGS[cur];
   note.innerHTML = `<b>${o.tag ? o.tag + '. ' : ''}${o.name}</b> &nbsp;${reduced ? 'Reduced motion is on: a short fade replaces the animation.' : o.note}<br><span class="how">Tap a name to play it, or tap ENTER on the pad yourself. Tap the finished pad to set it again.</span>`; }
 function play(n, wait = 650) { show(n); setPad(); timer = setTimeout(() => window.__padSolve(), wait); }
 function seek(n, time) { show(n); setPad(); window.__padSolve(); solved = true; seekT = Math.max(0, time); s0 = seekT; }
-const btns = OPENINGS.map((o, i) => { const b = document.createElement('button'); b.innerHTML = o.tag ? `<i>${o.tag}</i><span>${o.name}</span>` : o.name; b.title = o.name; b.onclick = () => { b.blur(); play(i); }; ui.append(b); return b; });
+const btns = OPENINGS.map((o, i) => { const b = document.createElement('button'); b.innerHTML = o.tag ? `<i>${o.tag}</i><span>${o.name}</span>` : `<i class="ph">Now</i><span>${o.name}</span>`; b.title = o.name; b.onclick = () => { b.blur(); play(i); }; ui.append(b); return b; });
 const slow = document.createElement('button'); slow.innerHTML = '<i>\u00bd</i><span>Half speed</span>'; slow.onclick = () => { slow.blur(); rate = rate === 1 ? .5 : 1; slow.classList.toggle('on', rate !== 1); play(cur); }; ui.append(slow);
 // registered before the pad's own key handler, which swallows every key while the pad is up
-addEventListener('keydown', e => { if (!e.isTrusted) return; if (/^[1-7]$/.test(e.key)) play(+e.key - 1); else if (e.code === 'Space') { e.preventDefault(); play(cur); } }, true);
-show(cur); open();
+addEventListener('keydown', e => { if (!e.isTrusted) return; if (/^[1-9]$/.test(e.key)) play(+e.key - 1); else if (e.code === 'Space') { e.preventDefault(); play(cur); } }, true);
+show(cur); paint(); open();
 // for the tests, the frame strips and scrubbing from the console
 window.__padOpening = {
-  ready: true, reduced, names: OPENINGS.map(o => o.name), pre: OPENINGS.map(o => reduced ? 0 : o.pre), durations: OPENINGS.map((o, i) => durationFor(i, reduced)),
+  ready: true, reduced, names: OPENINGS.map(o => o.name), pre: OPENINGS.map(o => reduced ? 0 : o.pre), durations: OPENINGS.map((o, i) => durationFor(i, reduced)), tags: OPENINGS.map(o => o.tag), speeds: OPENINGS.map(o => o.speed || 1),
+  stats: () => stats, fps: on => { showFps = !!on; paint(); },
   hook: HOOK, play, seek, set: n => { show(n); setPad(); },
   state: () => ({variant: cur, solved, t: s0, done: solved && s0 >= durationFor(cur, reduced), opens, rate}),
 };
