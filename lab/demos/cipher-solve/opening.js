@@ -2,19 +2,17 @@
 // Demo only. Nothing in lab/worx or lab/index.html is changed.
 //
 // THE PAD AND THE FALL ARE THE REAL ONES. loadRealPad() fetches lab/worx/doors.js as text, lifts openLockPad out of it (with the few
-// top-level lines it needs) and runs that. Five small text swaps add hooks; each must match exactly once or the page throws, so the
+// top-level lines it needs) and runs that. A few small text swaps add hooks; each must match exactly once or the page throws, so the
 // demo cannot drift from the door without the test saying so:
 //   1. the rings can start on the right code (HOOK.preset), so the pad is one tap of ENTER from the solve;
-//   2. solvedFx asks HOOK.opening(s, t, K) first. null = today's opening, untouched. {hold:true} = the opening drew the whole
-//      frame. {s} = the opening drew the dial's exit; the real fall then draws on top with its clock set to s;
-//   3. with an opening in charge, today's rushing dial is skipped (fa = 0);
-//   4. and today's zooming lock character is skipped;
-//   5. the solve clock can be scrubbed or slowed (HOOK.clock).
+//   2. solvedFx asks padOpening(s, t, K) first (in the door, the opening picked by PAD_OPENING); the demo swaps that call for HOOK.opening(s, t, K).
+//      null = the old white flash, untouched. {hold:true} = the opening drew the whole frame. {s} = the opening drew the dial's exit; the real fall then
+//      draws on top with its clock set to s. (With an opening in charge the door skips the rushing dial and the zooming lock character.)
+//   3. the solve clock can be scrubbed or slowed (HOOK.clock).
 // With an opening in charge, the real code still draws every frame of the fall: the four glyphs, the line of light, the labels, the seal.
 //
-// HOW ONE GOES INTO lab/worx/doors.js LATER (after Slain picks): copy the chosen opening function and the helpers it uses into
-// openLockPad next to solvedFx, call it at the top of solvedFx as swap 2 does, and apply swaps 3 and 4. No new canvas, nothing kept
-// between frames.
+// DONE (Dec 17): D and D2 and A to C are now in lab/worx/doors.js (padOpening, chosen by PAD_OPENING at the top of that block, or ?padopen=D2 in the lab).
+// The copy there is a hand-kept copy of the drawing code below, with one addition: K.hint, so the exit matches a pad that shows no code hint.
 import GMETA from '../../worx/glyphs/glyphs.js';
 
 export const HOOK = {preset: true, opening: () => null, clock: null};
@@ -28,10 +26,9 @@ export async function loadRealPad() {
   const swap = (from, to, what) => { if (fn.split(from).length !== 2) throw new Error('opening demo: doors.js changed, hook not placed: ' + what); fn = fn.replace(from, () => to); };
   swap(`for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;`,
        `for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;if(HOOK.preset)rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n});`, 'preset');
-  swap(`function solvedFx(s,t){const HW=Wc/2-44,br=Math.sin(t*1.2),hit=Math.exp(-(((s-.07)/.06)**2));\n  fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s));`,
-       `function solvedFx(s,t){const __v=HOOK.opening(s,t,{x,cv,Wc,Hc,rings,CXd,CYd,CG,CY0,cglyph,glowText,hk});if(__v){if(__v.hold)return;s=__v.s}const HW=Wc/2-44,br=Math.sin(t*1.2),hit=__v?0:Math.exp(-(((s-.07)/.06)**2));\n  if(!__v){fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s))}`, 'opening');
-  swap(`fa=1-sg(.04,.42,s);`, `fa=__v?0:1-sg(.04,.42,s);`, 'dial rush');
-  swap(`fKanji('錠',1-sg(0,.18,s),zk,30,14);`, `if(!__v)fKanji('錠',1-sg(0,.18,s),zk,30,14);`, 'lock character');
+  swap(`padOpening(s,t,{`, `HOOK.opening(s,t,{`, 'opening');   // the door asks its own padOpening (PAD_OPENING); here the page's HOOK answers instead
+  swap(`padOpening.warm();`, ``, 'warm');   // the demo builds its own halo (prewarm)
+  if (!document.getElementById('codeis')) { const e = document.createElement('span'); e.id = 'codeis'; e.hidden = false; e.style.display = 'none'; document.body.append(e); }   // the pad shows its code hint only when the page says every piece is found; the demo says so
   swap(`since=(performance.now()-resT)/1000;`, `since=HOOK.clock?HOOK.clock((performance.now()-resT)/1000):(performance.now()-resT)/1000;`, 'clock');
   const head = [one(/^const GCELL=\{\};function glyphCell\(/, 'glyphCell'), one(/^function drawGlyph\(/, 'drawGlyph'), one(/^const TAU=Math\.PI\*2,G=/, 'TAU and G'),
     one(/^const sm=\(/, 'sm'), one(/^const wrap=/, 'wrap'), one(/^const BR_LINES=.*JFONT=/, 'JFONT'), one(/^const KPW=.*CODE=\[/, 'CODE'), one(/^const PAD_CODE=/, 'PAD_CODE')];

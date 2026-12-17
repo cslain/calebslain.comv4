@@ -899,21 +899,185 @@ let openT=null,eK=0,eLast=0;   /* when the door began to open, for the halos' li
 const PAD_CODE={dial:[3,7,11],dials:[1,9,0,7]};const UNLOCK={k:0,t0:null,cb:null};const KNUM=[...'〇一二三四五六七八九'];
 // the vault's face (Slain 09:44: "make it the HUM MOIRE"): the moiré door, built on its own for the vault leaf; its hum rises as you come near
 export function vaultFace(lit,sx=1,sy=1){const f=hum3(lit);f.g.traverse(o=>{if(o.userData.tubeBase){o.geometry.dispose();o.geometry=tubeGeo(.03,.012,H,sx,sy)}});return f}
+/* ---------- the pad's opening (the first beat once ENTER takes the right code). Slain, Dec 17: the old one flipped the pad to white and burst the dial outward, which read as a flash.
+   Chosen with PAD_OPENING below, or in the lab with ?padopen=D2 etc. These are the demo's openings (lab/demos/cipher-solve/opening.js, which tells how each looks), kept in
+   one IIFE so their short names stay out of the file. Each is opening(s0, t, K): s0 = seconds since ENTER, t = the pad's clock, K = what the pad draws with. It draws the pad's
+   exit and returns {hold:true} until the letters let go, then {s} for the real fall. K.hint says whether the pad was showing its code hint, so the exit matches what was on screen. */
+const PAD_OPENING='D';   // 'D' slow ripple (ENTER blooms, holds, then slides down and out), 'D2' (the same, ENTER fades where it sits), 'A' held breath, 'B' soft ripple, 'C' key press, 'current' the old white flash
+const padOpening=(()=>{const R={drawGlyph,CODE,TAU,G};
+const PALE = '#c8ffe4', MINT = '#8dffc6', EY = 545;   // EY: the height of the ENTER pill's centre
+const cl = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const ss = (a, b, v) => { const k = cl((v - a) / (b - a)); return k * k * (3 - 2 * k); };   // smoothstep
+const out3 = v => 1 - Math.pow(1 - cl(v), 3);
+
+// the ring lines and the 36 glyphs that are not the code. o.ringA(ri), o.glyphA(ri, q, px, py) and o.lift(...) (a pale pass over a glyph) give strengths
+function dial(K, o) {
+  const {x, rings, CXd, CYd} = K, {drawGlyph, CODE, TAU, G} = R, sc = o.scale ?? 1;
+  x.save(); x.translate(CXd, CYd); if (sc !== 1) x.scale(sc, sc);
+  rings.forEach((g, ri) => {
+    const ra = o.ringA(ri);
+    if (ra > 0) { x.save(); x.globalAlpha = ra; x.strokeStyle = o.ringStyle || G; x.lineWidth = 1.4; x.shadowColor = G; x.shadowBlur = 10; x.beginPath(); x.arc(0, 0, g.r, 0, TAU); x.stroke(); x.beginPath(); x.arc(0, 0, g.r + g.w, 0, TAU); x.stroke(); x.restore(); }
+    for (let q = 0; q < g.n; q++) {
+      if (q === CODE[ri]) continue;
+      const th = g.a + q / g.n * TAU, rr = g.r + g.w / 2, px = CXd + Math.sin(th) * rr, py = CYd - Math.cos(th) * rr, a = o.glyphA(ri, q, px, py);
+      if (a <= 0) continue;
+      x.save(); x.rotate(th); x.globalAlpha = a; drawGlyph(x, g.set, g.base + q, 0, -rr, g.w * .66, G);
+      const l = o.lift ? o.lift(ri, q, px, py) : 0; if (l > 0) { x.globalAlpha = l; drawGlyph(x, g.set, g.base + q, 0, -rr, g.w * .66, PALE); }
+      x.restore();
+    }
+  });
+  x.restore();
+}
+// the four code glyphs in the slot. k(i) 0 = as before the solve (green, breathing, dashed ring and brackets), 1 = exactly as the fall's first frame draws them (white, at rest)
+function code(K, t, k) {
+  const {x, CXd, CG, CY0, cglyph} = K, {drawGlyph, CODE, TAU, G} = R;
+  for (let i = 0; i < 4; i++) {
+    const g = CG(i), ri = 3 - i, py = CY0(i), kk = cl(k(i)), br = .5 + .5 * Math.sin(t * 4.2 + ri * 1.3), size = g.w * ((K.hint ? .72 * (1.12 + .3 * br) : .66) * (1 - kk) + .74 * kk);
+    if (kk < 1 && !K.hint) {   // pad showing no hint: the glyph in the slot is a plain ring glyph (alpha 1, a little glow, ring size) that settles to white
+      x.save(); x.globalAlpha = 1 - kk; x.shadowColor = G; x.shadowBlur = 7; drawGlyph(x, g.set, g.base + CODE[ri], CXd, py, g.w * .66 * (1 - kk) + g.w * .74 * kk, G); x.restore();
+    } else if (kk < 1) {
+      const a = 1 - kk;
+      x.save(); x.globalAlpha = a * a; x.translate(CXd, py); x.shadowColor = G; x.shadowBlur = 18 + 22 * br; x.strokeStyle = G; x.lineWidth = 1.6;
+      x.setLineDash([4, 3]); x.lineDashOffset = -t * 18; x.beginPath(); x.arc(0, 0, g.w * .62, 0, TAU); x.stroke(); x.setLineDash([]);
+      x.lineWidth = 2; x.rotate(t * .9 * (ri % 2 ? 1 : -1)); for (let q = 0; q < 4; q++) { x.rotate(TAU / 4); x.beginPath(); x.arc(0, 0, g.w * .8, -.28, .28); x.stroke(); } x.restore();
+      x.save(); x.globalAlpha = a; x.shadowColor = G; for (let n = 0; n < 3; n++) { x.shadowBlur = (14 + 20 * br) * (1 - n * .25); drawGlyph(x, g.set, g.base + CODE[ri], CXd, py, size, G); } x.restore();
+    }
+    cglyph(i, CXd, py, size, kk, '#ffffff', 16);
+  }
+}
+function slot(K, a, style) {
+  if (a <= 0) return; const {x, rings, CXd, CYd} = K, {TAU, G} = R, sw = TAU / 10, ro = rings[3].r + rings[3].w + 5, rin = rings[0].r - 3, a0 = -Math.PI / 2 - sw / 2, a1 = -Math.PI / 2 + sw / 2;
+  x.save(); x.translate(CXd, CYd); x.beginPath(); x.arc(0, 0, ro, a0, a1); x.arc(0, 0, rin, a1, a0, true); x.closePath(); x.globalAlpha = .08 * a; x.fillStyle = G; x.fill(); x.globalAlpha = a;
+  x.strokeStyle = style || PALE; x.lineWidth = 1.2; x.shadowColor = G; x.shadowBlur = 10; x.lineJoin = 'round'; x.stroke(); x.shadowBlur = 0;
+  x.fillStyle = style || PALE; x.beginPath(); x.moveTo(0, -ro - 5); x.lineTo(-6, -ro - 15); x.lineTo(6, -ro - 15); x.closePath(); x.fill(); x.restore();
+}
+function kanji(K, a) { if (a <= 0) return; const {x, CXd, CYd, glowText} = K; x.save(); x.globalAlpha = a; glowText('錠', CXd, CYd + 1, 30, MINT, 14); x.restore(); }
+function rule(K, a, style) { if (a <= 0) return; const {x, Wc} = K; x.save(); x.strokeStyle = style || R.G; x.globalAlpha = a; x.lineWidth = 1; x.beginPath(); x.moveTo(44, 496); x.lineTo(Wc - 44, 496); x.stroke(); x.restore(); }
+const pillPath = (x, Wc, grow = 0) => { const bx0 = Wc / 2 - 86 - grow, by0 = 522 - grow, bw = 172 + 2 * grow, bh = 46 + 2 * grow, rr = 23 + grow; x.beginPath(); x.moveTo(bx0 + rr, by0); x.arcTo(bx0 + bw, by0, bx0 + bw, by0 + bh, rr); x.arcTo(bx0 + bw, by0 + bh, bx0, by0 + bh, rr); x.arcTo(bx0, by0 + bh, bx0, by0, rr); x.arcTo(bx0, by0, bx0 + bw, by0, rr); x.closePath(); };
+// the ENTER pill. lit 0..1 is the look it has under the pointer; press 0..1 sinks it a little toward its own centre
+function pill(K, a, lit = 0, press = 0) {
+  if (a <= 0) return; const {x, Wc, glowText} = K, {G} = R, k = 1 - .035 * press;
+  x.save(); x.translate(Wc / 2, EY); x.scale(k, k); x.translate(-Wc / 2, -EY);
+  x.save(); pillPath(x, Wc); x.globalAlpha = (.08 + .16 * lit) * a; x.fillStyle = G; x.fill(); x.globalAlpha = a; x.strokeStyle = G; x.lineWidth = 1.4 + .6 * lit; x.shadowColor = G; x.shadowBlur = 10 + 12 * lit; x.stroke();
+  if (lit > .01) { x.globalAlpha = lit * a; x.strokeStyle = PALE; x.stroke(); } x.restore();
+  x.save(); x.globalAlpha = a; glowText('ENTER   入', Wc / 2, 546, 17, MINT, 14 + 6 * lit); if (lit > .01) { x.globalAlpha = lit * a; glowText('ENTER   入', Wc / 2, 546, 17, '#ffffff', 20); } x.restore();
+  x.restore();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// The openings. Each is opening(s0, t, K): s0 = seconds since ENTER, t = the pad's own clock (drives the breathing).
+// It draws the pad's exit and returns {hold:true} until the letters let go, then {s: s0 - pre} for the real fall.
+
+// A. HELD BREATH. Everything answers together and quietly: the pad dims a little and draws in about two pixels, the dashed rings and
+//    brackets round the four code glyphs fade as the glyphs settle from green to white, ENTER sinks and goes. Then it breathes out:
+//    the letters start down, and the dial drifts open by a hair and fades in place.
+function heldBreath(s0, t, K) {
+  const PRE = .3, u = s0 - PRE, k = ss(0, PRE, s0), gone = ss(0, .55, u);
+  dial(K, {scale: 1 - .012 * k + .03 * out3(u / 1.1), ringA: () => (1 - .25 * k) * (1 - gone), glyphA: () => (.42 - .14 * k) * (1 - ss(0, .5, u))});
+  slot(K, (1 - .2 * k) * (1 - ss(0, .32, u))); kanji(K, (1 - .25 * k) * (1 - ss(0, .36, u))); rule(K, .35 * (1 - ss(.05, .45, u)));
+  pill(K, 1 - ss(.1, .4, s0), Math.max(K.hk * (1 - ss(.05, .3, s0)), .8 * Math.sin(Math.PI * cl(s0 / .24))), Math.sin(Math.PI * cl(s0 / .3)));
+  if (u < 0) { code(K, t, () => ss(0, PRE - .03, s0)); return {hold: true}; }
+  return {s: u};
+}
+heldBreath.pre = .3;
+
+// B. SOFT RIPPLE. One thin ring of light leaves the ENTER pill and crosses the pad in about a third of a second. Each glyph lifts a
+//    little as the ring passes through it and lets go behind it, so the dial clears from the bottom up. When the ring reaches the slot
+//    the four code glyphs turn white, and the fall starts as it leaves the top.
+const ripple = ({PRE, V, FADE, white, button}) => function (s0, t, K) {
+  const {x, Wc, Hc, CXd, CYd, CG, CY0} = K, {G, TAU} = R, u = s0 - PRE, rad = s0 * V;
+  const tau = (px, py) => s0 - Math.hypot(px - CXd, py - EY) / V;                       // time since the ring passed this point
+  const left = (px, py) => 1 - ss(0, FADE, tau(px, py));
+  // a stroke style that is untouched ahead of the ring, pale on it, and fades out behind it; (ox, oy) = the pill's centre in the current drawing space
+  const wash = (col, ox, oy) => { const r1 = rad + 1, r0 = Math.max(0, rad - FADE * V), g = x.createRadialGradient(ox, oy, r0, ox, oy, r1), span = r1 - r0, at = d => cl(1 - d / span);
+    const rgb = col === PALE ? '200,255,228' : '30,234,140'; g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(at(120), `rgba(${rgb},.72)`); g.addColorStop(at(14), 'rgba(200,255,228,1)'); g.addColorStop(1, `rgba(${rgb},1)`); return g; };
+  if (rad - FADE * V < 620) {
+    dial(K, {ringA: () => 1, ringStyle: wash(G, 0, EY - CYd), glyphA: (ri, q, px, py) => .42 * left(px, py), lift: (ri, q, px, py) => { const w = tau(px, py); return w > -.12 && w < .2 ? .5 * Math.exp(-((w / .055) ** 2)) * left(px, py) : 0; }});
+    slot(K, left(CXd, 78), wash(PALE, 0, EY - CYd)); kanji(K, left(CXd, CYd)); rule(K, .35, wash(G, CXd, EY));
+  }
+  button(s0, K);
+  // the ring itself: one fine line and a faint wide band, kept inside the card's inner frame, thinning out as it travels
+  const ra = .5 * (1 - ss(120, 600, rad));
+  if (ra > 0 && rad > 22) { x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.strokeStyle = PALE; x.beginPath(); x.arc(CXd, EY, rad, 0, TAU);
+    x.globalAlpha = ra; x.lineWidth = 1; x.stroke(); x.globalAlpha = ra * .14; x.lineWidth = 12; x.stroke(); x.restore(); }
+  if (u < 0) { code(K, t, i => ss(white[0], white[1], tau(CXd, CY0(i)))); return {hold: true}; }
+  return {s: u};
+};
+const softRipple = ripple({PRE: .36, V: 1500, FADE: .28, white: [-.08, .05],
+  button: (s0, K) => pill(K, 1 - ss(.06, .34, s0), Math.max(K.hk * (1 - ss(.05, .3, s0)), Math.exp(-(((s0 - .05) / .07) ** 2))), Math.sin(Math.PI * cl(s0 / .26)))});
+softRipple.pre = .36;
+
+// D and D2. SLOW RIPPLE (Slain, Dec 17: "soft ripple at half speed but make the enter button glow even more after correct press not cut
+//    out, but it moves off"). The same ring at half the speed: it takes about 0.63 s to cross the pad and reaches the slot's four glyphs
+//    between 0.45 and 0.61 s. Each code glyph turns white just ahead of the ring, and the fall starts at 0.56 s, as the ring arrives at
+//    the top of the column (the fall releases all four on one clock, top first, so it cannot be timed glyph by glyph without changing it).
+//    ENTER blooms: over the first 0.18 s it lights fully and a wide soft halo comes up round it, it holds that while the ring crosses,
+//    and from 0.6 s it leaves over 0.85 s. D: it slides down and out as it fades. D2: it fades where it sits.
+//    The halo is one picture made when the pad loads (prewarm) and drawn with one drawImage a frame: no extra blur per frame.
+let HALO = null;
+const HP = 64;
+function prewarm() {
+  if (HALO) return; const c = document.createElement('canvas'), w = 172 + 2 * HP, h = 46 + 2 * HP; c.width = w * 2; c.height = h * 2;
+  const y = c.getContext('2d'); y.scale(2, 2); y.translate(HP - (230 - 86), HP - 522); pillPath(y, 460);
+  y.shadowColor = '#1eea8c'; y.shadowBlur = 64; y.fillStyle = 'rgba(30,234,140,.5)'; y.fill(); y.shadowBlur = 26; y.shadowColor = PALE; y.fillStyle = 'rgba(200,255,228,.3)'; y.fill();
+  HALO = {c, w, h};
+}
+const bloomButton = slide => (s0, K) => {
+  const {x, Wc, Hc} = K, T1 = .6, g = ss(0, .18, s0), k = ss(T1, T1 + .85, s0), a = 1 - k; if (a <= 0) return;
+  const dy = slide ? 46 * k * k : 0;
+  x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.translate(0, dy);
+  if (HALO) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = g * a; x.drawImage(HALO.c, Wc / 2 - 86 - HP, 522 - HP, HALO.w, HALO.h); x.restore(); }
+  pill(K, a, Math.max(K.hk, g), Math.sin(Math.PI * cl(s0 / .32)));
+  x.restore();
+};
+const slowRipple = ripple({PRE: .56, V: 750, FADE: .56, white: [-.2, -.05], button: bloomButton(true)}); slowRipple.pre = .56;
+const slowRippleStay = ripple({PRE: .56, V: 750, FADE: .56, white: [-.2, -.05], button: bloomButton(false)}); slowRippleStay.pre = .56;
+
+// C. KEY PRESS. Only ENTER answers: it sinks, lights, and a thin outline leaves it and fades. Everything else stays exactly as it was
+//    for a moment. Then the four code glyphs settle to white and start down, and the rings go out one at a time, outermost first,
+//    each as its own letter leaves it. Nothing changes size.
+function keyPress(s0, t, K) {
+  const {x, Wc} = K, PRE = .26, u = s0 - PRE, ring = ri => 1 - ss(0, .38, u - (3 - ri) * .065);
+  dial(K, {ringA: ring, glyphA: ri => .42 * ring(ri)});
+  slot(K, 1 - ss(0, .34, u)); kanji(K, 1 - ss(.02, .36, u)); rule(K, .35 * (1 - ss(.1, .6, u)));
+  const p = Math.sin(Math.PI * cl(s0 / .2));
+  pill(K, 1 - ss(.2, .58, s0), Math.max(K.hk * (1 - ss(.1, .4, s0)), ss(0, .05, s0) * (1 - ss(.12, .4, s0))), p);
+  const e = out3(s0 / .5); if (s0 > 0 && e < 1) { x.save(); pillPath(x, Wc, 2 + 13 * e); x.strokeStyle = PALE; x.lineWidth = 1; x.globalAlpha = .6 * (1 - e) * ss(0, .04, s0); x.stroke(); x.restore(); }
+  if (u < 0) { code(K, t, () => ss(.1, PRE - .02, s0)); return {hold: true}; }
+  return {s: u};
+}
+keyPress.pre = .26;
+
+
+const TABLE={D:slowRipple,D2:slowRippleStay,A:heldBreath,B:softRipple,C:keyPress,current:null};
+const pick=()=>{let k=PAD_OPENING;try{if(document.querySelector('base[href]')){const q=new URLSearchParams(location.search).get('padopen');if(q&&q in TABLE)k=q}}catch{}return k};   // ?padopen= is for the lab only
+const run=(s,t,K)=>{const f=TABLE[pick()];return f?f(s,t,K):null};run.warm=()=>{if(pick()[0]==='D')prewarm()};run.which=pick;return run})();
 export function openLockPad(kind,onClose,onOpen){
  if(kind==='keypad'||kind==='dials')kind='dial';const codeOnWheels=true;if(kind==='dialGlow')kind='dial';
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,5,3,.74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font:12px ui-monospace,monospace;color:#8dffc6';
- const cv=document.createElement('canvas'),Wc=460,Hc=640,dpr=Math.min(2,devicePixelRatio||1);cv.width=Wc*dpr;cv.height=Hc*dpr;cv.style.cssText=`width:${Wc}px;height:${Hc}px;max-width:94vw;max-height:88vh;object-fit:contain;touch-action:none;cursor:default`;
+ const cv=document.createElement('canvas'),Wc=460,Hc=640,dpr=Math.min(2,devicePixelRatio||1);cv.width=Wc*dpr;cv.height=Hc*dpr;cv.style.cssText=`width:${Wc}px;height:${Hc}px;max-width:94vw;max-height:88vh;object-fit:contain;touch-action:none;cursor:default`;ov.style.touchAction='none';
  const tip=document.createElement('div');tip.style.cssText='position:fixed;bottom:18px;left:0;right:0;text-align:center;opacity:.7';tip.textContent={dial:'Turn each ring until its glowing glyph sits under the slot · Enter · Esc to leave',dials:'Drag, scroll or click each dial · Enter to try · Esc to leave',seeds:'Click a wheel to turn it · spell the line · Esc to leave'}[kind];
  ov.append(cv);/* Slain 13:17: no instruction line; the slot, marker and Enter button carry it */document.body.append(ov);const x=cv.getContext('2d');let open=true,t0=performance.now(),result=null,resT=0,shake=0;
  const close=()=>{if(!open)return;open=false;ov.remove();removeEventListener('keydown',key,true);onClose?.();if(result===true)onOpen?.()};   /* Slain 18:28: solved, the pad stays up until a click (on it or off it), Enter or Esc; then the door opens */
  const key=e=>{e.stopImmediatePropagation();if(e.key==='Escape')close();if(e.key==='Enter')result===true?close():tryIt()};addEventListener('keydown',key,true);
- ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});
  /* The canvas is drawn at object-fit:contain inside a box that max-width 94vw (a phone) or max-height 88vh (a short window) can make a different shape from 460x640, so the picture is smaller than
     the box and sits in the middle of it. Map a pointer through that same scale and offset; mapping it over the whole box put the ENTER button's hit area below where it is drawn (Dec 17, Slain: the first taps on ENTER did nothing). */
  const P=e=>{const r=cv.getBoundingClientRect(),k=Math.min(r.width/Wc,r.height/Hc),ox=r.left+(r.width-Wc*k)/2,oy=r.top+(r.height-Hc*k)/2;return [(e.clientX-ox)/k,(e.clientY-oy)/k]};
  const glowText=(s,px,py,size,col='#8dffc6',blur=14)=>{x.save();x.font=`600 ${size}px ${JFONT}`;x.textAlign='center';x.textBaseline='middle';x.shadowColor='#1eea8c';x.shadowBlur=blur;x.fillStyle=col;x.fillText(s,px,py);x.restore()};
  const frame=()=>{x.strokeStyle='#1eea8c';x.lineWidth=2;x.shadowColor='#1eea8c';x.shadowBlur=16;x.strokeRect(10,10,Wc-20,Hc-20);x.shadowBlur=0;x.globalAlpha=.4;x.lineWidth=1;x.strokeRect(18,18,Wc-36,Hc-36);x.globalAlpha=1};
  const verdict=ok=>{result=ok;resT=performance.now();if(!ok)shake=1;};
+ /* THE HINT (Slain, Dec 17: "the symbols shouldn't be highlighted until all of the clues are found ... set that permanently for outside users"). Before: the four right glyphs (one per ring) were
+    always drawn large and breathing, with a dashed green ring and four turning brackets round each, and every other glyph dimmed to 42%. Now that guide shows only once every piece is found, which
+    the page announces by un-hiding #codeis ("Door code ####", in the pieces chip). Before that all glyphs are drawn alike, and the right code still opens the door. */
+ const allFound=()=>{const e=document.getElementById('codeis');return !!e&&!e.hidden};let hintOn=allFound();padOpening.warm();
+ /* leaving the pad: a tap or click outside the drawn picture closes it (Esc, above, on a computer), as does the small cross in the top right corner of the card. A drag that starts on a ring and ends
+    outside does not (only a press that starts outside, and lifts outside, close it). Closing leaves the door locked; the next pad starts with new random rings, as every pad does. */
+ const inPic=e=>{const [px,py]=P(e);return px>=0&&py>=0&&px<=Wc&&py<=Hc},XC=[Wc-40,40];let offDown=null,hoverX=false,xk=0;
+ const onX=e=>{const [px,py]=P(e);return Math.hypot(px-XC[0],py-XC[1])<22};
+ ov.addEventListener('pointerdown',e=>{if(result===true){close();return}offDown=inPic(e)?null:{id:e.pointerId,x:e.clientX,y:e.clientY}});
+ ov.addEventListener('pointerup',e=>{const o=offDown;offDown=null;if(o&&o.id===e.pointerId&&!inPic(e)&&Math.hypot(e.clientX-o.x,e.clientY-o.y)<14)close()});
+ ov.addEventListener('pointercancel',()=>{offDown=null});
+ const closeMark=()=>{xk+=((hoverX?1:0)-xk)*.22;x.save();x.translate(XC[0],XC[1]);x.globalAlpha=.42+.5*xk;x.strokeStyle=xk>.2?'#c8ffe4':'#1eea8c';x.lineWidth=1.4;x.shadowColor='#1eea8c';x.shadowBlur=6+6*xk;x.lineCap='round';x.beginPath();x.moveTo(-6,-6);x.lineTo(6,6);x.moveTo(6,-6);x.lineTo(-6,6);x.stroke();x.restore()};
  // ----- dial
  // the rings carry the riddle: read down the slot, outer to inner, the code spells O P E N in Cherokee, Old Sogdian, Cypriot and Meroitic, each with its date
  const rings=[{r:46,w:34,set:'lock',base:0,n:10,a:0,lat:'N',script:'Meroitic',when:'2nd c. BC'},{r:84,w:34,set:'lock',base:10,n:10,a:0,lat:'E',script:'Cypriot',when:'c. 800 BC'},{r:122,w:34,set:'lock',base:20,n:10,a:0,lat:'P',script:'Old Sogdian',when:'4th c.'},{r:160,w:36,set:'lock',base:30,n:10,a:0,lat:'O',script:'Cherokee',when:'1821'}];for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;
@@ -926,16 +1090,16 @@ export function openLockPad(kind,onClose,onOpen){
  function tryIt(){if(kind==='dial'){const sel=rings.map(g=>((Math.round(-g.a/(TAU/g.n))%g.n)+g.n)%g.n);verdict(sel.every((v,i)=>v===CODE[i]))}
   else if(kind==='dials')verdict(D4.every((g,i)=>val(g)===PAD_CODE.dials[i]));else verdict(seeds.every((s,i)=>s.i===i))}
  window.__padSolve=()=>{rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n;g.target=null});tryIt()};   // test hook: sets the right combination
- window.__padSet=()=>{rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n;g.target=null});result=null};window.__padState=()=>({open,result});   // test hooks: the right combination without trying it; whether the pad is up and its verdict
- cv.addEventListener('pointerdown',e=>{const [px,py]=P(e);if(result===true){close();return}
+ window.__padSet=()=>{rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n;g.target=null});result=null};window.__padState=()=>({open,result,opening:padOpening.which(),hint:hintOn});   // test hooks: the right combination without trying it; whether the pad is up and its verdict
+ cv.addEventListener('pointerdown',e=>{const [px,py]=P(e);if(result===true){close();return}if(onX(e)){offDown=null;close();return}
   if(kind==='dial'){const d=Math.hypot(px-CXd,py-CYd),g=rings.find(g=>d>=g.r&&d<=g.r+g.w);if(g){drag={g,a0:Math.atan2(py-CYd,px-CXd),ga:g.a};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}
    if(py>522&&py<570&&Math.abs(px-Wc/2)<88)tryIt()}
   if(kind==='dials'){const g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;drag4={g,a0:Math.atan2(py-g.cy,px-g.cx),ga:g.a,moved:0};cv.setPointerCapture(e.pointerId)}if(py>540&&py<596&&Math.abs(px-Wc/2)<90)tryIt()}
   if(kind==='seeds')seeds.forEach((s,i)=>{const sx=Wc/2,sy=86+i*62;if(Math.hypot(px-sx,py-sy)<27){s.i=(s.i+1)%8;s.spin=1;result=null;if(seeds.every((q,k)=>q.i===k))tryIt()}})});
  let hoverEnter=false,hk=0;   /* hk eases toward the hover state each frame, so ENTER brightens and dims smoothly (Slain 16:01) */   // Slain 15:37: the hand only over the rings; ENTER lights up under the pointer
- cv.addEventListener('pointermove',e=>{if(kind==='dial'&&!drag){const [px,py]=P(e),d=Math.hypot(px-CXd,py-CYd),onRing=rings.some(g=>d>=g.r&&d<=g.r+g.w);hoverEnter=result!==true&&py>522&&py<570&&Math.abs(px-Wc/2)<88;cv.style.cursor=hoverEnter?'pointer':onRing?'grab':'default'}
+ cv.addEventListener('pointermove',e=>{hoverX=onX(e);if(kind==='dial'&&!drag){const [px,py]=P(e),d=Math.hypot(px-CXd,py-CYd),onRing=rings.some(g=>d>=g.r&&d<=g.r+g.w);hoverEnter=result!==true&&py>522&&py<570&&Math.abs(px-Wc/2)<88;cv.style.cursor=hoverEnter||hoverX?'pointer':onRing?'grab':'default'}
   if(drag4){const [px,py]=P(e),g=drag4.g,na=drag4.ga+(Math.atan2(py-g.cy,px-g.cx)-drag4.a0);drag4.moved+=Math.abs(na-g.a);g.a=na;return}if(!drag)return;const [px,py]=P(e);drag.g.a=drag.ga+(Math.atan2(py-CYd,px-CXd)-drag.a0)});
- cv.addEventListener('pointerleave',()=>{hoverEnter=false});
+ cv.addEventListener('pointerleave',()=>{hoverEnter=false;hoverX=false});
  cv.addEventListener('pointerup',()=>{if(drag4){const g=drag4.g,st=TAU/10;g.target=drag4.moved<.05?Math.round(g.a/st)*st-st:Math.round(g.a/st)*st;drag4=null;return}if(!drag)return;const g=drag.g,st=TAU/g.n;g.target=Math.round(g.a/st)*st;drag=null;cv.style.cursor='grab'});
  cv.addEventListener('wheel',e=>{if(kind!=='dials')return;e.preventDefault();const [px,py]=P(e),g=D4.find(g=>Math.hypot(px-g.cx,py-g.cy)<DR+8);if(g){result=null;const st=TAU/10;g.target=Math.round((g.target??g.a)/st)*st+(e.deltaY>0?-st:st)}},{passive:false});
  /* THE SOLVE (Slain, Dec 16 08:50: "I like the one on the right", the column, after four rounds: 00:11 the dissolve was abrupt; 00:28 fast, chic, cinematic;
@@ -956,12 +1120,13 @@ export function openLockPad(kind,onClose,onOpen){
  const fRule=(y,hw,a,col=G,blur=0)=>{if(a<=0||hw<=0)return;x.save();x.strokeStyle=col;x.lineWidth=1;x.globalAlpha=a;x.shadowColor=G;x.shadowBlur=blur;x.beginPath();x.moveTo(Wc/2-hw,y);x.lineTo(Wc/2+hw,y);x.stroke();x.restore()};
  const fPill=a=>{if(a<=0)return;const bx0=Wc/2-86,by0=522,bw=172,bh=46,rr=23;x.save();x.beginPath();x.moveTo(bx0+rr,by0);x.arcTo(bx0+bw,by0,bx0+bw,by0+bh,rr);x.arcTo(bx0+bw,by0+bh,bx0,by0+bh,rr);x.arcTo(bx0,by0+bh,bx0,by0,rr);x.arcTo(bx0,by0,bx0+bw,by0,rr);x.closePath();x.globalAlpha=.08*a;x.fillStyle='#ffffff';x.fill();x.globalAlpha=a;x.strokeStyle='#ffffff';x.lineWidth=1.4;x.shadowColor='#ffffff';x.shadowBlur=12;x.stroke();x.restore();x.save();x.globalAlpha=a;glowText('ENTER   入',Wc/2,by0+bh/2+1,17,'#ffffff',14);x.restore()};
  const fMono=(str,px,py,a,size=9,align='center',track='1.5px',wt=600)=>{if(a<=0)return;x.save();x.font=`${wt} ${size}px ui-monospace,monospace`;x.textAlign=align;x.textBaseline='middle';x.letterSpacing=track;x.fillStyle='#8dffc6';x.globalAlpha=a;x.fillText(str,px,py);x.restore()};
- function solvedFx(s,t){const HW=Wc/2-44,br=Math.sin(t*1.2),hit=Math.exp(-(((s-.07)/.06)**2));
-  fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s));
-  {const Y1=[126,224,322,420],T0=.06,D=.72,zk=1+2.4*eo(s/.9),fa=1-sg(.04,.42,s);
+ function solvedFx(s,t){const __v=padOpening(s,t,{x,cv,Wc,Hc,rings,CXd,CYd,CG,CY0,cglyph,glowText,hk,hint:hintOn});if(__v){if(__v.hold)return;s=__v.s}   /* an opening (PAD_OPENING) draws the pad's exit, then the fall starts at its clock; null = the old white flash */
+  const HW=Wc/2-44,br=Math.sin(t*1.2),hit=__v?0:Math.exp(-(((s-.07)/.06)**2));
+  if(!__v){fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s))}
+  {const Y1=[126,224,322,420],T0=.06,D=.72,zk=1+2.4*eo(s/.9),fa=__v?0:1-sg(.04,.42,s);
    /* the dial rushes past, as if the camera pushed through it: four passes a little apart in scale smear it along the direction of travel */
    if(fa>0){x.save();x.beginPath();x.rect(19,19,Wc-38,Hc-38);x.clip();[.46,.27,.17,.1].forEach((w,q)=>{const k=zk*(1+.045*q*sg(0,.12,s));x.save();x.translate(CXd,CYd);x.scale(k,k);x.translate(-CXd,-CYd);fDial(fa*w,'#ffffff',1.4/k,fa*w,0);x.restore()});x.restore()}
-   fKanji('錠',1-sg(0,.18,s),zk,30,14);
+   if(!__v)fKanji('錠',1-sg(0,.18,s),zk,30,14);
    /* the slot's axis runs on down the card as a line of light; as the glyphs arrive it lets go of them and draws in to a point between each pair */
    {const hy=70+(486-70)*eMove((s-.02)/.5),c2=eSoft((s-.66)/.5),seg=(a,b,al)=>{b=Math.min(b,hy);if(b<=a||al<=0)return;x.globalAlpha=al;x.beginPath();x.moveTo(CXd,a);x.lineTo(CXd,b);x.stroke()};
     x.save();x.strokeStyle=PALE;x.lineCap='round';x.lineWidth=1+1.1*c2;x.shadowColor=G;x.shadowBlur=8*(1-c2);const A=.7-.15*c2;
@@ -975,15 +1140,15 @@ export function openLockPad(kind,onClose,onOpen){
      x.save();x.beginPath();x.rect(CXd-60-124*w,py-18,124*w,36);x.clip();fMono(CG(i).script.toUpperCase(),CXd-66+(1-w)*10,py-6,w,8.5,'right');fMono(CG(i).when,CXd-66+(1-w)*10,py+7,.6*w,8.5,'right','.5px',500);x.restore()}}
    /* the seal: its square draws on from one corner both ways round, the open character settles inside it, and it glows once as it closes */
    const su=(s-1.02)/.42;if(su>0){const e=eSoft(su),ka=eSoft((s-1.14)/.45),pu=Math.exp(-(((s-1.44)/.14)**2));x.save();x.translate(CXd,536);x.strokeStyle=PALE;x.lineWidth=1.2;x.shadowColor=G;x.shadowBlur=10+14*pu+3*br;x.setLineDash([92*e,400]);x.beginPath();x.moveTo(-23,-23);x.lineTo(23,-23);x.lineTo(23,23);x.stroke();x.beginPath();x.moveTo(-23,-23);x.lineTo(-23,23);x.lineTo(23,23);x.stroke();x.setLineDash([]);x.globalAlpha=ka;x.scale(1.08-.08*ka,1.08-.08*ka);glowText('開',0,1,27,'#ffffff',10+8*pu+3*br);x.restore()}}}
- (function draw(){if(!open)return;requestAnimationFrame(draw);const t=(performance.now()-t0)/1000,since=(performance.now()-resT)/1000;
-  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,Wc,Hc);x.fillStyle='rgba(1,4,2,.94)';x.fillRect(0,0,Wc,Hc);shake*=.9;x.save();x.translate(Math.sin(t*70)*shake*9,0);frame();
+ (function draw(){if(!open)return;requestAnimationFrame(draw);if(result!==true)hintOn=allFound();const t=(performance.now()-t0)/1000,since=(performance.now()-resT)/1000;
+  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,Wc,Hc);x.fillStyle='rgba(1,4,2,.94)';x.fillRect(0,0,Wc,Hc);shake*=.9;x.save();x.translate(Math.sin(t*70)*shake*9,0);frame();if(result!==true)closeMark();
   const ok=result===true,bad=result===false&&since<1.4,hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
   if(kind==='dial'&&ok)solvedFx(since,t);else if(kind==='dial'){for(const g of rings){if(g.target!=null&&!drag){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}
     x.save();x.translate(CXd,CYd);x.strokeStyle=hi;x.lineWidth=1.4;x.shadowColor=hi;x.shadowBlur=10;x.beginPath();x.arc(0,0,g.r,0,TAU);x.stroke();x.beginPath();x.arc(0,0,g.r+g.w,0,TAU);x.stroke();x.shadowBlur=0;x.rotate(g.a);
     for(let i=0;i<g.n;i++){x.save();x.rotate(i/g.n*TAU);const under=Math.abs(wrap(g.a+i/g.n*TAU))<TAU/g.n/2;x.globalCompositeOperation='lighter';const isCode=codeOnWheels&&i===CODE[rings.indexOf(g)],pulse=isCode?.5+.5*Math.sin(t*3+rings.indexOf(g)):0;
      // the code glyph on each ring: breathing larger, a dashed green ring turning round it, brackets, and the other glyphs dimmed so it stands out
      const ri=rings.indexOf(g),cy0=-(g.r+g.w/2);x.save();x.globalCompositeOperation='source-over';
-     if(isCode&&!ok){const br=.5+.5*Math.sin(t*4.2+ri*1.3),sc=1.12+.3*br;
+     if(isCode&&!ok&&hintOn){const br=.5+.5*Math.sin(t*4.2+ri*1.3),sc=1.12+.3*br;
       x.save();x.translate(0,cy0);x.shadowColor='#1eea8c';x.shadowBlur=18+22*br;x.strokeStyle='#1eea8c';x.lineWidth=1.6;
       x.setLineDash([4,3]);x.lineDashOffset=-t*18;x.beginPath();x.arc(0,0,g.w*.62,0,TAU);x.stroke();x.setLineDash([]);
       x.lineWidth=2;x.rotate(t*.9*(ri%2?1:-1));for(let q=0;q<4;q++){x.rotate(TAU/4);x.beginPath();x.arc(0,0,g.w*.8,-.28,.28);x.stroke()}x.restore();
