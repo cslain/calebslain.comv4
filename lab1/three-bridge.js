@@ -12,6 +12,11 @@ export function makeTHREE(C) {
   T.Matrix4 = new C.Object3D().matrix.constructor;
   T.Euler = new C.Object3D().rotation.constructor;
   T.AdditiveBlending = 2;
+  T.CustomBlending = 5; T.ZeroFactor = 200; T.OneFactor = 201; T.SrcAlphaFactor = 204;   // Willy's Revolver's jade light
+  T.MathUtils = {
+    smoothstep: (x, a, b) => x <= a ? 0 : x >= b ? 1 : (x = (x - a) / (b - a), x * x * (3 - 2 * x)),
+    smootherstep: (x, a, b) => x <= a ? 0 : x >= b ? 1 : (x = (x - a) / (b - a), x * x * x * (x * (x * 6 - 15) + 10)),
+  };
   // the page's bundle has no PolyhedronGeometry; the octahedron is the only one the gun needs. Flat-shaded, unit radius, like three's.
   T.OctahedronGeometry = class extends C.BufferGeometry {
     constructor(r = 1) {

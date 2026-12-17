@@ -125,11 +125,11 @@ async function steps(profile) {
   // within 20 frames (a third of a second on a real screen, many seconds here). The budget is for what stays.
   if (profile !== 'phone') { await frames(25); entered = await measure(`${profile}: after Enter, settled`); }
   // The door's share is read from what it made, not from ready-to-started: its start can be under way before "ready".
-  const doorStep = profile === 'phone' ? entered.door : door.door, enterStep = +((entered.totalMB - entered.lakeMB) - (door.totalMB - door.lakeMB)).toFixed(1);
+  const doorStep = profile === 'phone' ? entered.door : door.door, enterStep = +((entered.totalMB - entered.lakeMB) - (door.totalMB - door.lakeMB) - (profile === 'phone' ? entered.door - door.door : 0)).toFixed(1);   // Dec 17: a phone's door module now starts 4 s after Enter, in the hall (staged), so its share is not the press's
   // The full lake outside the train windows (two 7184 x 1200 pictures, 125 MB on a computer) loads by itself once the page has drawn 200 frames
   // (the glue in lab/index.html: w.fr>200), whenever that is. Since the door's start is spread over frames, those 200 frames can pass before this
   // measurement instead of after it (Dec 17: the old start passed them later, the lake then arrived after the press). It is not the press or the door's, so it is left out of both steps.
-  console.log(`NOTE [phone-memory] ${profile}: ready ${ready.totalMB} MB, the door module holds ${doorStep} MB ${profile === 'phone' ? 'at the hall spawn (it must not have started)' : `once started (budget ${DOOR_STEP_MB[profile]})`}, pressing Enter adds ${enterStep} MB (budget ${ENTER_STEP_MB})`
+  console.log(`NOTE [phone-memory] ${profile}: ready ${ready.totalMB} MB, the door module holds ${doorStep} MB ${profile === 'phone' ? 'in the hall after Enter (it starts 4 s after Enter, in steps)' : `once started (budget ${DOOR_STEP_MB[profile]})`}, pressing Enter adds ${enterStep} MB (budget ${ENTER_STEP_MB})`
     + (profile !== 'phone' ? `; in the first moments after the press ${burst} MB, ${burstFilms} more films playing` : ''));
   return { doorStep, enterStep, entered };
 }
@@ -140,14 +140,16 @@ T('lab loads on an iPhone 17 Pro profile and takes the phone code', async () => 
   assert.ok(await page.evaluate(() => 'ontouchstart' in window && navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches), 'the profile does not look like a phone to the page');
 }, 960_000);
 
-T(`phone: pressing Enter adds under ${ENTER_STEP_MB} MB, and at the hall spawn the door module has not started and holds nothing`, async () => {
+T(`phone: pressing Enter adds under ${ENTER_STEP_MB} MB (the door module's share left out), the door module's early start in the hall holds under ${DOOR_STEP_MB.phone} MB`, async () => {
   const r = await steps('phone');
   assert.ok(r.enterStep <= ENTER_STEP_MB, `Enter added ${r.enterStep} MB on the phone profile, over the ${ENTER_STEP_MB} MB budget (${r.entered.films} films playing after it)`);
   const st = await page.evaluate(() => ({ wx: !!window.__WX, lazy: window.__wxLazy || null, files: performance.getEntriesByType('resource').filter(e => /\/lab\/worx\/(doors|vault)\.js/.test(e.name)).length }));
-  assert.equal(st.wx, false, 'the door module has started at the hall spawn on the phone profile');
-  assert.ok(st.lazy && st.lazy.phone === true && st.lazy.asked === false, `the glue script does not hold the door back on the phone profile (${JSON.stringify(st.lazy)})`);
-  assert.equal(st.files, 0, 'the door module\'s scripts were asked for at the hall spawn');
-  assert.ok(r.doorStep < 1, `the door module holds ${r.doorStep} MB at the hall spawn on the phone profile; it should hold nothing until the visitor nears the train`);
+  // Dec 17 (Slain: the door module started 15 s after Enter, a second before he reached the train): it now starts 4 s after Enter while the visitor is still in the hall. Either it has not yet started
+  // (nothing held) or it has, and then it was the early start (window.__wxLazy.early) and holds under the door budget.
+  assert.ok(st.lazy && st.lazy.phone === true, `the glue script does not take the phone path (${JSON.stringify(st.lazy)})`);
+  if (st.wx || st.lazy.asked) assert.equal(st.lazy.early, true, `the door module started in the hall for a reason other than the early start (${JSON.stringify(st.lazy)})`);
+  else assert.ok(r.doorStep < 1, `the door module holds ${r.doorStep} MB before it has started`);
+  assert.ok(r.doorStep <= DOOR_STEP_MB.phone, `the door module holds ${r.doorStep} MB in the hall, over the ${DOOR_STEP_MB.phone} MB budget`);
 }, 960_000);
 
 T(`walking to the train and the lock door stays under ${BUDGET_MB} MB, the door module starts on the way and holds under ${DOOR_STEP_MB.phone} MB, no graphics reset, no page errors`, async () => {
