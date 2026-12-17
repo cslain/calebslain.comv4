@@ -60,7 +60,7 @@ T('Enter works, lands at the train door, stays at Low, door module not started, 
 T('?dbg=1: readout shows, breadcrumb is written once a second, pagehide marks it clean', async () => {
   const t = await page.evaluate(() => [...document.querySelectorAll('div')].map(d => d.textContent).find(x => /^m=\d/.test(x)));
   console.log(`NOTE [phone-switches] readout: ${t}`);
-  assert.ok(t && /m=\d/.test(t) && /tex=\d+ geo=\d+ calls=\d+ films=\d+\/\d+ cv=\d+x\d+ door=0/.test(t), `readout: ${t}`);
+  assert.ok(t && /m=\d/.test(t) && /f=\d+ slow=\d+ms over50=\d+ calls=\d+ tex=\d+ films=\d+\/\d+ door=0/.test(t), `readout: ${t}`);
   const b = await page.evaluate(() => JSON.parse(localStorage.getItem('lab-dbg')));
   assert.equal(b.clean, 0); assert.match(b.line, /m=\d/);
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
@@ -76,11 +76,21 @@ T('?dbg=1 reports to the collector: whole log under one session id, header, samp
   console.log(`NOTE [phone-switches] ${mine.length} posts, last ${last.length} chars:\n${last.split('\n').slice(0, 4).join('\n')}\n...\n${last.split('\n').slice(-3).join('\n')}`);
   assert.ok(last.length < 16000);
   assert.match(last.split('\n')[0], /^HEADER t-a-\S+ \?worx=0&fardoor=0.*iPhone.*screen \d+x\d+ dpr [\d.]+ \| switches: .*worx.*fardoor.*films.*low.*dbg.*at/, 'header line');
-  assert.match(last, /\nS \d+s m=\S+ x=\S+ z=\S+ q=Low tex=\d+ geo=\d+ calls=\d+ films=\d+\/\d+ cv=\d+x\d+ door=0 canvases=\d+\/[\d.]+Mpx/, 'sample line');
+  assert.match(last, /\nS \d+ \S+ -?[\d.]+ -?[\d.]+ -?[\d.]+ Low f\d+ slow\d+ o\d+ c\d+ t\d+ v\d+\/\d+ d0/, 'sample line: seconds room x z yaw quality frames slowest over50 calls textures films door');
+  assert.ok((last.match(/\nS \d+ /g) || []).length >= 3, 'fewer than three sample lines');
   assert.match(last, /EVENT \d+s Enter pressed/, 'no Enter event');
   assert.match(last, /EVENT \d+s page loaded/);
   const old = posts.filter(p => /[?&]s=old-abc-1234$/.test(p.url));
   assert.ok(old.length >= 1 && /RELOADED AFTER UNCLEAN END$/.test(old[0].body) && /^HEADER old/.test(old[0].body), 'the crashed session was not marked');
+});
+
+T('a flood of film starts and a long walk cannot push the sample lines out of the log', async () => {
+  await page.evaluate(() => { const v = document.createElement('video'); for (let i = 0; i < 400; i++) v.dispatchEvent(new Event('play')); });
+  await page.waitForTimeout(6000);
+  const last = posts.filter(p => /[?&]s=t-a-[a-z0-9]+-[a-z0-9]{4}$/.test(p.url)).pop().body;
+  assert.ok(last.length < 16000, `log ${last.length} chars`);
+  assert.ok((last.match(/\nEVENT \d+s film starting/g) || []).length <= 40, 'film events not capped');
+  assert.ok((last.match(/\nS \d+ /g) || []).length >= 3, 'the samples were pushed out by the film events');
 });
 
 T('without ?dbg=1 nothing is sent to the collector', async () => {
