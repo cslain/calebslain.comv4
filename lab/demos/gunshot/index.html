@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LAB.1 · Gunshot choices</title>
+<!-- Recordings: The Free Firearm Sound Library, opengameart.org/content/the-free-firearm-sound-library, CC0 (no rights reserved). Trimmed and level-matched. -->
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#07100c;color:#d8efe2;font:14px/1.45 'SFMono-Regular',Menlo,Consolas,monospace;letter-spacing:.04em}
+main{max-width:640px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:13px;color:#1eea8c;font-weight:400;letter-spacing:.18em;margin:0 0 4px}
+p{color:#8fb3a1;margin:0 0 18px;font-size:12px}
+h2{font-size:11px;color:#8fb3a1;font-weight:400;letter-spacing:.18em;margin:22px 0 8px;text-transform:uppercase}
+button{display:block;width:100%;text-align:left;margin:0 0 8px;padding:14px 14px;background:#0c1a13;color:#d8efe2;border:1px solid #1d4a35;border-radius:6px;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button b{color:#1eea8c;font-weight:400;margin-right:10px}
+button small{display:block;color:#7fa391;font-size:11px;margin-top:3px}
+button.on{border-color:#1eea8c;background:#10261b;box-shadow:0 0 0 1px #1eea8c inset}
+.row{display:flex;gap:8px}.row button{flex:1;text-align:center}
+#note{color:#7fa391;font-size:11px;margin-top:18px}
+</style>
+<main>
+<h1>LAB.1 · GUNSHOT CHOICES</h1>
+<p>Tap a row to fire it. Tap again to fire again. Sound on, silent switch off.</p>
+<h2>How it plays</h2>
+<div class="row"><button id="mDry" class="on">Dry<small>the recording alone</small></button><button id="mEcho">Desert echo<small>distant copy follows</small></button></div>
+<h2>Revolver</h2>
+<div id="rev"></div>
+<h2>Rifle (for the rifle switch)</h2>
+<div id="rif"></div>
+<div id="note"></div>
+</main>
+<script>
+const SHOTS=[
+ ['rev','1','.38 revolver, close','Smith & Wesson 642. Sharp, the current pick','revolver-near.mp3','revolver-far.mp3'],
+ ['rev','2','.38 revolver, further off','The same shot from mid distance, more air','revolver-far.mp3','revolver-far.mp3'],
+ ['rev','3','.22 revolver, close','Ruger Single Six. Lighter crack','single-six-near.mp3','revolver-far.mp3'],
+ ['rev','4','.45 pistol, close','1911. Heavier, more thump (not a revolver)','colt-45-near.mp3','revolver-far.mp3'],
+ ['rif','5','Winchester lever action, close','Model 1894','rifle-near.mp3','rifle-far.mp3'],
+ ['rif','6','Winchester lever action, further off','Model 1894, mid distance','rifle-far.mp3','rifle-far.mp3'],
+ ['rif','7','Marlin lever action, close','Marlin 336, .30-30','marlin-near.mp3','rifle-far.mp3'],
+];
+let ac=null,echo=false;const buf={},note=document.getElementById('note');
+async function load(f){if(buf[f])return buf[f];const r=await fetch(f);if(!r.ok)throw new Error(f+' '+r.status);const a=await r.arrayBuffer();return buf[f]=await new Promise((ok,no)=>ac.decodeAudioData(a,ok,no))}
+function play(b,when,gain,lp){const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1+(Math.random()-.5)*.05;const g=ac.createGain();g.gain.value=gain;let n=s;if(lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.connect(f);n=f}n.connect(g).connect(ac.destination);s.start(when)}
+async function fire(x,el){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')await ac.resume();
+  const near=await load(x[4]),far=echo?await load(x[5]):null,t=ac.currentTime+.02;play(near,t,.9);
+  if(far){play(far,t+.35,.32,2600);play(far,t+.82,.14,1400)}
+  document.querySelectorAll('#rev button,#rif button').forEach(b=>b.classList.remove('on'));el.classList.add('on');
+  note.textContent='Played '+x[1]+' · '+x[2]+(echo?' · with desert echo':' · dry');window.__played=(window.__played||0)+1}catch(e){note.textContent='Could not play: '+e.message;window.__err=String(e)}}
+for(const x of SHOTS){const b=document.createElement('button');b.innerHTML='<b>'+x[1]+'</b>'+x[2]+'<small>'+x[3]+'</small>';b.onclick=()=>fire(x,b);document.getElementById(x[0]).appendChild(b);x.el=b}
+const mD=document.getElementById('mDry'),mE=document.getElementById('mEcho');
+mD.onclick=()=>{echo=false;mD.classList.add('on');mE.classList.remove('on')};mE.onclick=()=>{echo=true;mE.classList.add('on');mD.classList.remove('on')};
+addEventListener('keydown',e=>{const x=SHOTS.find(s=>s[1]===e.key);if(x)fire(x,x.el);if(e.key==='e'||e.key==='E')(echo?mD:mE).click()});
+</script>
+</html>
