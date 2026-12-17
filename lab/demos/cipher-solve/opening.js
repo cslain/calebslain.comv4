@@ -29,7 +29,7 @@ export async function loadRealPad() {
   swap(`for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;`,
        `for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;if(HOOK.preset)rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n});`, 'preset');
   swap(`function solvedFx(s,t){const HW=Wc/2-44,br=Math.sin(t*1.2),hit=Math.exp(-(((s-.07)/.06)**2));\n  fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s));`,
-       `function solvedFx(s,t){const __v=HOOK.opening(s,t,{x,cv,Wc,Hc,rings,CXd,CYd,CG,CY0,cglyph,glowText,hk});if(__v){if(__v.hold)return;s=__v.s}const HW=Wc/2-44,br=Math.sin(t*1.2),hit=__v?0:Math.exp(-(((s-.07)/.06)**2));\n  if(!__v){fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s))}`, 'opening');
+       `function solvedFx(s,t){const __v=HOOK.opening(s,t,{x,cv,Wc,Hc,rings,CXd,CYd,CG,CY0,cglyph,glowText,hk,eMove});if(__v){if(__v.hold)return;s=__v.s}const HW=Wc/2-44,br=Math.sin(t*1.2),hit=__v?0:Math.exp(-(((s-.07)/.06)**2));\n  if(!__v){fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s))}`, 'opening');
   swap(`fa=1-sg(.04,.42,s);`, `fa=__v?0:1-sg(.04,.42,s);`, 'dial rush');
   swap(`fKanji('錠',1-sg(0,.18,s),zk,30,14);`, `if(!__v)fKanji('錠',1-sg(0,.18,s),zk,30,14);`, 'lock character');
   swap(`since=(performance.now()-resT)/1000;`, `since=HOOK.clock?HOOK.clock((performance.now()-resT)/1000):(performance.now()-resT)/1000;`, 'clock');
@@ -122,20 +122,28 @@ heldBreath.pre = .3;
 // B. SOFT RIPPLE. One thin ring of light leaves the ENTER pill and crosses the pad in about a third of a second. Each glyph lifts a
 //    little as the ring passes through it and lets go behind it, so the dial clears from the bottom up. When the ring reaches the slot
 //    the four code glyphs turn white, and the fall starts as it leaves the top.
-const ripple = ({PRE, V, FADE, white, button}) => function (s0, t, K) {
+const ripple = ({PRE, V, FADE, white, button, soft = false}) => function (s0, t, K) {
   const {x, Wc, Hc, CXd, CYd, CG, CY0} = K, {G, TAU} = R, u = s0 - PRE, rad = s0 * V;
   const tau = (px, py) => s0 - Math.hypot(px - CXd, py - EY) / V;                       // time since the ring passed this point
   const left = (px, py) => 1 - ss(0, FADE, tau(px, py));
   // a stroke style that is untouched ahead of the ring, pale on it, and fades out behind it; (ox, oy) = the pill's centre in the current drawing space
   const wash = (col, ox, oy) => { const r1 = rad + 1, r0 = Math.max(0, rad - FADE * V), g = x.createRadialGradient(ox, oy, r0, ox, oy, r1), span = r1 - r0, at = d => cl(1 - d / span);
-    const rgb = col === PALE ? '200,255,228' : '30,234,140'; g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(at(120), `rgba(${rgb},.72)`); g.addColorStop(at(14), 'rgba(200,255,228,1)'); g.addColorStop(1, `rgba(${rgb},1)`); return g; };
+    const rgb = col === PALE ? '200,255,228' : '30,234,140'; g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(at(120), `rgba(${rgb},.72)`); g.addColorStop(at(soft ? 70 : 14) , soft ? `rgba(${rgb},.9)` : 'rgba(200,255,228,1)'); if (soft) g.addColorStop(at(16), 'rgba(200,255,228,1)'); g.addColorStop(1, `rgba(${rgb},1)`); return g; };
   if (rad - FADE * V < 620) {
-    dial(K, {ringA: () => 1, ringStyle: wash(G, 0, EY - CYd), glyphA: (ri, q, px, py) => .42 * left(px, py), lift: (ri, q, px, py) => { const w = tau(px, py); return w > -.12 && w < .2 ? .5 * Math.exp(-((w / .055) ** 2)) * left(px, py) : 0; }});
+    dial(K, {ringA: () => 1, ringStyle: wash(G, 0, EY - CYd), glyphA: (ri, q, px, py) => .42 * left(px, py), lift: (ri, q, px, py) => { const w = tau(px, py); return soft ? (w > -.2 && w < .4 ? .55 * Math.exp(-((w * V / (w < 0 ? 34 : 80)) ** 2)) * left(px, py) : 0) : w > -.12 && w < .2 ? .5 * Math.exp(-((w / .055) ** 2)) * left(px, py) : 0; }});
     slot(K, left(CXd, 78), wash(PALE, 0, EY - CYd)); kanji(K, left(CXd, CYd)); rule(K, .35, wash(G, CXd, EY));
   }
-  button(s0, K);
+  const dy = button(s0, K, u) || 0; if (HOOK.probe) HOOK.probe.push({s0, rad, dy});
   // the ring itself: one fine line and a faint wide band, kept inside the card's inner frame, thinning out as it travels
-  const ra = .5 * (1 - ss(120, 600, rad));
+  if (soft) {
+    // E: the ring is a band of light in the button's own colours: a pale core, a green halo ahead of it and a longer one trailing behind.
+    // One gradient stroke a frame, no blur. The band is wider than the distance the ring travels in a frame, so frames overlap and it reads as one motion
+    const a = 1 - ss(400, 640, rad);
+    if (a > 0 && rad > 4) { const T = 84, L = 28, r0 = Math.max(0, rad - T), r1 = rad + L, c = (rad - r0) / (r1 - r0), g = x.createRadialGradient(CXd, EY, r0, CXd, EY, r1);
+      g.addColorStop(0, 'rgba(30,234,140,0)'); g.addColorStop(c * .5, 'rgba(30,234,140,.09)'); g.addColorStop(Math.max(0, c - .1), 'rgba(30,234,140,.4)'); g.addColorStop(c, 'rgba(200,255,228,.92)'); g.addColorStop(Math.min(1, c + .1), 'rgba(30,234,140,.4)'); g.addColorStop(1, 'rgba(30,234,140,0)');
+      x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = a; x.strokeStyle = g; x.lineWidth = r1 - r0; x.beginPath(); x.arc(CXd, EY, (r0 + r1) / 2, Math.PI - .3, TAU + .3); x.stroke(); x.restore(); }
+  }
+  const ra = soft ? 0 : .5 * (1 - ss(120, 600, rad));
   if (ra > 0 && rad > 22) { x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.strokeStyle = PALE; x.beginPath(); x.arc(CXd, EY, rad, 0, TAU);
     x.globalAlpha = ra; x.lineWidth = 1; x.stroke(); x.globalAlpha = ra * .14; x.lineWidth = 12; x.stroke(); x.restore(); }
   if (u < 0) { code(K, t, i => ss(white[0], white[1], tau(CXd, CY0(i)))); return {hold: true}; }
@@ -166,9 +174,20 @@ const bloomButton = slide => (s0, K) => {
   x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.translate(0, dy);
   if (HALO) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = g * a; x.drawImage(HALO.c, Wc / 2 - 86 - HP, 522 - HP, HALO.w, HALO.h); x.restore(); }
   pill(K, a, Math.max(K.hk, g), Math.sin(Math.PI * cl(s0 / .32)));
-  x.restore();
+  x.restore(); return dy;
 };
 const slowRipple = ripple({PRE: .56, V: 750, FADE: .56, white: [-.2, -.05], button: bloomButton(true)}); slowRipple.pre = .56;
+// E. GLOWING RIPPLE (Slain, Dec 17, on D2: "make the ripple that goes out also glowing like it matches the glowing button, and then make
+//    the glowing button move down out of frame as the letter slide down. Also, it looks a little bit low frame"). See the port notes at the top.
+const glowButton = (s0, K, u) => {
+  const {x, Wc, Hc} = K, g = ss(0, .18, s0), m = K.eMove((u - .06) / .72); if (m >= 1) return 190;   // the fall's own start (T0 = .06), length (D = .72) and easing
+  const dy = 190 * m;
+  x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.translate(0, dy);
+  if (HALO) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = g; x.drawImage(HALO.c, Wc / 2 - 86 - HP, 522 - HP, HALO.w, HALO.h); x.restore(); }
+  pill(K, 1, Math.max(K.hk, g), Math.sin(Math.PI * cl(s0 / .32)));
+  x.restore(); return dy;
+};
+const glowRipple = ripple({PRE: .56, V: 750, FADE: .56, white: [-.2, -.05], button: glowButton, soft: true}); glowRipple.pre = .56;
 const slowRippleStay = ripple({PRE: .56, V: 750, FADE: .56, white: [-.2, -.05], button: bloomButton(false)}); slowRippleStay.pre = .56;
 
 // C. KEY PRESS. Only ENTER answers: it sinks, lights, and a thin outline leaves it and fades. Everything else stays exactly as it was
@@ -202,6 +221,7 @@ export const OPENINGS = [
   {key: '4', tag: 'C', name: 'Key press', fn: keyPress, pre: keyPress.pre, note: 'Only ENTER answers. Then the rings go out one by one, outermost first.'},
   {key: '5', tag: 'D', name: 'Slow ripple', fn: slowRipple, pre: slowRipple.pre, note: 'The ripple at half speed. ENTER blooms, holds its glow, then slides down and away.'},
   {key: '6', tag: 'D2', name: 'Slow ripple, fade in place', fn: slowRippleStay, pre: slowRippleStay.pre, note: 'The same, but the glowing ENTER fades out where it sits.'},
+  {key: '7', tag: 'E', name: 'Glowing ripple', fn: glowRipple, pre: glowRipple.pre, note: 'The ring glows like the button. ENTER holds its glow and rides down and out with the letters.'},
 ];
 export const openingFor = (n, reduced) => reduced ? reducedOpening : OPENINGS[n].fn;
 export const durationFor = (n, reduced) => reduced ? .4 : OPENINGS[n].pre + FALL;
