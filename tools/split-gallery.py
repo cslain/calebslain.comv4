@@ -129,7 +129,6 @@ def build(src, out, fmt, quality, scale, scale_min, prefix):
 
 
 def psnr(a, b):
-    import itertools
     from PIL import Image
     a = a.convert('RGB'); b = b.convert('RGB')
     if a.size != b.size:   # a scaled copy: compare at the copy's size
