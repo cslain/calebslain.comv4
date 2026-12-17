@@ -28,8 +28,8 @@ const T = (name, fn) => test(`phone-white-films: ${name}`, { timeout: 1_800_000 
 const frames = n => page.evaluate(n => new Promise(r => { let i = 0; const f = () => ++i >= n ? r() : requestAnimationFrame(f); requestAnimationFrame(f); }), n);
 const origin = () => page.evaluate(() => performance.timeOrigin);
 const ready = () => page.waitForFunction(() => window.__gallery && window.__gallery.ready === true && !document.getElementById('enter').disabled, null, { timeout: 900_000, polling: 500 });
-// films that are playing: not paused, a picture decoded, and the clock has moved since the last look
-const clocks = () => page.evaluate(() => window.__T('_n.videos').filter(v => v.dataset.zone !== 'octo').map(v => [!v.paused && v.readyState >= 2 && v.videoWidth > 0, v.currentTime]));
+// films that are playing: not paused, its size known, and the clock has moved (a looping film is at readyState 1 for a moment each time it wraps, more so on a busy machine, so the state is not asked for) since the last look
+const clocks = () => page.evaluate(() => window.__T('_n.videos').filter(v => v.dataset.zone !== 'octo').map(v => [!v.paused && !v.ended && v.videoWidth > 0, v.currentTime]));
 async function playingCount(ms) {
   const a = await clocks(); await page.waitForTimeout(ms); const b = await clocks();
   return b.filter((x, i) => x[0] && a[i] && x[1] !== a[i][1]).length;
