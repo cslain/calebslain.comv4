@@ -17,6 +17,7 @@ const FEATURES = {
   gun: { file: './features/gun.js', on: true },
   camera: { file: './features/camera.js', on: true },   // item 1, the camera finish (?camera=0.5 half strength)
   reflect: { file: './features/reflect.js', on: true }, // item 8, reflections captured once (?reflect=0.5 half strength)
+  bounce: { file: './features/bounce.js', on: true },   // item 7, bounced light computed ahead (?bounce=0.5 half strength)
 };
 
 const q = new URLSearchParams(location.search);

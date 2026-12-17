@@ -188,6 +188,39 @@ test('lab1 reflect: no second three.js, no keys, no onBeforeCompile, one strengt
   assert.equal(s.split('rn.render(').length - 1, 1, 'the cube picture is drawn in one place only');
   assert.match(read('lab1/index.html'), /CubeCamera:[\w$]+,WebGLCubeRenderTarget:[\w$]+,PMREMGenerator:[\w$]+/, 'the page does not hand over its cube classes');
 });
+// LAB.1 item 7, bounced light computed ahead (lab1/features/bounce.js and the bake tool, lab1/features/bake/). Rendering checks: tests/lab1-bounce.test.mjs.
+test('lab1 bounce: has a switch, and with the switch off nothing of it is loaded', () => {
+  const l = read('lab1/lab1.js'), page = read('lab1/index.html');
+  assert.match(l, /bounce: \{ file: '\.\/features\/bounce\.js', on: true \}/, 'no bounce line in FEATURES');
+  for (const f of ['bounce.js', 'bake/capture.js', 'bake/volume.js', 'bake/half.js']) assert.ok(exists('lab1/features/' + f), f + ' is missing');
+  for (const [f, s] of [['lab1/index.html', page], ['lab1/three-bridge.js', read('lab1/three-bridge.js')], ['lab1/lab1.js', l.replace(/^\s*bounce: \{.*$/m, '')]]) assert.ok(!/bounce\.js|features\/bake/.test(s), f + ' names the bounce files');
+  assert.ok(!/features\/bounce|bake\//.test(read('lab1/features/camera.js') + read('lab1/features/gun.js') + read('lab1/features/reflect.js')), 'another feature loads the bounce files');
+  // the bake tool is reached only from bounce.js, which lab1.js imports only when the switch is on
+  const b = read('lab1/features/bounce.js'), imports = f => [...read(f).matchAll(/^\s*import\s[^'"]*['"]([^'"]+)['"]/gm)].map(m => m[1]);
+  assert.deepEqual(imports('lab1/features/bounce.js').sort(), ['./bake/capture.js', './bake/volume.js']);
+  assert.deepEqual(imports('lab1/features/bake/capture.js'), ['./half.js']);
+  assert.deepEqual(imports('lab1/features/bake/volume.js'), ['./half.js']);
+  assert.deepEqual(imports('lab1/features/bake/half.js'), []);
+  for (const f of ['bounce.js', 'bake/capture.js', 'bake/volume.js', 'bake/half.js']) assert.ok(!/\bimport\(|jsdelivr|unpkg|three\.module|addEventListener\(\s*['"]key/.test(read('lab1/features/' + f)), f + ' loads something else or listens for keys');
+  assert.match(b.split('\n').slice(0, 60).join('\n'), /^const STRENGTH = [\d.]+;/m, 'the strength number is not at the top of the file');
+  assert.match(b, /num\('bounce', STRENGTH\)/, 'no address override');
+  const guard = b.indexOf("if (phone && ctx.arg('bounce') === null)"), firstBuild = b.search(/createCapture\(\{|createVolume\(\{|ctx\.tick\(|latticePoints\(room/);
+  assert.ok(guard > 0 && guard < firstBuild, 'the phone check does not come before anything is built');
+  assert.ok(!/ctx\.onRender\(/.test(b), 'bounce.js hooks every draw of the page');
+});
+test('lab1 bounce: every material it patches gets its own customProgramCacheKey; the room is drawn for measuring in one place only', () => {
+  const v = read('lab1/features/bake/volume.js'), b = read('lab1/features/bounce.js'), c = read('lab1/features/bake/capture.js');
+  assert.match(v, /export const TAG = '\|l1bounce\d+';/);
+  // one place puts an onBeforeCompile on a material, and the next statement gives it the key: the page's own key plus the tag
+  assert.equal(v.split('m.onBeforeCompile = function').length - 1, 1);
+  assert.match(v, /m\.onBeforeCompile = function \(s, r\) \{[\s\S]{0,700}?\n  \};\n  m\.customProgramCacheKey = function \(\) \{ return \(key \? key\.call\(m\) : ''\) \+ TAG; \};/);
+  assert.match(v, /if \(obc\) obc\.call\(m, s, r\);/, 'the page\'s own onBeforeCompile is not kept');
+  // the copy a shader is built on ahead of time carries the same two
+  assert.match(b, /c\.onBeforeCompile = \(s, r\) => m\.onBeforeCompile\(s, r\); c\.customProgramCacheKey = \(\) => m\.customProgramCacheKey\(\);/);
+  assert.equal((b + v).split('onBeforeCompile =').length - 1 - (v.split('m.onBeforeCompile = s.obc').length - 1), 2, 'an onBeforeCompile is set somewhere without a key next to it');
+  assert.equal(c.split('rn.render(').length - 1, 1); assert.ok(!/\.render\(/.test(b + v), 'the room is drawn outside capture.js');
+  assert.ok(exists('docs/bake-tool.md'));
+});
 // LAB.1 gun (batch E)
 test('lab1 gun module: every material with onBeforeCompile has its own customProgramCacheKey; edit noted at the top', () => {
   const s = read('lab1/props/LAB1-Desert.js');

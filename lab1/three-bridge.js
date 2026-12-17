@@ -12,6 +12,18 @@ export function makeTHREE(C) {
   T.Matrix4 = new C.Object3D().matrix.constructor;
   T.Euler = new C.Object3D().rotation.constructor;
   T.AdditiveBlending = 2;
+  // made only when a feature first asks (item 7, bounced light): the plain picture buffer, the picture class, and a 3D picture (the bundle
+  // has the class but the page does not hand it over; the renderer only looks at the isData3DTexture mark and the image's depth)
+  const lazy = (n, f) => Object.defineProperty(T, n, { configurable: true, enumerable: true, get() { const v = f(); Object.defineProperty(T, n, { value: v, enumerable: true }); return v; } });
+  lazy('WebGLRenderTarget', () => Object.getPrototypeOf(C.WebGLCubeRenderTarget));
+  lazy('Texture', () => new T.WebGLRenderTarget(1, 1).texture.constructor);
+  lazy('Data3DTexture', () => class extends T.Texture {
+    constructor(data = null, width = 1, height = 1, depth = 1) {
+      super(null);
+      this.isData3DTexture = true; this.image = { data, width, height, depth };
+      this.magFilter = 1003; this.minFilter = 1003; this.wrapR = 1001; this.generateMipmaps = false; this.flipY = false; this.unpackAlignment = 1;
+    }
+  });
   // the page's bundle has no PolyhedronGeometry; the octahedron is the only one the gun needs. Flat-shaded, unit radius, like three's.
   T.OctahedronGeometry = class extends C.BufferGeometry {
     constructor(r = 1) {
