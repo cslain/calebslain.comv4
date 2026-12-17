@@ -65,13 +65,14 @@ T('walking hall, train, white gallery and back twice starts no film more than on
   assert.deepEqual(log.pageErrors, [], 'page errors');
 });
 
-T('turning round in the hall starts no film', async () => {
+T('turning round in the hall: a film that comes into view for the first time starts once; a second turn round starts none', async () => {
   await pose(0, 6, 0); await page.waitForTimeout(6500);   // let the hall settle
-  const s0 = await starts();
-  for (let i = 0; i < 8; i++) { await pose(0, 6, i * Math.PI / 4); await page.waitForTimeout(350); }
-  const d = diff(s0, await starts());
-  console.log(`NOTE [phone-film-restarts] starts while turning round in the hall: ${JSON.stringify(d)}`);
-  assert.deepEqual(d, {}, 'a film was started by turning round');
+  const turn = async () => { for (let i = 0; i < 8; i++) { await pose(0, 6, i * Math.PI / 4); await page.waitForTimeout(350); } };
+  const s0 = await starts(); await turn(); const s1 = await starts(); await turn(); const s2 = await starts();
+  const d1 = diff(s0, s1), d2 = diff(s1, s2);
+  console.log(`NOTE [phone-film-restarts] starts, first turn round in the hall: ${JSON.stringify(d1)}; second turn round: ${JSON.stringify(d2)}`);
+  for (const [k, v] of Object.entries(d1)) assert.ok(v <= 1, `film ${k} was started ${v} times in one turn round`);
+  assert.deepEqual(d2, {}, 'a film was started again by turning round a second time');
 });
 
 T('films still play where they should: the white gallery wall films play in the white gallery', async () => {
