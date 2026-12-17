@@ -23,7 +23,7 @@ KEY = 'window.__gallery={ready:!0,'
 CLASSES = ['Object3D', 'Group', 'Mesh', 'Scene', 'BufferGeometry', 'MeshStandardMaterial', 'MeshBasicMaterial', 'HemisphereLight',
            'BoxGeometry', 'CylinderGeometry', 'SphereGeometry', 'LatheGeometry', 'ExtrudeGeometry', 'TubeGeometry',
            'CatmullRomCurve3', 'LineCurve3', 'CubicBezierCurve3', 'Shape', 'CubeCamera', 'WebGLCubeRenderTarget', 'PMREMGenerator',
-           'Raycaster', 'CanvasTexture']
+           'Raycaster', 'CanvasTexture', 'ShaderMaterial', 'PlaneGeometry']   # the last two: Willy's Revolver (its jade light)
 # classes with no `this.type=` line: found by another text from their constructor (features/reflect.js uses all three)
 BY_TEXT = {'WebGLCubeRenderTarget': 'this.isWebGLCubeRenderTarget=!0', 'PMREMGenerator': 'this._pingPongRenderTarget=null,this._lodMax=0',
            'Raycaster': 'this.ray=new', 'CanvasTexture': 'this.isCanvasTexture=!0'}   # Raycaster and CanvasTexture: features/gun.js (bullet holes)

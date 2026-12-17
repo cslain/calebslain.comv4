@@ -1356,7 +1356,7 @@ export function* doorsSteps(lit){
      // Slain 09:44: no loose edges. Two neon lines run the whole way down both long edges, over the door's sides and on to the end, and one closes the end
      gl_FragColor=vec4(c*uA,1.);}`}));
   ceilArt.matrixAutoUpdate=false;const mid=A1.clone().addScaledVector(dir,LT/2).addScaledVector(nrm,.026);
-  ceilArt.matrix.makeBasis(new THREE.Vector3(0,0,1),dir.clone().negate(),nrm).setPosition(mid);ceilArt.frustumCulled=false;D.parent.add(ceilArt);
+  ceilArt.matrix.makeBasis(new THREE.Vector3(0,0,1),dir.clone().negate(),nrm).setPosition(mid);ceilArt.frustumCulled=false;
   const back=new THREE.Mesh(new THREE.PlaneGeometry(W,len),new THREE.MeshBasicMaterial({color:0x010402,transparent:true,opacity:0,depthWrite:false}));back.matrixAutoUpdate=false;
   back.matrix.makeBasis(new THREE.Vector3(0,0,1),dir.clone().negate(),nrm).setPosition(A1.clone().addScaledVector(dir,L0+len/2).addScaledVector(nrm,.012));back.renderOrder=-1;ceilArt.userData.back=back;
   // Slain 01:31: past the doorway the stairwell opens into black space. The wood of the walls burns back along a ragged green edge a little way
@@ -1402,9 +1402,9 @@ export function* doorsSteps(lit){
      if(k===0&&false){const N=28;for(let j=0;j<N;j++){const t0=j/N,t1=(j+1)/N,xa=a+(c2-a)*t0,xb=a+(c2-a)*t1,v=(q=>q*q*(3-2*q))(Math.min(1,Math.max(0,((xa+xb)/2-1.22)/.14)));if(v<.004)continue;ln2.push(lcol(new THREE.BoxGeometry(xb-xa+.0004,.006,.006).translate((xa+xb)/2,b+.003,0),v))}continue}
      ln2.push(lcol(new THREE.BoxGeometry(L+.006,.006,.006).rotateZ(ang).translate((a+c2)/2,(b+e2)/2+.003,0),1))}
     const lg=mergeGeometries(ln2);
-    for(const s of [-1,1]){const zz=ST.ut+s*(ST.hw-.004);const b=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:false}).translate(0,0,s>0?-.02:0),sm);b.position.z=zz;D.parent.add(b);stNeon.push(b);   // Slain 11:40: in the wooden stairwell the treads meet 4.0's own walls; the stringer boards sat flush with the treads and flickered, so they go with the neon
-     const l=new THREE.Mesh(lg,ln);l.position.z=zz-s*.006;D.parent.add(l);stNeon.push(l)}}
-   yield;const void_=new THREE.Mesh(mergeGeometries(parts),vm);void_.material.side=THREE.DoubleSide;void_.frustumCulled=false;D.parent.add(void_);voidMat=vm;
+    for(const s of [-1,1]){const zz=ST.ut+s*(ST.hw-.004);const b=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:false}).translate(0,0,s>0?-.02:0),sm);b.position.z=zz;stNeon.push(b);   // Slain 11:40: in the wooden stairwell the treads meet 4.0's own walls; the stringer boards sat flush with the treads and flickered, so they go with the neon
+     const l=new THREE.Mesh(lg,ln);l.position.z=zz-s*.006;stNeon.push(l)}}
+   yield;const void_=new THREE.Mesh(mergeGeometries(parts),vm);void_.material.side=THREE.DoubleSide;void_.frustumCulled=false;voidMat=vm;
    // Slain 10:44/10:45: the open door and the ceiling are one space. A single plane runs the whole ceiling, wall to wall and from the doorway to the
    // basement, just under the door as it lies open; over the last part of the swing it takes the door's place, so there is no line where the door ends.
    // It looks up into one of three works of ordered glyph geometry set in real depth (sheets behind the ceiling, seen along the view ray), the same
@@ -1445,14 +1445,14 @@ float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.0
  #endif
  gl_FragColor=vec4(c,a);}
 `}));
-    space.matrixAutoUpdate=false;space.frustumCulled=false;space.renderOrder=10;space.visible=false;D.parent.add(space);
+    space.matrixAutoUpdate=false;space.frustumCulled=false;space.renderOrder=10;space.visible=false;
     // Slain 11:20: a wooden stairwell. The walls and ceiling are the train's own panelling and the only magic is a window in the ceiling, exactly the
     // door's width, that carries the door's depth on down to the basement; its neon is its own edge and lines up with the door's (the door's tubes now
     // sit on the leaf's edge). Beside and above the window the ceiling is wood, flush with it. "Void" keeps the black-space walls with the same window.
     // Slain 11:22: the ceiling sits under the door over the door's length, then rises to the stair ceiling line, so it ends exactly on the basement
     // doorway's lintel (the lintel's underside is the stair ceiling line at the foot of the stairs)
     const side=new THREE.Mesh(new THREE.BufferGeometry(),vm);side.frustumCulled=false;side.visible=false;D.parent.add(side);
-    const foot=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({uniforms:U,defines:{FOOT:1},transparent:true,depthWrite:false,toneMapped:false,vertexShader:space.material.vertexShader,fragmentShader:space.material.fragmentShader}));foot.frustumCulled=false;foot.visible=false;foot.renderOrder=9;D.parent.add(foot);
+    const foot=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({uniforms:U,defines:{FOOT:1},transparent:true,depthWrite:false,toneMapped:false,vertexShader:space.material.vertexShader,fragmentShader:space.material.fragmentShader}));foot.frustumCulled=false;foot.visible=false;foot.renderOrder=9;
     const offs=new Map();let placed=-1,placedWood=null;
     const grid=(rects,offAt,uvW)=>{const P=[],N=[],UV=[],UV2=[];const pt=(ss,u)=>A1.clone().addScaledVector(dir,ss).addScaledVector(nrm,offAt(ss)).add(new THREE.Vector3(0,0,u));
      for(const [u0,u1,sA,sB] of rects){const n=Math.max(1,Math.ceil((sB-sA)/.08));for(let i=0;i<n;i++){const a=sA+(sB-sA)*i/n,b=sA+(sB-sA)*(i+1)/n;
@@ -1461,7 +1461,7 @@ float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.0
      g.setAttribute('pl',new THREE.Float32BufferAttribute(UV2,2));const c0=new Array(P.length/3).fill(0);g.setAttribute('wood',new THREE.Float32BufferAttribute(c0,1));g.setAttribute('ceil',new THREE.Float32BufferAttribute(c0,1));g.computeBoundingSphere();return g};
     // Slain 11:33: the window's borders are the door's own neon tubes carried on: same material, same thickness, on the same line and at the same
     // depth as the door's side tubes when it lies open, then down the sides and across the end. The window and the wood stop at the tube's edges
-    const rim=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial());rim.frustumCulled=false;rim.visible=false;D.parent.add(rim);
+    const rim=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial());rim.frustumCulled=false;rim.visible=false;
     // the basement doorway's lintel, deepened: a piece of the frame's own wood under it, as wide and as thick, down to the ceiling's end
     const lintel=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial());lintel.frustumCulled=false;lintel.visible=false;D.parent.add(lintel);
     let FM=null;const frameMat=()=>{if(FM!==null)return FM;FM=false;let root=D;while(root.parent)root=root.parent;const T=new THREE.Vector3(Un+.031,yc(Un),ST.ut+pe+.12),v=new THREE.Vector3(),bb=new THREE.Box3();
@@ -1487,7 +1487,16 @@ float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.0
        const lo=ss=>-.04+.012,hi=ss=>Math.min(offAt(ss),-.04+.012);for(const [ss,f] of [[a,lo],[b,hi],[b,lo],[a,lo],[a,hi],[b,hi]]){const v=q(ss,f(ss));P.push(v.x,v.y,v.z);N.push(0,0,-sg);UV.push(ss*k,v.y*k)}}
       const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g2.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g2.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
       const c0=new Array(P.length/3).fill(0);g2.setAttribute('pl',new THREE.Float32BufferAttribute(new Array(P.length/3*2).fill(0),2));g2.setAttribute('wood',new THREE.Float32BufferAttribute(c0,1));g2.setAttribute('ceil',new THREE.Float32BufferAttribute(c0,1));
-      side.geometry=mergeGeometries([g1,g2])}
+      const gs=[g1,g2];
+      /* Dec 17 (Slain: "BIG GLITCH WALKING DOWN STAIRS", the star field over the stairs): with wooden walls the ceiling is wood from wall to wall. The window into the door's depth and its green border are not in the scene (voidSet, below); in their place the panelling runs on between the side strips from the open door's lower edge to the foot of the stairs, and a shallow wooden recess (a top and four edges) holds the open door, so nothing shows behind it while it swings */
+      if(wood){const sD=L0+.004,up=-.004,P3=[],N3=[],UV3=[],q3=(ss,u,o)=>A1.clone().addScaledVector(dir,ss).addScaledVector(nrm,o).add(new THREE.Vector3(0,0,u)),
+        quad=(a,b,c,d,nn,uvf)=>{for(const v of [a,b,c,a,c,d]){P3.push(v.x,v.y,v.z);N3.push(nn.x,nn.y,nn.z);const t=uvf(v);UV3.push(t[0]*k,t[1]*k)}};
+       gs.push(grid([[-so,so,sD,sE]],offAt,k),grid([[-so,so,0,sD]],()=>up,k));
+       for(const [ss,nn] of [[0,dir],[sD,dir.clone().negate()]])quad(q3(ss,-so,up),q3(ss,so,up),q3(ss,so,off),q3(ss,-so,off),nn,v=>[v.z-ST.ut,v.y]);
+       for(const sg of [-1,1])quad(q3(0,sg*so,up),q3(sD,sg*so,up),q3(sD,sg*so,off),q3(0,sg*so,off),new THREE.Vector3(0,0,-sg),v=>[v.x,v.y]);
+       const g3=new THREE.BufferGeometry(),n3=P3.length/3,c3=new Array(n3).fill(0);g3.setAttribute('position',new THREE.Float32BufferAttribute(P3,3));g3.setAttribute('normal',new THREE.Float32BufferAttribute(N3,3));g3.setAttribute('uv',new THREE.Float32BufferAttribute(UV3,2));
+       g3.setAttribute('pl',new THREE.Float32BufferAttribute(new Array(n3*2).fill(0),2));g3.setAttribute('wood',new THREE.Float32BufferAttribute(c3,1));g3.setAttribute('ceil',new THREE.Float32BufferAttribute(c3,1));gs.push(g3)}
+      side.geometry=mergeGeometries(gs)}
      {const parts=[],pt=(ss,u)=>A1.clone().addScaledVector(dir,ss).addScaledVector(nrm,offAt(ss)+te/4).add(new THREE.Vector3(0,0,u)),Zv=new THREE.Vector3(0,0,1),M=new THREE.Matrix4();
       const bar=(a,b)=>{const d=b.clone().sub(a),L=d.length();d.normalize();const x=Math.abs(d.z)>.9?dir.clone():Zv.clone(),z=x.clone().cross(d).normalize();
        M.makeBasis(x,d,z).setPosition(a.clone().add(b).multiplyScalar(.5));parts.push(new THREE.BoxGeometry(tw,L+tw,te).applyMatrix4(M))};
@@ -1501,9 +1510,12 @@ float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.0
       for(let i=0;i<8;i++){v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(o.matrixWorld);const t=v.sub(A1).dot(nrm);if(t>m&&t<.3)m=t}});
      let td=null,te=.008;const t0=cur.tubes?.[0];if(t0){const g=t0.geometry;g.boundingBox||g.computeBoundingBox();const b=g.boundingBox;te=b.max.z-b.min.z;td=b.getCenter(new THREE.Vector3()).applyMatrix4(t0.matrixWorld).sub(A1).dot(nrm)}
      D.rotation.set(0,0,r0);D.position.copy(p0);D.updateMatrixWorld(true);const off=Math.min(.2,Math.max(.03,m+.006)),R={off,td:td??off-.01,te,tw:.003};offs.set(k,R);return R};
-    spaceView=cam=>openK>.02&&space.visible&&spacePts.length>0&&pointsSeen(spacePts,space,cam);
-    window.__STAIRWALLS=()=>({void:void_.visible,neon:stNeon.map(l=>l.visible),mat:side.material===window.__SHELLMAT?'shell':side.material===vm?'void':'other',side:side.visible});   // read by tests/phone-stair-walls.test.mjs
-    fitSpace=P=>{const on=P>=0&&!!cur?.tall;space.visible=side.visible=foot.visible=rim.visible=on;if(!on)lintel.visible=false;if(!on){void_.visible=true;for(const l of stNeon)l.visible=true;return}const off=reach(),wd=window.__STWOOD!==false;if(cur.tubes?.[0])rim.material=cur.tubes[0].material;if(off!==placed||placedWood!==wd||side.material!==(wd&&window.__SHELLMAT?window.__SHELLMAT:vm))place(off);void_.visible=!wd;for(const l of stNeon)l.visible=!wd;/* Dec 17: every time, not only when place() ran: closing the stairwell (the door warm-up's last step) turns the void and neon on, and a cached placement skipped them, so the star walls showed */U.uP.value=P}}}
+    spaceView=cam=>openK>.02&&space.visible&&!!space.parent&&spacePts.length>0&&pointsSeen(spacePts,space,cam);
+    /* Dec 17: the black-space stairwell (star walls, its stringer boards and green lines, the ceiling window into the door's depth with its green border, the strands) is one set, and it is in the scene only while the level says "void". With "wood" (levels.json, and the default) none of it is in the scene at any time, open or closed, so no order of start-up, warm-up, opening or closing can show it; before, each piece was only hidden and shown, and the ceiling window was shown with the wooden walls too */
+    const VOID=[void_,space,foot,rim,ceilArt,...stNeon],VP=D.parent,voidSet=on=>{for(const o of VOID){if(on){if(o.parent!==VP)VP.add(o)}else if(o.parent)o.parent.remove(o)}};
+    window.__STAIRPARTS={void_,space,foot,rim,side,lintel,neon:stNeon,ceilArt,back:ceilArt.userData.back};   // read by tests/stairs-closed.test.mjs
+    window.__STAIRWALLS=()=>({void:void_.visible&&!!void_.parent,neon:stNeon.map(l=>l.visible&&!!l.parent),window:space.visible&&!!space.parent,inScene:VOID.filter(o=>o.parent).length,mat:side.material===window.__SHELLMAT?'shell':side.material===vm?'void':'other',side:side.visible});   // read by tests/phone-stair-walls.test.mjs
+    fitSpace=P=>{const wd=window.__STWOOD!==false,on=P>=0&&!!cur?.tall;voidSet(!wd);side.visible=on;space.visible=foot.visible=rim.visible=on&&!wd;void_.visible=!wd;for(const l of stNeon)l.visible=!wd;if(!on){lintel.visible=false;return}const off=reach();if(cur.tubes?.[0])rim.material=cur.tubes[0].material;if(off!==placed||placedWood!==wd||side.material!==(wd&&window.__SHELLMAT?window.__SHELLMAT:vm))place(off);U.uP.value=P};voidSet(window.__STWOOD===false)}}
   // Slain 01:47: cut whatever of 4.0 sits in the door's swing or over the open door. Every triangle of the train's meshes is clipped against the
   // block behind the doorway (x 1.032-1.76, above the landing, between the stair walls); the parts inside are dropped. That takes out the carriage's
   // ceiling cove and ledge over the stair head and the bent wall rail at the top step (Slain: "we don't need these rails")

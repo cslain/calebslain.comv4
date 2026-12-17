@@ -7,9 +7,23 @@
 // Skipped with ?worx=0 (that switch keeps the wooden door on purpose) and when the door was left open (the still is the closed door).
 const W = .76, HT = 1.962 + .1693, FACE = .015, FILE = 'lab/worx/door-thumb.webp', GAIN = 1;   // GAIN: brightness of the still against the live door (1 = as baked)
 const state = window.__wxThumb = { asked: false, shown: false, gone: false, loadedMs: null };
+// the wooden stand-in door must fill the doorway to the top (Slain, Dec 17: "there's a gap at the top"). A strip of the leaf's own wood and material goes on top of it; it goes when the live door is shown.
+function patchWood(D) {
+  try {
+    const leaf = D.children.find(o => o.isMesh && o.geometry && o.geometry.parameters && Math.abs(o.geometry.parameters.height - 1.962) < 1e-3 && Math.abs(o.geometry.parameters.width - .03) < 1e-3);
+    if (!leaf) { state.woodPatch = 'no leaf found'; return; }
+    const p = leaf.geometry.parameters, gap = HT - p.height, top = leaf.position.y + p.height / 2;
+    const g = leaf.geometry.clone(); g.scale(1, gap / p.height, 1);   // the leaf's own geometry, squashed: the wood's grain and texture carry on
+    const m = new leaf.constructor(g, leaf.material); m.position.set(leaf.position.x, top + gap / 2, leaf.position.z); m.name = 'door wood top'; D.add(m); state.woodPatch = m;
+    const iv = setInterval(() => { if (window.__WX && window.__WX.cur) { clearInterval(iv); D.remove(m); m.geometry.dispose(); } }, 300);
+  } catch (e) { state.woodPatch = 'failed: ' + e.message; }
+}
 (async () => {
-  try { if (new URLSearchParams(location.search).get('worx') === '0') return; if (localStorage.getItem('slain-galleries-door-open') === '1') return; } catch {}
+  let skip = false;
+  try { if (new URLSearchParams(location.search).get('worx') === '0') skip = true; if (localStorage.getItem('slain-galleries-door-open') === '1') skip = true; } catch {}
   while (!(window.__WXG && window.__WXD)) { if (window.__WX && window.__WX.cur) return; await new Promise(r => setTimeout(r, 200)); }
+  patchWood(window.__WXD);   // 4.0's wooden leaf is 1.962 m high and the doorway 2.131 m (the tall build): a strip of the same wood fills the gap above it
+  if (skip) return;
   const t0 = performance.now();   // the train is built: from here to the still standing in the door is what is timed
   if (window.__WX && window.__WX.cur) return;   // the live door got there first
   state.asked = true;

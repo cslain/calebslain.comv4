@@ -72,6 +72,9 @@ if (targets.includes('phone')) jobs.push(['phone-diet', 'tests/phone-diet.test.m
 if (targets.includes('phone')) jobs.push(['phone-low-start', 'tests/phone-low-start.test.mjs', { PORT: String(basePort + 35) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);
 if (targets.includes('phone')) jobs.push(['phone-stair-walls', 'tests/phone-stair-walls.test.mjs', { PORT: String(basePort + 32) }]);   // the stairway's side walls are the wood panelling (Dec 17)
+// The stairwell behind the lock door is closed wood, with no star field or green bars, however the door was opened (tests/stairs-closed.test.mjs, Dec 17: "BIG GLITCH WALKING DOWN STAIRS"). One page load per profile; it starts its own server.
+if (targets.includes('lab')) jobs.push(['stairs-closed', 'tests/stairs-closed.test.mjs', { STAIRS_PROFILES: 'computer' }]);
+if (targets.includes('phone')) jobs.push(['stairs-closed-phone', 'tests/stairs-closed.test.mjs', { STAIRS_PROFILES: 'phone' }]);
 if (targets.includes('phone')) jobs.push(['phone-pad-enter', 'tests/phone-pad-enter.test.mjs', { PORT: String(basePort + 31) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-thumb', 'tests/phone-door-thumb.test.mjs', { PORT: String(basePort + 35) }]);   // the still of the green door stands in until the live door is shown
 if (targets.includes('phone')) jobs.push(['phone-pad-round2', 'tests/phone-pad-round2.test.mjs', { PORT: String(basePort + 34) }]);   // tap off the pad hands control back; no guide for a new visitor
