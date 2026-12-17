@@ -114,6 +114,8 @@ async function snap(name) {
 
 try {
   await page.waitForFunction(() => window.__gallery && window.__gallery.ready === true && !document.getElementById('enter').disabled, null, { timeout: 1_500_000, polling: 1000 });
+  // with the phone diet on, wait for it to take hold (60 frames after loading: a second on a phone, far longer in this slow browser)
+  await page.waitForFunction(() => { const s = window.__dietState && window.__dietState(); return !s || !s.cuts.far || (s.on && s.sweeps >= 1); }, null, { timeout: 600_000, polling: 1000 }).catch(() => {});
   await page.waitForTimeout(8000);
   await snap('ENTER shown');
   if (process.env.LEDGER_UNTIL === 'enter') throw new Error('LEDGER_UNTIL=enter: stopping after the first moment');
