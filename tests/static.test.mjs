@@ -223,3 +223,14 @@ test('lab keys: Space hops, C crouches, Return or P open the portfolio view, the
   assert.ok(!/id="catalogue"[^>]*\(Space\)/.test(s), 'the Portfolio view button still says Space');
   assert.ok(read('lab1/features/gun.js').includes("'KeyU'"), 'the gun\'s put-down key moved off U');
 });
+
+// The lock pad's guide and opening (Dec 17): the page un-hides #codeis only when every piece is found and the pad reads it; PAD_OPENING and the lab-only ?padopen= are in the door.
+test('pad: the guide follows #codeis (hidden until every piece is found); PAD_OPENING is a known opening; ?padopen= is lab only', () => {
+  assert.match(read('lab/index.html'), /getElementById\("codeis"\)\.hidden=!\w+\(\)|\w+\("codeis"\)\.hidden=!\w+\(\)/, 'the page no longer hides #codeis until every piece is found');
+  const d = read('lab/worx/doors.js'), m = d.match(/^const PAD_OPENING='(\w+)'/m);
+  assert.ok(m, 'no PAD_OPENING constant in doors.js');
+  assert.match(d, /const TABLE=\{[^}]*\b(D2|E)\b/, 'the opening table is missing');
+  assert.ok(new RegExp(`\\b${m[1]}:`).test(d.match(/const TABLE=\{[^}]*\}/)[0]), `PAD_OPENING '${m[1]}' is not in the table`);
+  assert.match(d, /querySelector\('base\[href\]'\)\)\{const q=new URLSearchParams\(location\.search\)\.get\('padopen'\)/, '?padopen= is not guarded by the lab-only <base> check');
+  assert.ok(!/padopen/.test(read('index.html')), 'the live page knows ?padopen=');
+});

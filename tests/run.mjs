@@ -43,6 +43,7 @@ function runSuite(label, file, env) {
 
 for (const f of fs.readdirSync(OUT)) if (/^memory-.*\.json$/.test(f)) fs.rmSync(path.join(OUT, f));
 const jobs = [['static', 'tests/static.test.mjs', {}]];
+jobs.push(['pad-round2', 'tests/pad-round2.test.mjs', {}]);   // the real pad on a blank page: tap off, guide, opening; seconds
 jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a few seconds; part of the fast tier
 jobs.push(['split-gallery', 'tests/split-gallery.test.mjs', {}]);   // tools/split-gallery.py, no browser (Dec 17)
 jobs.push(['phone-load', 'tests/phone-load.test.mjs', {}]);   // phone-load measuring tools and their patch plan, no browser (Dec 17)
@@ -62,6 +63,7 @@ if (targets.includes('phone')) jobs.push(['phone-door', 'tests/phone-door.test.m
 if (targets.includes('phone')) jobs.push(['phone-white-films', 'tests/phone-white-films.test.mjs', { PORT: String(basePort + 18) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);
 if (targets.includes('phone')) jobs.push(['phone-pad-enter', 'tests/phone-pad-enter.test.mjs', { PORT: String(basePort + 31) }]);
+if (targets.includes('phone')) jobs.push(['phone-pad-round2', 'tests/phone-pad-round2.test.mjs', { PORT: String(basePort + 34) }]);   // tap off the pad hands control back; no guide for a new visitor
 // Checks for fixes published without a test (docs/todo.md rows 8, 9, 11, 16, 17): the lock door closed on a fresh profile, ENTER answering
 // at once, no debug boxes on the plain address, the waterfall's muffle, the pieces card on one line (tests/published-*.test.mjs).
 if (targets.includes('lab')) jobs.push(['published-lab', 'tests/published-lab.test.mjs', { PORT: String(basePort + 13) }]);
