@@ -133,15 +133,15 @@ T('LIGHT turns the flashlight (night mode) on and off, and costs', async () => {
 
 T('a tap on a button reaches nothing behind it; a drag from a button does not turn the view', async () => {
   await page.evaluate(() => { window.__hits = []; for (const t of ['touchstart', 'touchend', 'mousedown', 'mouseup', 'click']) document.getElementById('view').addEventListener(t, () => window.__hits.push(t), true); });
-  const yaw0 = await page.evaluate(() => window.__T('et.yaw'));
+  const yaw0 = await page.evaluate(() => window.__T('et.yaw')), run0 = (await state()).run;
   const [bx, by] = await centre(0);
-  await tapAt(bx, by); await frames(2); await tapAt(bx, by); await frames(2);   // on, off
+  await tapAt(bx, by); await frames(2); await tapAt(bx, by); await frames(2);   // flip, flip back
   await touch('touchStart', bx, by); for (let i = 1; i <= 5; i++) { await touch('touchMove', bx - i * 18, by - i * 4); await page.waitForTimeout(100); } await touch('touchEnd'); await frames(3);
   const hits = await page.evaluate(() => window.__hits.slice()), yaw1 = await page.evaluate(() => window.__T('et.yaw'));
   assert.deepEqual(hits, [], `the picture saw ${hits}`);
   assert.equal(yaw1, yaw0, 'a drag that started on a button turned the view');
   assert.equal(await page.evaluate(() => !document.getElementById('modal').hidden), false, 'a page opened');
-  assert.equal((await state()).run, false, 'a drag left RUN in a changed state');   // two taps = off; the drag is not a click
+  assert.equal((await state()).run, run0, 'a drag left RUN in a changed state');   // two taps flip it twice; the drag is not a click
 });
 
 T('the row hides under portfolio view, the old keypad and the lock pad, and comes back', async () => {
