@@ -64,6 +64,14 @@
   "pin": false
  },
  {
+  "dir": "1217-1156-pre-white-pictures",
+  "label": "pre white pictures",
+  "note": "before the white gallery pictures fix",
+  "date": "Dec 17, 11:56 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
   "dir": "1217-1211-pre-pad-round2",
   "label": "pre pad round2",
   "note": "before pad tap-off, highlights and opening",

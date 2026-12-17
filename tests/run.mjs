@@ -61,6 +61,11 @@ if (targets.includes('lab')) jobs.push(['jump-crouch', 'tests/jump-crouch.test.m
 if (targets.includes('phone')) jobs.push(['phone-door', 'tests/phone-door.test.mjs', { PORT: String(basePort + 15) }]);
 // The white gallery's films on a phone placed there by ?at=white, clean and after a graphics loss and reload (tests/phone-white-films.test.mjs, Dec 17 iPhone report).
 if (targets.includes('phone')) jobs.push(['phone-white-films', 'tests/phone-white-films.test.mjs', { PORT: String(basePort + 18) }]);
+// The other roads to the white gallery on a phone (the real walk through the train's far door, Low, quality lowered later, muted and inline) and the roads to Low (crash mark, its time, hidden and back, the saved place after a cache restore).
+if (targets.includes('phone')) jobs.push(['phone-white-walk', 'tests/phone-white-walk.test.mjs', { PORT: String(basePort + 34) }]);
+// Back from another app with a dark picture, the page's own reload (never a crash, back where he was, a line saying why), Low Power Mode's 30 a second (tests/phone-return.test.mjs).
+if (targets.includes('phone')) jobs.push(['phone-return', 'tests/phone-return.test.mjs', { PORT: String(basePort + 36) }]);
+if (targets.includes('phone')) jobs.push(['phone-low-start', 'tests/phone-low-start.test.mjs', { PORT: String(basePort + 35) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);
 if (targets.includes('phone')) jobs.push(['phone-pad-enter', 'tests/phone-pad-enter.test.mjs', { PORT: String(basePort + 31) }]);
 if (targets.includes('phone')) jobs.push(['phone-pad-round2', 'tests/phone-pad-round2.test.mjs', { PORT: String(basePort + 34) }]);   // tap off the pad hands control back; no guide for a new visitor
