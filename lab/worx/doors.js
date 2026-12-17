@@ -908,7 +908,9 @@ export function openLockPad(kind,onClose,onOpen){
  const close=()=>{if(!open)return;open=false;ov.remove();removeEventListener('keydown',key,true);onClose?.();if(result===true)onOpen?.()};   /* Slain 18:28: solved, the pad stays up until a click (on it or off it), Enter or Esc; then the door opens */
  const key=e=>{e.stopImmediatePropagation();if(e.key==='Escape')close();if(e.key==='Enter')result===true?close():tryIt()};addEventListener('keydown',key,true);
  ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});
- const P=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*Wc,(e.clientY-r.top)/r.height*Hc]};
+ /* The canvas is drawn at object-fit:contain inside a box that max-width 94vw (a phone) or max-height 88vh (a short window) can make a different shape from 460x640, so the picture is smaller than
+    the box and sits in the middle of it. Map a pointer through that same scale and offset; mapping it over the whole box put the ENTER button's hit area below where it is drawn (Dec 17, Slain: the first taps on ENTER did nothing). */
+ const P=e=>{const r=cv.getBoundingClientRect(),k=Math.min(r.width/Wc,r.height/Hc),ox=r.left+(r.width-Wc*k)/2,oy=r.top+(r.height-Hc*k)/2;return [(e.clientX-ox)/k,(e.clientY-oy)/k]};
  const glowText=(s,px,py,size,col='#8dffc6',blur=14)=>{x.save();x.font=`600 ${size}px ${JFONT}`;x.textAlign='center';x.textBaseline='middle';x.shadowColor='#1eea8c';x.shadowBlur=blur;x.fillStyle=col;x.fillText(s,px,py);x.restore()};
  const frame=()=>{x.strokeStyle='#1eea8c';x.lineWidth=2;x.shadowColor='#1eea8c';x.shadowBlur=16;x.strokeRect(10,10,Wc-20,Hc-20);x.shadowBlur=0;x.globalAlpha=.4;x.lineWidth=1;x.strokeRect(18,18,Wc-36,Hc-36);x.globalAlpha=1};
  const verdict=ok=>{result=ok;resT=performance.now();if(!ok)shake=1;};
@@ -924,6 +926,7 @@ export function openLockPad(kind,onClose,onOpen){
  function tryIt(){if(kind==='dial'){const sel=rings.map(g=>((Math.round(-g.a/(TAU/g.n))%g.n)+g.n)%g.n);verdict(sel.every((v,i)=>v===CODE[i]))}
   else if(kind==='dials')verdict(D4.every((g,i)=>val(g)===PAD_CODE.dials[i]));else verdict(seeds.every((s,i)=>s.i===i))}
  window.__padSolve=()=>{rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n;g.target=null});tryIt()};   // test hook: sets the right combination
+ window.__padSet=()=>{rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n;g.target=null});result=null};window.__padState=()=>({open,result});   // test hooks: the right combination without trying it; whether the pad is up and its verdict
  cv.addEventListener('pointerdown',e=>{const [px,py]=P(e);if(result===true){close();return}
   if(kind==='dial'){const d=Math.hypot(px-CXd,py-CYd),g=rings.find(g=>d>=g.r&&d<=g.r+g.w);if(g){drag={g,a0:Math.atan2(py-CYd,px-CXd),ga:g.a};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}
    if(py>522&&py<570&&Math.abs(px-Wc/2)<88)tryIt()}

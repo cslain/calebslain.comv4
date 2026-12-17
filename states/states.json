@@ -88,6 +88,14 @@
   "pin": false
  },
  {
+  "dir": "1217-1106-pre-pad-enter",
+  "label": "pre pad enter",
+  "note": "before the pad Enter fix",
+  "date": "Dec 17, 11:06 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
   "dir": "1217-1208-pre-stair-walls",
   "label": "pre stair walls",
   "note": "before the stair walls fix",
