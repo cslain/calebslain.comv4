@@ -40,8 +40,9 @@ async function open(url, focus) {
       const g2 = WebGL2RenderingContext.prototype;
       for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const o = g2[f]; if (o) g2[f] = function (...a) { if (window.__dark && this.getParameter(this.FRAMEBUFFER_BINDING) === null) return; return o.apply(this, a); }; }
       // frame times: with window.__pat set the page is given the times of a phone capped at 30 a second ('A': 33, 50, 50, 33, 50 ms) or of one that really draws 20 a second ('B')
-      const raf = window.requestAnimationFrame.bind(window); let ts = performance.now(), k = 0;
-      window.requestAnimationFrame = cb => raf(() => { if (window.__pat) { k++; ts += window.__pat === 'A' ? [33.3, 50, 50, 33.3, 50][k % 5] : 50; } else ts = performance.now(); cb(ts); });
+      // one step of the pattern per frame, however many callbacks the page and the test ask for in it
+      const raf = window.requestAnimationFrame.bind(window); let ts = performance.now(), k = 0, q = [], pend = false;
+      window.requestAnimationFrame = cb => { q.push(cb); if (!pend) { pend = true; raf(() => { pend = false; const run = q; q = []; if (window.__pat) { k++; ts += window.__pat === 'A' ? [33.3, 50, 50, 33.3, 50][k % 5] : 50; } else ts = performance.now(); for (const f of run) f(ts); }); } return q.length; };
     }, focus) });
   page = env.page;
   await ready();
@@ -131,7 +132,8 @@ T('Low Power Mode (frames 33 ms apart, a missed one 50): the quality stays; a ph
   await frames(2);
   assert.equal(await quality(), 'Medium', 'a phone capped at 30 a second was lowered');
   assert.equal(await page.evaluate(() => window.__T('XM')), 0);
-  await page.evaluate(() => { window.__pat = 'B'; });
+  // the page stops watching for good after one healthy window (rp): switch it on again for the control
+  await page.evaluate(() => { window.__T('rp=!1'); window.__T('__warm=0'); window.__pat = 'B'; });
   await page.waitForFunction(() => window.__T('XM') >= 1, null, { timeout: 900_000, polling: 500 });
   assert.equal(await quality(), 'Low', 'a phone that really draws 20 a second was not lowered');
 });
