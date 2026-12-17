@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-1147-pre-clue-line",
-  "label": "pre clue line",
-  "note": "before shortening the pieces-left line",
-  "date": "Dec 16, 11:47 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1216-1153-pre-phone-door-off",
   "label": "pre phone door off",
   "note": "before turning the 3D WORX door off on phones as a stopgap",
@@ -92,6 +84,14 @@
   "label": "pre jump crouch",
   "note": "before jump, crouch and portfolio keys",
   "date": "Dec 17, 10:24 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1208-pre-stair-walls",
+  "label": "pre stair walls",
+  "note": "before the stair walls fix",
+  "date": "Dec 17, 12:08 Tokyo",
   "commit": "",
   "pin": false
  }
