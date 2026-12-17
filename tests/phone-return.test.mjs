@@ -104,6 +104,8 @@ T('back from another app with the picture gone dark: a cover goes up and the pag
 
 T('a second dark return within three minutes does not load the page again by itself: it asks for a tap', async () => {
   await waitRef();
+  // the page loaded itself again a few minutes ago on this slow machine (a load takes longer than the three minutes): say it was just now
+  await page.evaluate(() => sessionStorage.setItem('cs_gl_reload', String(Date.now())));
   const t0 = await origin();
   await page.evaluate(() => window.__hide(true));
   await darken();
