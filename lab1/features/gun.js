@@ -211,7 +211,9 @@ export default function (ctx) {
   const matOf = h => { const m = h.object.material; return Array.isArray(m) ? (m[h.face && h.face.materialIndex] || m[0]) : m; };
   const solidMat = m => m && m.visible !== false && !m.isShaderMaterial && m.blending !== 2 && m.colorWrite !== false && !(m.transparent && m.opacity < 0.4 && !m.map);
   const art = o => !!(o.userData && o.userData.art);                       // paintings, films and screens carry userData.art in the page
-  function firstSolid(origin, dir, far, wantUp = false) {
+  // glass the shot should mark: the train's windows are one of the page's shader materials (they carry a tG uniform), others are thin transparent standard materials
+  const glassy = (m, o) => !!m && m.visible !== false && ((m.isShaderMaterial && m.uniforms && m.uniforms.tG) || m.transmission > 0 || /glass|window|vitrine|pane/i.test((m.name || '') + ' ' + (o.name || '') + ' ' + (o.parent && o.parent.name || '')));
+  function firstSolid(origin, dir, far, wantUp = false, forHole = false) {
     rc.set(origin, dir); rc.far = far; rc.near = 0; rc.camera = camera;
     let hits; try { hits = rc.intersectObjects(scene.children, true); } catch (e) { return null; }
     for (const h of hits) {
@@ -219,6 +221,7 @@ export default function (ctx) {
       if (!o.isMesh || !h.face || isMine(o) || !shown(o)) continue;
       if (art(o)) return { art: true, hit: h };
       const hm = matOf(h);
+      if (forHole && glassy(hm, o)) return { hit: h, glass: true };
       if (!solidMat(hm) && !(wantUp && hm && hm.isShaderMaterial && !hm.transparent && hm.blending !== 2)) continue;   // a floor may be one of the page's shader planes (the desert's)
       if (wantUp) { const nn = h.face.normal.clone().transformDirection(o.matrixWorld); if (nn.y < 0.5) continue; }
       return { hit: h };
@@ -545,8 +548,8 @@ export default function (ctx) {
   }
   const nv = V3(), rv = V3(), uv3 = V3(), tmpv = V3(), rdir = V3();
   const e4 = new Array(16);
-  function mark(h, rayDir) {
-    const o = h.object, kind = kindOf(h);
+  function mark(h, rayDir, kindAs) {
+    const o = h.object, kind = kindAs === undefined ? kindOf(h) : kindAs;
     nv.copy(h.face.normal).transformDirection(o.matrixWorld);
     if (nv.dot(rayDir) > 0) nv.negate();
     // free a slot: past 40, the oldest starts to fade
@@ -806,11 +809,10 @@ export default function (ctx) {
     camera.updateMatrixWorld();
     rc.setFromCamera(ZERO, camera);
     const origin = rc.ray.origin.clone(), dir = rc.ray.direction.clone();
-    const r = firstSolid(origin, dir, 90);
+    const r = firstSolid(origin, dir, 90, false, true);
     if (!r) { S.lastHit = 'nothing'; return; }
-    if (r.art) { S.lastHit = 'art'; return; }                                // paintings, films and screens: the shot stops, no mark
-    const rcd = mark(r.hit, dir);
-    if (rcd) { S.lastHit = 'hole'; burst(rcd, rcd.kind === 0 && r.hit.point.y < 1.2 && Math.abs(rcd.ny) > 0.8); }
+    const rcd = mark(r.hit, dir, r.glass ? 3 : undefined);                   // Slain, Dec 17: paintings, films and glass take holes too
+    if (rcd) { S.lastHit = r.art ? 'hole on art' : 'hole'; burst(rcd, rcd.kind === 0 && r.hit.point.y < 1.2 && Math.abs(rcd.ny) > 0.8); }
   }
 
   // ---- sound. The recording goes to the speakers by its own gain (past the page's compressor); the synthesised fallback goes through the page's compressor as before.
