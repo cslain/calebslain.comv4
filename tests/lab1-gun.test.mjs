@@ -131,7 +131,7 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     await ev(([x, z, y, tx, ty, tz]) => window.__gallery.setPose(x, z, Math.atan2(-(tx - x), -(tz - z)), Math.atan2(ty - y, Math.hypot(tx - x, tz - z))), VIEW3);
     await E.frames(12);
     const view3 = await shot('gun-1-on-the-rock-3m');
-    const d3 = await difference(page, view3, gun0Shot);
+    const d3 = gun0Shot ? await difference(page, view3, gun0Shot) : 0;   // (absent when this test is run alone)
     // noise floor: the same page with the gun hidden against itself would be 0 to 1; a hidden-gun picture from this page tells what the glow and the gun add
     await ev(() => { window.LAB1.gunApi.holder().visible = false; window.LAB1.gunApi.meshes().glow.visible = false; window.__hid = true; });
     await E.frames(8);
