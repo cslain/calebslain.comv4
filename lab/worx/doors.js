@@ -1074,7 +1074,7 @@ export function openLockPad(kind,onClose,onOpen){
     outside does not (only a press that starts outside, and lifts outside, close it). Closing leaves the door locked; the next pad starts with new random rings, as every pad does. */
  const inPic=e=>{const [px,py]=P(e);return px>=0&&py>=0&&px<=Wc&&py<=Hc},XC=[Wc-40,40];let offDown=null,hoverX=false,xk=0;
  const onX=e=>{const [px,py]=P(e);return Math.hypot(px-XC[0],py-XC[1])<22};
- ov.addEventListener('pointerdown',e=>{if(result===true){close();return}offDown=inPic(e)?null:{id:e.pointerId,x:e.clientX,y:e.clientY}});
+ ov.addEventListener('pointerdown',e=>{if(e.target===ov&&result===true){close();return}offDown=inPic(e)?null:{id:e.pointerId,x:e.clientX,y:e.clientY}});   /* (a press on the picture itself is the canvas's own handler: it must not see a verdict that press just made) */
  ov.addEventListener('pointerup',e=>{const o=offDown;offDown=null;if(o&&o.id===e.pointerId&&!inPic(e)&&Math.hypot(e.clientX-o.x,e.clientY-o.y)<14)close()});
  ov.addEventListener('pointercancel',()=>{offDown=null});
  const closeMark=()=>{xk+=((hoverX?1:0)-xk)*.22;x.save();x.translate(XC[0],XC[1]);x.globalAlpha=.42+.5*xk;x.strokeStyle=xk>.2?'#c8ffe4':'#1eea8c';x.lineWidth=1.4;x.shadowColor='#1eea8c';x.shadowBlur=6+6*xk;x.lineCap='round';x.beginPath();x.moveTo(-6,-6);x.lineTo(6,6);x.moveTo(6,-6);x.lineTo(-6,6);x.stroke();x.restore()};
