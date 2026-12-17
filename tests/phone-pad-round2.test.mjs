@@ -31,7 +31,7 @@ test('pad-round2 (lab, phone): a touch tap off the pad closes it and releases th
   assert.equal(await page.evaluate(() => document.getElementById('codeis').hidden), true, 'a fresh visitor already has every piece');
   await page.evaluate(() => window.__wxPad()); await sleep(1500);
   let s = await st(); assert.equal(s.open, true); assert.equal(s.hint, false, 'the pad shows its guide to a visitor who has not found every piece');
-  assert.equal(s.opening, 'D', 'the default opening is not D (E once it has landed)');
+  assert.equal(s.opening, 'E', 'the default opening is not E (Glowing ripple)');
   let g = await geo();
   await page.touchscreen.tap(g.ox + 40 * g.k, g.oy + 600 * g.k); await sleep(600);   // on the picture, on an empty part of the frame
   assert.equal((await st()).open, true, 'a tap on the picture closed the pad');

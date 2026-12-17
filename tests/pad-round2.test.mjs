@@ -140,7 +140,7 @@ test('pad: the default opening has no white flip and no dial rushing outward in 
   try {
     await fresh(env.page);
     const s = await st(env.page);
-    assert.equal(s.opening, 'D', 'the default opening is not D (it becomes E once E is in the door)');
+    assert.equal(s.opening, 'E', 'the default opening is not E (Glowing ripple)');
     const beat = await firstBeat(env.page);
     console.log('NOTE [pad-round2] default opening, first 300 ms: ' + beat.map(b => `${b.t}ms white ${(b.white * 100).toFixed(2)}% edge ${b.left}`).join(' | '));
     const left0 = 33;   // the outer ring's left edge on the dial's centre row, in the pad's units, before the solve
@@ -164,7 +164,7 @@ test('pad: the default opening has no white flip and no dial rushing outward in 
 
 test('pad: ?padopen= is read only where the page has a <base> (the lab); an unknown name is ignored', async () => {
   const env = await load({ mobile: false, query: '?padopen=nonsense' });
-  try { await fresh(env.page); assert.equal((await st(env.page)).opening, 'D'); } finally { await env.browser.close(); }
+  try { await fresh(env.page); assert.equal((await st(env.page)).opening, 'E'); } finally { await env.browser.close(); }
   const e2 = await load({ mobile: false, query: '?padopen=D2' });
-  try { await e2.page.evaluate(() => document.querySelector('base').remove()); await fresh(e2.page); assert.equal((await st(e2.page)).opening, 'D', 'the switch worked on a page that is not the lab'); } finally { await e2.browser.close(); }
+  try { await e2.page.evaluate(() => document.querySelector('base').remove()); await fresh(e2.page); assert.equal((await st(e2.page)).opening, 'E', 'the switch worked on a page that is not the lab'); } finally { await e2.browser.close(); }
 });

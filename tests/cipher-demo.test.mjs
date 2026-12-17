@@ -81,8 +81,8 @@ test('cipher demo: reduced motion gives a short fade that ends with the overlay 
   } finally { await browser.close(); }
 });
 
-// The opening demo (lab/demos/cipher-solve/opening.html): the real lock pad from lab/worx/doors.js with today's first beat and three
-// calmer ones. The page throws if doors.js has changed so that its hooks no longer fit, so a load with no errors also says the demo
+// The opening demo (lab/demos/cipher-solve/opening.html): the real lock pad from lab/worx/doors.js with today's first beat and six
+// calmer ones (A to E). The page throws if doors.js has changed so that its hooks no longer fit, so a load with no errors also says the demo
 // still runs the real solve. Each opening is checked at its end state: the dial gone, the seal with the open character drawn.
 const OPEN_PATH = 'lab/demos/cipher-solve/opening.html';
 const waitOpen = (page) => page.waitForFunction(() => window.__padOpening && window.__padOpening.ready, null, { timeout: 90_000 });
@@ -91,12 +91,12 @@ const litBox = (page, box) => page.evaluate(([bx, by, bw, bh]) => { const c = do
 const DIAL = [40, 250, 110, 45], SEAL = [207, 513, 46, 46];   // a piece of the rings left of centre that the finished title leaves empty; the seal
 const frames = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
 
-test('opening demo: page loads with no errors, the real pad is drawn set and waiting, six openings, A to C start the fall within 450 ms', async () => {
+test('opening demo: page loads with no errors, the real pad is drawn set and waiting, seven openings, A to C start the fall within 450 ms', async () => {
   const { browser, page, log } = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: OPEN_PATH });
   try {
     await waitOpen(page);
     const info = await page.evaluate(() => ({ names: __padOpening.names, pre: __padOpening.pre, reduced: __padOpening.reduced, s: __padOpening.state() }));
-    assert.deepEqual(info.names, ['Current', 'Held breath', 'Soft ripple', 'Key press', 'Slow ripple', 'Slow ripple, fade in place']);
+    assert.deepEqual(info.names, ['Current', 'Held breath', 'Soft ripple', 'Key press', 'Slow ripple', 'Slow ripple, fade in place', 'Glowing ripple']);
     assert.equal(info.reduced, false);
     assert.equal(info.pre[0], 0);
     for (const p of info.pre.slice(1, 4)) assert.ok(p > 0 && p <= .45, `the letters wait ${p} s, over the 450 ms limit`);
@@ -117,7 +117,7 @@ test('opening demo: each opening runs to its end state (dial gone, seal drawn); 
   const { browser, page, log } = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: OPEN_PATH });
   try {
     await waitOpen(page);
-    for (const n of [0, 1, 2, 3, 4, 5]) {
+    for (const n of [0, 1, 2, 3, 4, 5, 6]) {
       // one is played in real time from a real tap on the pad's ENTER; the others are scrubbed to keep the test short
       if (n === 1) {
         await page.evaluate(n => __padOpening.set(n), n); await frames(page);
@@ -138,6 +138,17 @@ test('opening demo: each opening runs to its end state (dial gone, seal drawn); 
       assert.ok(await litBox(page, SEAL) > .03, `opening ${n} ended on the seal`);
       assert.ok(await litBox(page, [150, 575, 160, 40]) < .001, `opening ${n} ended with nothing of ENTER left under the seal`);
     }
+    // E (Glowing ripple): ENTER holds its glow, then rides down after the letters on the fall's own clock and leaves through the bottom
+    // of the pad still lit. BTN = where the pill sits, LOW = the strip between it and the card's inner frame.
+    const pre = await page.evaluate(() => __padOpening.pre[6]), BTN = [150, 524, 160, 42], LOW = [150, 578, 160, 40];
+    const at = async u => { await page.evaluate(t => __padOpening.seek(6, t), pre + u); await frames(page); return [await litBox(page, BTN), await litBox(page, LOW)]; };
+    const [b0, l0] = await at(0), [b1, l1] = await at(.44), [b2, l2] = await at(.6);
+    assert.ok(b0 > .9 && l0 < .1, `E: ENTER is still glowing in place when the letters let go (${b0}, ${l0})`);
+    assert.ok(l1 > .6 && b1 < .5, `E: 0.44 s into the fall the lit ENTER is below where it sat, on its way out (${b1}, ${l1})`);
+    assert.ok(b2 < .001 && l2 < .001, `E: ENTER has left the pad 0.6 s into the fall (${b2}, ${l2})`);
+    // E draws the ring and the button from the solve clock on every frame: no two frames in a row share a ring radius
+    const steps = await page.evaluate(() => new Promise(res => { const H = __padOpening.hook; __padOpening.set(6); H.probe = []; window.__padSolve(); setTimeout(() => { const pr = H.probe; H.probe = null; res({ n: pr.length, radii: new Set(pr.map(v => v.rad.toFixed(3))).size }); }, 700); }));
+    assert.ok(steps.n >= 3 && steps.radii === steps.n, `E: ${steps.n} frames drew ${steps.radii} different ring radii`);
     assert.deepEqual(log.pageErrors, []);
     assert.deepEqual(real(log), []);
   } finally { await browser.close(); }
