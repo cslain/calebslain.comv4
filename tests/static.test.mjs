@@ -245,3 +245,15 @@ test('pad: the guide follows #codeis (hidden until every piece is found); PAD_OP
   assert.match(d, /querySelector\('base\[href\]'\)\)\{const q=new URLSearchParams\(location\.search\)\.get\('padopen'\)/, '?padopen= is not guarded by the lab-only <base> check');
   assert.ok(!/padopen/.test(read('index.html')), 'the live page knows ?padopen=');
 });
+
+// Dec 17: the stairwell behind the lock door. With wooden walls none of the black-space pieces may be in the scene (tests/stairs-closed.test.mjs is the
+// browser check). Here: the pieces are never added to the scene where they are made, only by voidSet, and voidSet is driven by the level alone.
+test('doors.js: the black-space stairwell pieces enter the scene only through voidSet, and only when the level says void', () => {
+  const d = read('lab/worx/doors.js');
+  for (const n of ['void_', 'space', 'foot', 'rim', 'ceilArt', 'b', 'l']) assert.ok(!new RegExp('D\\.parent\\.add\\(' + n + '\\)').test(d), `doors.js adds ${n} to the scene directly`);
+  assert.match(d, /const VOID=\[void_,space,foot,rim,ceilArt,\.\.\.stNeon\]/, 'the black-space set is not the six kinds of piece');
+  assert.match(d, /fitSpace=P=>\{const wd=window\.__STWOOD!==false,on=P>=0&&!!cur\?\.tall;voidSet\(!wd\);/, 'fitSpace does not put the set in or out by the level first');
+  assert.match(d, /space\.visible=foot\.visible=rim\.visible=on&&!wd;/, 'the ceiling window and its border are shown with wooden walls');
+  assert.match(d, /spaceView=cam=>openK>\.02&&space\.visible&&!!space\.parent&&/, 'the door picture is still drawn for a ceiling window that is not in the scene');
+  assert.equal(JSON.parse(read('lab/worx/levels.json')).stairWalls, 'wood');
+});
