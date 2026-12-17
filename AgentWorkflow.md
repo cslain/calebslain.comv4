@@ -67,7 +67,7 @@ When a job has a routine part and a hard part, split it: the cheaper model does 
 
 ## 5a. Every publish comes with its links (Slain, Dec 17)
 
-Each time a build is published, the report lists the links that changed (lab, LAB.1, demo pages) and says plainly that a new build is on the public lab links. No publish goes unannounced.
+Each time a build is published, the report lists the links that changed (lab, LAB.1, demo pages) and says plainly that a new build is on the public lab links. No publish goes unannounced. Every link posted for an update carries a code that forces a fresh copy (for example `?v=c9fa`), so he never sees an older copy.
 
 ## 5b. Keep the queue moving (Slain, Dec 17)
 
