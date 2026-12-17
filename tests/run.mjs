@@ -84,6 +84,7 @@ if (targets.includes('phone')) jobs.push(['gl-loss-phone', 'tests/gl-loss.test.m
 // LAB.1 (fork and gun, tests/lab1-gun.test.mjs): only with --only=lab1, never in the default run. Three browsers, one at a time.
 if (targets.includes('lab1')) jobs.push(['lab1', 'tests/lab1-gun.test.mjs', { PORT: String(basePort + 9) }]);
 if (targets.includes('lab1')) jobs.push(['lab1-sound', 'tests/lab1-gun-sound.test.mjs', { PORT: String(basePort + 13) }]);   // the gun's recorded shot, rendered offline
+if (targets.includes('lab1')) jobs.push(['lab1-phone', 'tests/lab1-gun-phone.test.mjs', { PORT: String(basePort + 14) }]);   // the gun on a phone: tap fires, DROP, held pose
 if (targets.includes('lab1')) jobs.push(['lab1-camera', 'tests/lab1-camera.test.mjs', { PORT: String(basePort + 10) }]);   // item 1, the camera finish
 if (targets.includes('lab1')) jobs.push(['lab1-reflect', 'tests/lab1-reflect.test.mjs', { PORT: String(basePort + 11) }]);   // item 8, reflections captured once
 if (targets.includes('phone')) jobs.push(['phone-data-first', 'tests/phone-data-first.test.mjs', {}]);   // data asked for first, films held until it is in (docs/phone-load.md fix 1), own server

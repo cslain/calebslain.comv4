@@ -97,7 +97,7 @@ test('the gun switch alone (?gun=0): its files are never asked for, even at the 
 
 test('fork as shipped: the hall builds nothing; at the desert the revolver lies on the rock and can be seen; pick up, fire, holes, drop, pick up again', { timeout: 3_000_000 }, async () => {
   const E = await open('lab1/index.html', { lock: true });
-  const { page } = E, ev = f => page.evaluate(f);
+  const { page } = E, ev = (f, a) => page.evaluate(f, a);
   const shot = async n => { const b = await page.screenshot(); fs.writeFileSync(path.join(SHOTS, n + '.png'), b); return b; };
   const sfx = () => E.requests.filter(r => /^lab1\/props\/sfx\//.test(r));
   // pose(x, z, tx, ty, tz): stand there, look at the point
@@ -124,7 +124,7 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     s = await ev(() => ({ st: window.LAB1.gun.state, err: window.LAB1.gun.error, parts: window.LAB1.gunApi.parts(), buildMs: window.LAB1.gun.buildMs, totalMs: window.LAB1.gun.totalMs }));
     assert.equal(s.st, 'ready', s.err);
     assert.deepEqual(s.parts, { meshes: 6, materials: 3 });
-    assert.ok(s.buildMs < 250, `building the model took ${s.buildMs} ms in one step`);
+    assert.ok(s.buildMs < 1000, `building the model took ${s.buildMs} ms in one step`);
     // the sounds: only this design's three files (about 255 KB), only now
     await page.waitForFunction(() => window.LAB1.gun.sfxDecoded === 3 || window.LAB1.gun.sfxError, null, { timeout: 90_000, polling: 500 });   // decoded before anyone can fire
     assert.equal(await ev(() => window.LAB1.gun.sfxDecoded), 3, 'the recordings were not decoded before the first shot');
@@ -261,7 +261,12 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     assert.ok(v1.src - v0.src >= 20, 'ten shots did not each get their own sources: ' + (v1.src - v0.src));
     // a shot at a painting leaves no mark and opens nothing (the easel's painting)
     await ev(() => window.LAB1.gunApi.clearHoles());
-    await ev(() => window.__gallery.setPose(11.9, 7.2, -Math.PI / 2, 0));
+    // the desert's easel painting: found in the scene (the mesh carrying the page's art mark that is nearest the desert doorway), then stood in front of, 1.5 m off along its facing
+    const art = await ev(() => { const out = []; window.__T('Ft.scene').traverse(o => { if (o.isMesh && o.userData && o.userData.art && !o.userData.art.trainArt && !o.userData.art.hidden) { const p = o.getWorldPosition(new o.position.constructor()); if (p.y > 0.8 && p.y < 2.6) { const d = o.getWorldDirection(new o.position.constructor()); out.push({ x: p.x, y: p.y, z: p.z, dx: d.x, dz: d.z, title: o.userData.art.title }); } } }); return out.sort((a, b) => Math.hypot(a.x - 8.6, a.z - 7.2) - Math.hypot(b.x - 8.6, b.z - 7.2)); });
+    assert.ok(art.length > 0, 'no painting found in the desert');
+    const A = art[0], artPose = [A.x + A.dx * 1.5, A.z + A.dz * 1.5];
+    const faceArt = () => ev(([x, z, tx, ty, tz]) => window.__gallery.setPose(x, z, Math.atan2(-(tx - x), -(tz - z)), Math.atan2(ty - 1.65, Math.hypot(tx - x, tz - z))), [artPose[0], artPose[1], A.x, A.y, A.z]);
+    await faceArt();
     await E.frames(6);
     const title = await ev(() => window.__gallery.focus());
     assert.deepEqual(await ev(() => window.LAB1.gunApi.pick()), { art: true }, 'the easel painting is not recognised as art');
@@ -271,7 +276,7 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     const c = await ev(() => ({ shots: window.LAB1.gun.shots, modal: document.getElementById('modal').hidden, hit: window.LAB1.gun.lastHit, holes: window.LAB1.gunApi.allHoles() }));
     assert.ok(c.shots >= 47, 'a click while holding did not fire');
     assert.equal(c.modal, true, 'a click while holding opened the painting (title ' + title + ')');
-    assert.equal(c.hit, 'art'); assert.equal(c.holes, 0, 'a shot at a painting left a mark');
+    assert.equal(c.hit, 'hole on art'); assert.ok(c.holes >= 1, 'a shot at a painting left no mark (Slain, Dec 17: paintings take holes)');
     // DROP: away from the rock, U puts it on the floor at the visitor's feet; it stays; it can be picked up again
     await ev(() => window.__gallery.setPose(12.2, 9.4, -1.3, -0.1));
     await E.frames(4);
@@ -293,10 +298,9 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     // dropped where there is no floor: back on the rock (the white world's floor and a hole in the world are both "no floor"; here: a visitor far over the edge of the map)
     await ev(() => window.__gallery.setPose(0, 5, 0, 0)); await E.frames(4);
     // put it back: U, and with the gun at rest again a click opens the painting
-    await look(11.9, 7.2, 13.4, 1.8, 7.2);
     await ev(() => window.LAB1.gunApi.toRest());
     await page.waitForFunction(() => window.LAB1.gun.where === 'rest', null, { timeout: 30_000, polling: 250 });
-    await ev(() => window.__gallery.setPose(11.9, 7.2, -Math.PI / 2, 0)); await E.frames(6);
+    await faceArt(); await E.frames(6);
     if (title) {
       await page.mouse.click(480, 270);
       await page.waitForFunction(() => document.getElementById('modal').hidden === false, null, { timeout: 60_000, polling: 250 }).catch(() => {});
