@@ -14,7 +14,7 @@
 //
 // HOW ONE GOES INTO lab/worx/doors.js LATER (after Slain picks): copy the chosen opening function and the helpers it uses into
 // openLockPad next to solvedFx, call it at the top of solvedFx as swap 2 does, and apply swaps 3 and 4. No new canvas, nothing kept
-// between frames (D, D2 and E keep one small picture, the button's halo).
+// between frames (D, D2 and E keep one small picture, the button's halo; E also keeps a picture of the dial).
 //
 // PORT NOTES FOR E, "GLOWING RIPPLE" (to go on the real door behind a PAD_OPENING constant, with E the default).
 // What it is. ENTER blooms over 0.18 s and stays lit. A band of light in the button's colours leaves ENTER at 750 pad units a second
@@ -22,28 +22,32 @@
 //   PRE = 0.56 s. ENTER then goes down as a fifth glyph of the fall: same start (T0 .06), same stagger (.035 a glyph, so .14 after the
 //   first), same length (D .72) and the fall's own eMove, 190 units, clipped by the card's inner frame. It is gone 0.6 s into the fall.
 // What to copy into openLockPad: ripple() with its soft branches (or a copy with soft fixed true), glowBand, bandGradient, bandAt, BAND_*,
-//   glowButton, HALO and prewarm, dial() (only its noBlur path is used), slot, kanji, rule, pill, pillPath, code, and cl, ss, EY, PALE, MINT.
+//   glowButton, HALO and prewarm, heldDial and HELD, dial(), slot, kanji, rule, pill, pillPath, code, and cl, ss, EY, PALE, MINT.
 //   Inside openLockPad every name in K is already in scope (x, cv, Wc, Hc, rings, CXd, CYd, CG, CY0, cglyph, glowText, hk, eMove), and
 //   drawGlyph, CODE, TAU, G are the file's own, so K and R can go.
 // Where it hooks in: exactly as swaps 2, 3 and 4 in loadRealPad below. At the top of solvedFx:
 //     const __v = PAD_OPENING === 'E' ? glowRipple(s, t) : null; if (__v) { if (__v.hold) return; s = __v.s }
 //   and with __v set: hit = 0, no fRule / fPill / fSlot, fa = 0 (no rushing dial), no zooming lock character. Nothing else in the fall changes.
 //   Reduced motion: use reducedOpening in place of E.
-// Call prewarm() when the pad opens (it makes the halo picture once, 600 x 348 px); set HALO = null when the pad closes if memory matters.
+// Two pictures are kept. prewarm() makes the halo once (600 x 348 px): call it when the pad opens. heldDial makes the dial's picture on
+//   the first frame after ENTER (about 900 x 900 px on a phone, 3.3 MB; it costs the same as one frame of the pad at rest, so it adds
+//   no hitch). Set HELD = null in the pad's close() so it is not held after the pad has gone.
 // Leave out: HOOK and the HOOK.probe line (the demo's measuring), HOOK.clock, HOOK.preset.
 // WHY E IS BUILT THIS WAY (do not undo these when porting): D2 looked low in frame rate because its frames were slow, not because the ring
 //   or the button moved in steps. Their positions come straight from the solve clock, in fractions of a pixel, on every animation frame.
 //   The slow part was the dial: eight ring lines, each stroked with a blurred shadow and a radial gradient, on every frame until 1.39 s,
 //   long after they had faded from view and right through the start of the fall. Measured in headless Chrome with software drawing on a
-//   phone-sized page (a busy machine, so read the ratio and not the figures): D2 took 52 to 70 ms a frame (middle value) and drew 13 to
-//   15 different ring positions a second over the first 1.5 s; E took 14 to 19 ms and drew 25 to 29. So in E:
-//   1. no blurred shadow on the ring lines (three plain strokes give the glow) and no gradient stroke (one gradient fill in the card's
-//      colour fades them, see dial); the lines are drawn only where they still show, and the dial stops being drawn once it has gone;
+//   phone-sized page, on a busy machine (so read the ratios, not the figures). One frame of the pad, fastest of about 50 at each of four
+//   moments in the first second: D2 29 to 66 ms, E 9 to 13 ms (26 once), the pad at rest 24 ms. Different ring positions drawn in the
+//   first 1.5 s, real time: D2 14 to 37, E 16 to 54 (the quietest run: D2 37, E 54; 90 would be every frame of a 60 a second screen).
+//   So in E:
+//   1. the dial is drawn once into a picture (heldDial) and copied each frame; one gradient fill in the card's colour lets it go
+//      behind the ring, and it stops being drawn once it has gone;
 //   2. the band is one gradient fill with soft edges, wider than the distance it moves in a frame, so frames overlap (D2's ring was a
 //      1 px line that jumped 12 units a frame);
-//   3. the only blur left is what the pad at rest already has: the four code glyphs until they turn white, the slot, the lock
-//      character and ENTER.
-//   The fade in dial() paints the card's colour, rgb(1,4,2) (the fill at the top of draw()). If the card's colour changes, change veil() too.
+//   3. the only blur left on each frame is what the pad at rest already has, less the ring lines: the four code glyphs until they
+//      turn white, the slot, the lock character and ENTER.
+//   The veil paints the card's colour, rgb(1,4,2) (the fill at the top of draw()). If the card's colour changes, change veil() too.
 // Not checked: Safari, an iPhone, or any real graphics card.
 import GMETA from '../../worx/glyphs/glyphs.js';
 
@@ -84,28 +88,33 @@ const out3 = v => 1 - Math.pow(1 - cl(v), 3);
 function dial(K, o) {
   const {x, rings, CXd, CYd} = K, {drawGlyph, CODE, TAU, G} = R, sc = o.scale ?? 1;
   x.save(); x.translate(CXd, CYd); if (sc !== 1) x.scale(sc, sc);
-  // o.noBlur (E only). The pad at rest gives each of the eight ring lines a blurred shadow, and D and D2 also stroke them with a radial
-  // gradient to let them go behind the ring. Those large blurred strokes are most of the cost of a frame (see the port notes), so here:
-  // the lines' soft glow is three plain strokes of the whole set (two wide faint ones and the fine line), in flat green, drawn only where
-  // a line still shows (o.gone = how far from ENTER the dial has faded out completely); then ONE gradient fill of the card's own colour
-  // over the dial's disc, kept to what is already painted (source-atop), fades the lines out behind the ring. o.fade makes that gradient.
-  if (o.noBlur) { const D = EY - CYd, gone = Math.max(0, o.gone || 0), RO = rings[3].r + rings[3].w + 8; x.save(); x.strokeStyle = G; x.beginPath();
-    for (const g of rings) for (const r of [g.r, g.r + g.w]) { const c = (gone * gone - r * r - D * D) / (2 * r * D); if (c >= 1) continue; const h = c <= -1 ? Math.PI : Math.acos(c); x.moveTo(-Math.sin(h) * r, -Math.cos(h) * r); x.arc(0, 0, r, -Math.PI / 2 - h, -Math.PI / 2 + h); }
-    for (const [w, a] of [[11, .085], [5, .2], [1.4, 1]]) { x.lineWidth = w; x.globalAlpha = a; x.stroke(); }
-    x.globalAlpha = 1; x.globalCompositeOperation = 'source-atop'; x.fillStyle = o.fade; x.beginPath(); x.arc(0, 0, RO, 0, TAU); x.fill(); x.restore(); }
   rings.forEach((g, ri) => {
-    const ra = o.noBlur ? 0 : o.ringA(ri);
+    const ra = o.ringA(ri);
     if (ra > 0) { x.save(); x.globalAlpha = ra; x.strokeStyle = o.ringStyle || G; x.lineWidth = 1.4; x.shadowColor = G; x.shadowBlur = 10; x.beginPath(); x.arc(0, 0, g.r, 0, TAU); x.stroke(); x.beginPath(); x.arc(0, 0, g.r + g.w, 0, TAU); x.stroke(); x.restore(); }
     for (let q = 0; q < g.n; q++) {
       if (q === CODE[ri]) continue;
       const th = g.a + q / g.n * TAU, rr = g.r + g.w / 2, px = CXd + Math.sin(th) * rr, py = CYd - Math.cos(th) * rr, a = o.glyphA(ri, q, px, py);
-      if (a <= 0) continue;
-      x.save(); x.rotate(th); x.globalAlpha = a; drawGlyph(x, g.set, g.base + q, 0, -rr, g.w * .66, G);
-      const l = o.lift ? o.lift(ri, q, px, py) : 0; if (l > 0) { x.globalAlpha = l; drawGlyph(x, g.set, g.base + q, 0, -rr, g.w * .66, PALE); }
+      const l = o.lift ? o.lift(ri, q, px, py) : 0; if (a <= 0 && l <= 0) continue;
+      x.save(); x.rotate(th); if (a > 0) { x.globalAlpha = a; drawGlyph(x, g.set, g.base + q, 0, -rr, g.w * .66, G); }
+      if (l > 0) { x.globalAlpha = l; drawGlyph(x, g.set, g.base + q, 0, -rr, g.w * .66, PALE); }
       x.restore();
     }
   });
   x.restore();
+}
+// E only. The dial as it stands (ring lines with their glow, and the 36 glyphs that are not the code), drawn once with the same calls as
+// above into a picture of its own at the pad's pixel size, then copied to the pad each frame with one drawImage. `veil` is a gradient in
+// the card's own colour, laid over the copy and kept to what is already painted (source-atop), which lets the dial go behind the ring.
+// This is what makes E's frames cheap: the ring lines' eight large blurred strokes are paid for once instead of on every frame.
+let HELD = null;
+function heldDial(K, veil) {
+  const {x, cv, Wc, Hc, rings, CXd, CYd} = K, {TAU} = R, k = cv.width / Wc, RO = Math.ceil(rings[3].r + rings[3].w) + 16, px = Math.round((CXd - RO) * k), py = Math.round((CYd - RO) * k), n = Math.ceil(2 * RO * k);
+  const key = [k, n, ...rings.map(g => g.a.toFixed(4))].join();
+  if (!HELD || HELD.key !== key) { const c = document.createElement('canvas'); c.width = c.height = n; const y = c.getContext('2d'); y.setTransform(k, 0, 0, k, -px, -py);
+    dial({...K, x: y}, {ringA: () => 1, glyphA: () => .42}); HELD = {key, c}; }
+  x.save(); x.beginPath(); x.rect(21, 21, Wc - 42, Hc - 42); x.clip();   // inside the card's inner frame, so the veil cannot dim the frame
+  x.drawImage(HELD.c, px / k, py / k, n / k, n / k);
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = veil; x.beginPath(); x.arc(CXd, CYd, RO, 0, TAU); x.fill(); x.restore();
 }
 // the four code glyphs in the slot. k(i) 0 = as before the solve (green, breathing, dashed ring and brackets), 1 = exactly as the fall's first frame draws them (white, at rest)
 function code(K, t, k) {
@@ -168,11 +177,13 @@ const ripple = ({PRE, V, FADE, white, button, soft = false}) => function (s0, t,
   // a stroke style that is untouched ahead of the ring, pale on it, and fades out behind it; (ox, oy) = the pill's centre in the current drawing space
   const wash = (col, ox, oy) => { const r1 = rad + 1, r0 = Math.max(0, rad - FADE * V), g = x.createRadialGradient(ox, oy, r0, ox, oy, r1), span = r1 - r0, at = d => cl(1 - d / span);
     const rgb = col === PALE ? '200,255,228' : '30,234,140'; g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(at(120), `rgba(${rgb},.72)`); g.addColorStop(at(soft ? 70 : 14) , soft ? `rgba(${rgb},.9)` : 'rgba(200,255,228,1)'); if (soft) g.addColorStop(at(16), 'rgba(200,255,228,1)'); g.addColorStop(1, `rgba(${rgb},1)`); return g; };
-  // E: the card's own colour, clear ahead of the ring and solid FADE behind it (the same curve as `left`), for dial() to lay over the ring lines
-  const veil = (ox, oy) => { const r0 = Math.max(0, rad - FADE * V), g = x.createRadialGradient(ox, oy, r0, ox, oy, rad + 1); for (const q of [0, .2, .4, .6, .8, 1]) g.addColorStop(cl((r0 ? q : 1 - (1 - q) * FADE * V / (rad + 1))), `rgba(1,4,2,${(1 - q * q * (3 - 2 * q)).toFixed(3)})`); return g; };
+  // E: the card's own colour, clear ahead of the ring and solid FADE behind it (the same curve as `left`), for heldDial to lay over the dial
+  const veil = () => { const r0 = Math.max(0, rad - FADE * V), g = x.createRadialGradient(CXd, EY, r0, CXd, EY, rad + 1); for (const q of [0, .2, .4, .6, .8, 1]) g.addColorStop(cl((r0 ? q : 1 - (1 - q) * FADE * V / (rad + 1))), `rgba(1,4,2,${(1 - q * q * (3 - 2 * q)).toFixed(3)})`); return g; };
   // E stops drawing the dial as soon as the fade behind the ring has cleared its far edge (D and D2 kept drawing it, unseen, until 1.39 s)
   if (rad - FADE * V < (soft ? EY - CYd + rings[3].r + rings[3].w + 16 : 620)) {
-    dial(K, {noBlur: soft, gone: rad - FADE * V, fade: soft && veil(0, EY - CYd), ringA: () => 1, ringStyle: soft ? null : wash(G, 0, EY - CYd), glyphA: (ri, q, px, py) => .42 * left(px, py), lift: (ri, q, px, py) => { const w = tau(px, py); return soft ? (w > -.2 && w < .4 ? .55 * Math.exp(-((w * V / (w < 0 ? 34 : 80)) ** 2)) * left(px, py) : 0) : w > -.12 && w < .2 ? .5 * Math.exp(-((w / .055) ** 2)) * left(px, py) : 0; }});
+    // E: the dial is one kept picture under a veil (heldDial); only the few glyphs the ring is passing are drawn live, pale, as their lift
+    if (soft) { heldDial(K, veil()); dial(K, {ringA: () => 0, glyphA: () => 0, lift: (ri, q, px, py) => { const w = tau(px, py); return w > -.2 && w < .4 ? .55 * Math.exp(-((w * V / (w < 0 ? 34 : 80)) ** 2)) * left(px, py) : 0; }}); }
+    else dial(K, {ringA: () => 1, ringStyle: wash(G, 0, EY - CYd), glyphA: (ri, q, px, py) => .42 * left(px, py), lift: (ri, q, px, py) => { const w = tau(px, py); return w > -.12 && w < .2 ? .5 * Math.exp(-((w / .055) ** 2)) * left(px, py) : 0; }});
     slot(K, left(CXd, 78), wash(PALE, 0, EY - CYd)); kanji(K, left(CXd, CYd)); rule(K, .35, wash(G, CXd, EY));
   }
   const dy = button(s0, K, u) || 0; if (HOOK.probe) HOOK.probe.push({s0, rad, dy});
