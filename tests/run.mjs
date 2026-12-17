@@ -44,6 +44,7 @@ function runSuite(label, file, env) {
 for (const f of fs.readdirSync(OUT)) if (/^memory-.*\.json$/.test(f)) fs.rmSync(path.join(OUT, f));
 const jobs = [['static', 'tests/static.test.mjs', {}]];
 jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a few seconds; part of the fast tier
+jobs.push(['split-gallery', 'tests/split-gallery.test.mjs', {}]);   // tools/split-gallery.py, no browser (Dec 17)
 [...targets].filter(t => t !== 'lab1').sort().forEach((t, i) => jobs.push([t, t === 'cdn' ? 'tests/cdn.test.mjs' : 'tests/browser.test.mjs',
   { TARGET: t === 'lab-films' ? 'lab' : t, GROUP: t === 'lab-films' ? 'films' : 'core', PORT: String(basePort + i) }]));
 // The phone target also walks the lab to the lock door and checks its memory (tests/phone-memory.test.mjs, Dec 16 iPhone crash).
