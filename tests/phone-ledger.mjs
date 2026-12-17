@@ -122,7 +122,16 @@ try {
   await page.tap('#enter');
   await page.waitForFunction(() => document.getElementById('intro').classList.contains('gone'), null, { timeout: 120_000 });
   await page.waitForTimeout(30_000);
+  // the lab starts the lock door 4 s after Enter on a phone: on a phone it is built by now, this slow browser needs minutes
+  if (which === 'lab') await page.waitForFunction(() => !window.__wxLazy || !window.__wxLazy.asked || (!!window.__WX && !!window.__WX.cur && window.__wxWarmMs != null), null, { timeout: 900_000, polling: 1000 }).catch(() => {});
+  await page.waitForTimeout(3000);
   await snap('hall 30 s after Enter');
+  // the phone diet lets a door nobody walked to go 45 s after it is shown
+  if (which === 'lab' && await page.evaluate(() => !!(window.__dietDoor && window.__dietDoor() && window.__WX))) {
+    await page.waitForFunction(() => window.__wxLazy.released === true, null, { timeout: 600_000, polling: 1000 }).catch(() => {});
+    await page.waitForTimeout(5000);
+    await snap('hall after a minute');
+  }
   for (let z = 9; z >= -14; z -= 1) await pose(0, z, 0);
   if (which === 'lab') {
     await page.waitForFunction(() => !!window.__WXD && !!window.__WX && window.__wxWarmMs != null, null, { timeout: 600_000, polling: 1000 }).catch(e => log('the door module did not start: ' + e.message.slice(0, 100)));
@@ -130,6 +139,7 @@ try {
     log('lock door at', JSON.stringify(D));
     if (D) { const h = await page.evaluate(() => window.__gallery.where());
       for (let i = 1; i <= 16; i++) { const f = i / 16 * 0.92, x = h.x + (D[0] - h.x) * f, z = h.z + (D[1] - h.z) * f; await pose(x, z, Math.atan2(-(D[0] - x), -(D[1] - z))); } }
+    await page.waitForFunction(() => !!window.__WX && !!window.__WX.cur && !window.__wxLazy.rebuilding, null, { timeout: 900_000, polling: 1000 }).catch(() => {});   // a door let go is built again on the way
   } else { for (let z = -15; z >= -18; z -= 1) await pose(0, z, 0); await pose(0.6, -18.5, -Math.PI / 2); }
   await page.waitForTimeout(10_000);
   await snap('at the train');
@@ -145,7 +155,7 @@ try {
   await pose(-1.6, 10.3, -0.16);
   await page.waitForTimeout(30_000);
   // the lab's phone diet lets the white gallery and the lock door go a moment after the hall is reached: the picture is of the settled state
-  await page.waitForFunction(() => { const s = window.__dietState && window.__dietState(); return !s || !s.cuts.far || s.on; }, null, { timeout: 300_000, polling: 1000 }).catch(() => {});
+  await page.waitForFunction(() => { const s = window.__dietState && window.__dietState(); return (!s || !s.cuts.far || s.on) && !(window.__wxLazy && window.__wxLazy.rebuilding); }, null, { timeout: 600_000, polling: 1000 }).catch(() => {});
   await page.waitForTimeout(5000);
   await snap('back in the hall');
 } catch (e) { log('stopped: ' + String(e && e.stack || e).slice(0, 600)); }

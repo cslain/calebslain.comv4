@@ -12904,9 +12904,10 @@ const boot=async()=>{const G=window.__WXG;if(!want||!G||!window.__WXD||busy||win
  {const t2=performance.now();await D.warm(G.rn,ft.camera,ft.scene,nextFrame);await D.prime(G.rn,ft.camera,ft.scene,nextFrame);mk('gpu');LZ.t.warmed_gpu=1;LZ.t.warmMsWall=Math.round(performance.now()-t2)}
  show(pick);mk('shown');
   /* Phone memory diet (Dec 17, __DIET.door in the main script, off with ?diet=0): the door holds about 130 MB of pictures on the graphics card. Past FAR metres from it, or after four seconds in the white gallery, they are let go
-     (D.release: the wooden door stands there again, as before the first start, with the still of the green door over it when the door is shut); back within NEAR metres the door is painted again in small steps,
-     sent a few pictures a frame and shown, exactly as at the first start. Shaders are kept, so the second start builds none. window.__wxLazy.released / .releases / .rebuilds say where this stands. */
-  const FAR=26,dietDoor=()=>!!(window.__dietDoor&&window.__dietDoor());if(dietDoor())D.cells();
+     (D.release: the wooden door stands there again, as before the first start, with the still of the green door over it when the door is shut); back within BACK metres the door is painted again in small steps,
+     sent a few pictures a frame and shown, exactly as at the first start. BACK is 8 m before the door can be told from its still, about five seconds of walking, so it is ready on arrival. Shaders are kept, so the second start builds none.
+     The early start (EARLY, above: the door is built in the hall 4 s after Enter so a straight walk to the train finds it ready) is respected: a door the visitor has not yet been near is only let go after LINGER ms in the hall. window.__wxLazy.released / .releases / .rebuilds say where this stands. */
+  const FAR=30,BACK=24,LINGER=45e3,tShown=performance.now(),dietDoor=()=>!!(window.__dietDoor&&window.__dietDoor());if(dietDoor())D.cells();
   LZ.release=()=>{if(LZ.released||LZ.rebuilding||!D.release())return false;LZ.released=true;LZ.releases=(LZ.releases|0)+1;if(ft.doorOpen())ft.setDoor(!0,!0);return true};
   /* a visitor who only passes the door (the train is the way between the two galleries) and is far again before the pictures are all sent: the rest is called off and the door let go again */
   const AWAY={},away=()=>{const e=G.eye();return G.inWhite()||Math.hypot(e.x-DP0.x,e.z-DP0.z)>FAR};
@@ -12926,7 +12927,7 @@ const boot=async()=>{const G=window.__WXG;if(!want||!G||!window.__WXD||busy||win
     ?wxpipe=0, or localStorage lab-worx-pipe = off, keeps the lab's own chain everywhere. */
  let pipeOn=false;const pipeNo=/[?&]wxpipe=0/.test(location.search)||(()=>{try{return localStorage.getItem('lab-worx-pipe')==='off'}catch{return false}})();
  const setPipe=on=>{if(on===pipeOn)return;pipeOn=on;window.__wxPipe=on?{pr:window.__wxPipeReq||Math.min(window.devicePixelRatio||1,1.3)}:null;setTimeout(()=>window.__WXH&&window.__WXH.or(),0)};/* outside the frame: the resize redraws a frame, and this runs inside one */
- window.__wxTick=()=>{const t=performance.now()/1e3,e=G.eye(),dd=Math.hypot(e.x-DP.x,e.z-DP.z);setPipe(!pipeNo&&!G.inWhite()&&dd<(pipeOn?16:14));if(G.inWhite()?LZ.w0||(LZ.w0=t):LZ.w0=0,LZ.released?dd<NEAR&&!G.inWhite():dietDoor()&&(dd>FAR||LZ.w0&&t-LZ.w0>4))LZ.released?LZ.rebuild().catch(e=>console.warn('3D WORX door rebuild',e)):LZ.release();if(G.inWhite())return;VT&&VT.update(t);if(LZ.rebuilding)return;if(!D.unlocking&&Math.hypot(e.x-DP.x,e.z-DP.z)>14)return;D.update(t,ft.camera,G.rn)};
+ window.__wxTick=()=>{const t=performance.now()/1e3,e=G.eye(),dd=Math.hypot(e.x-DP.x,e.z-DP.z);setPipe(!pipeNo&&!G.inWhite()&&dd<(pipeOn?16:14));if(dd<NEAR&&(LZ.seen=!0),G.inWhite()?LZ.w0||(LZ.w0=t):LZ.w0=0,LZ.released?dd<BACK&&!G.inWhite():dietDoor()&&(LZ.seen||performance.now()-tShown>LINGER)&&(dd>FAR||LZ.w0&&t-LZ.w0>4))LZ.released?LZ.rebuild().catch(e=>console.warn('3D WORX door rebuild',e)):LZ.release();if(G.inWhite())return;VT&&VT.update(t);if(LZ.rebuilding)return;if(!D.unlocking&&Math.hypot(e.x-DP.x,e.z-DP.z)>14)return;D.update(t,ft.camera,G.rn)};
  /* Built now, not at first sight (Dec 15: the first walk from the spawn to the door stalled four times, 0.4 to 1.7 s, and 6.7 s on a first
     load, while the stair's and the door's shaders were built and about 70 door pictures sent to the graphics card). The gallery's own warm-up
     ran before any of this existed. One dry run of the vault and the door (the door draws its depth into its own picture), then the

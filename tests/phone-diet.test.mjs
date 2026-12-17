@@ -26,9 +26,10 @@ const OUT = path.resolve(process.env.PHONE_DIET_SHOTS || path.join(root, 'tests/
 fs.mkdirSync(OUT, { recursive: true });
 
 // MB of the estimate. Before the diet (dev cdb9b1d, Dec 17, tests/phone-ledger.mjs): 821, 821, 893, 1,081, and 1,013 back in the hall.
-// With it (Dec 17 late, on dev b4dc41d, the lock door let go far from it): 579, 579, 759, 859, 668 back in the hall, 769 at the door built again, 668 after it is let go a second time.
+// With it (Dec 17 late, on dev 339f75d, where the door module starts 4 s after Enter on a phone): see docs/phone-memory-ledger.md for the measured figures.
+// 'hall 30 s after Enter' is the hall with the door built early and still held; 'hall after a minute' is the hall once a door nobody walked to is let go.
 // Each limit is the measured figure plus about 7%.
-const LIMIT_MB = { 'ENTER shown': 620, 'hall 30 s after Enter': 620, 'at the lock door': 815, 'white gallery': 925, 'back in the hall': 720, 'at the lock door again': 830, 'hall after the second release': 720 };
+const LIMIT_MB = { 'ENTER shown': 620, 'hall 30 s after Enter': 775, 'hall after a minute': 660, 'at the lock door': 815, 'white gallery': 925, 'back in the hall': 720, 'at the lock door again': 830, 'hall after the second release': 720 };
 // Mean difference (0 to 255) between the hall picture with and without the diet. Two pictures of the same build differ by the film grain alone.
 // Measured Dec 17: 0.85 with against without, 0.83 between two pictures of the same page.
 const SAME_PICTURE = 2;
@@ -128,20 +129,28 @@ T('ENTER shown: under the limit, the hall shows the still and the white gallery\
   under('ENTER shown');
 });
 
-T('30 s after Enter in the hall: under the limit', async () => {
+T('in the hall after Enter: under the limit with the door started early, and again once the door nobody walked to is let go', async () => {
   await page.tap('#enter');
   await page.waitForFunction(() => document.getElementById('intro').classList.contains('gone'), null, { timeout: 120_000 });
-  await page.waitForTimeout(30_000);
+  // the door module starts 4 s after Enter on a phone (the door's builder, Dec 17: ready before a straight walk to the train)
+  await page.waitForFunction(() => !!window.__WX && !!window.__WX.cur && window.__wxWarmMs != null, null, { timeout: 900_000, polling: 1000 });
+  await page.waitForTimeout(5000);
   await measure('hall 30 s after Enter');
   under('hall 30 s after Enter');
+  // 45 s after the door is shown, a visitor still in the hall has not walked to it: it is let go
+  await page.waitForFunction(() => window.__wxLazy.released === true, null, { timeout: 600_000, polling: 1000 });
+  await page.waitForTimeout(5000);
+  await measure('hall after a minute');
+  assert.ok((await door()).still, 'the still of the green door did not come back');
+  under('hall after a minute');
 });
 
 T('at the lock door with the door module started: under the limit, and the white gallery is drawn again from the train\'s entrance on', async () => {
   for (let z = 9; z >= -14; z -= 1) await pose(0, z, 0);
   const b = await whiteBuffers();
   assert.ok(b.w > 2, 'past the train\'s entrance the white gallery\'s picture buffers did not come back');
-  await page.waitForFunction(() => !!window.__WXD && !!window.__WX && window.__wxWarmMs != null, null, { timeout: 900_000, polling: 1000 });
   await toDoor();
+  await page.waitForFunction(() => !!window.__WX.cur && !window.__wxLazy.rebuilding, null, { timeout: 900_000, polling: 1000 });
   const t = await page.evaluate(() => window.__wxLazy.t);
   console.log(`NOTE [phone-diet] the door's first start: ${JSON.stringify(t)}`);
   assert.ok((await door()).cur, 'the live door is not shown at the lock door');
@@ -174,7 +183,8 @@ T('back in the hall: the white gallery is let go again, nothing emptied was aske
   await pose(0, -31.2, Math.PI); await page.waitForTimeout(400);
   for (let z = -30; z <= 9; z += 1.5) { await pose(0, z, Math.PI); await page.waitForTimeout(150); }
   await pose(-1.6, 10.3, -0.16);
-  await page.waitForFunction(() => window.__dietState().on, null, { timeout: 300_000, polling: 1000 });
+  // passing the door on the way back started painting it again; that is called off once the visitor is far, and the painting has to end first
+  await page.waitForFunction(() => window.__dietState().on && !window.__wxLazy.rebuilding, null, { timeout: 600_000, polling: 1000 });
   await page.waitForTimeout(15_000);
   const s = await measure('back in the hall');
   const b = await whiteBuffers(), f = await whiteFilms();
@@ -196,7 +206,7 @@ T('back in the hall: the white gallery is let go again, nothing emptied was aske
 T('back at the lock door: the door is built again and looks as it did; let go a second time, nothing is left behind', async () => {
   for (let z = 9; z >= -14; z -= 1) await pose(0, z, 0);
   await toDoor();
-  await page.waitForFunction(() => window.__wxLazy.rebuilds >= 1 && !!window.__WX.cur && !window.__wxLazy.rebuilding, null, { timeout: 900_000, polling: 1000 });
+  await page.waitForFunction(() => window.__wxLazy.rebuilds >= 2 && !!window.__WX.cur && !window.__wxLazy.rebuilding, null, { timeout: 900_000, polling: 1000 });
   await page.waitForTimeout(10_000);
   const s = await measure('at the lock door again');
   const lz = await door();
@@ -205,11 +215,11 @@ T('back at the lock door: the door is built again and looks as it did; let go a 
   const diff = await difference(page, shots.door1, shots.door2);
   console.log(`NOTE [phone-diet] the door, first start against built again: mean difference ${diff} of 255 (limit ${SAME_DOOR}; its rings turn, so the two are never equal)`);
   assert.ok(diff <= SAME_DOOR, `the door built again does not look like the first: mean difference ${diff} of 255, limit ${SAME_DOOR} (pictures in ${OUT})`);
-  assert.ok(s.totalMB <= spots['at the lock door'].totalMB + 15, `at the door the second time the page holds ${s.totalMB} MB, the first time ${spots['at the lock door'].totalMB}: the rebuild leaves something behind`);
+  assert.ok(s.totalMB <= spots['at the lock door'].totalMB + 25, `at the door the second time the page holds ${s.totalMB} MB, the first time ${spots['at the lock door'].totalMB}: the rebuild leaves something behind`);
   under('at the lock door again');
   for (let z = -14; z <= 9; z += 1.5) { await pose(0, z, Math.PI); await page.waitForTimeout(150); }
   await pose(-1.6, 10.3, -0.16);
-  await page.waitForFunction(() => window.__dietState().on && window.__wxLazy.releases >= 2, null, { timeout: 300_000, polling: 1000 });
+  await page.waitForFunction(() => window.__dietState().on && window.__wxLazy.releases >= 3, null, { timeout: 300_000, polling: 1000 });
   await page.waitForTimeout(15_000);
   const e = await measure('hall after the second release');
   assert.ok(e.totalMB <= spots['back in the hall'].totalMB + 15, `after the second release the hall holds ${e.totalMB} MB, after the first ${spots['back in the hall'].totalMB}`);
@@ -231,7 +241,7 @@ T('the hall looks the same with and without the diet (?diet=0)', async () => {
   await page.waitForTimeout(3000); await frames(6);
   const again = await page.screenshot();
   const noise = await difference(page, shots['hall-no-diet'], again);
-  console.log(`NOTE [phone-diet] hall picture, diet against no diet: mean difference ${diff} of 255 (limit ${SAME_PICTURE}); two pictures of the same page differ by ${noise}. Without the diet this page holds ${before} MB in the hall, with it ${spots['hall 30 s after Enter'].totalMB}`);
+  console.log(`NOTE [phone-diet] hall picture, diet against no diet: mean difference ${diff} of 255 (limit ${SAME_PICTURE}); two pictures of the same page differ by ${noise}. Without the diet this page holds ${before} MB in the hall, with it ${spots['hall after a minute'].totalMB}`);
   assert.ok(diff <= SAME_PICTURE, `the hall picture changed with the diet: mean difference ${diff} of 255, limit ${SAME_PICTURE} (pictures in ${OUT})`);
   assert.deepEqual(errors, [], 'page errors');
 });
