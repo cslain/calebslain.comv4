@@ -149,7 +149,7 @@ test('lab1: only the fork, its files and the tools/tests change (live page, data
 // LAB.1 item 1, the camera finish (lab1/features/camera.js). The rendering checks are in tests/lab1-camera.test.mjs.
 test('lab1 camera: has a switch, and with the switch off nothing of it is loaded', () => {
   const l = read('lab1/lab1.js'), page = read('lab1/index.html');
-  assert.match(l, /camera: \{ file: '\.\/features\/camera\.js', on: true \}/, 'no camera line in FEATURES');
+  assert.match(l, /camera: \{ file: '\.\/features\/camera\.js', on: false \}/, 'no camera line in FEATURES');
   assert.ok(exists('lab1/features/camera.js'));
   // a feature file is reached only through the dynamic import in lab1.js, which runs for switched-on features only
   assert.equal(l.split('import(').length - 1, 1, 'lab1.js has more than its one dynamic import');
@@ -170,7 +170,7 @@ test('lab1 camera: no second three.js, no keys, no onBeforeCompile, off on phone
 // LAB.1 item 8, reflections captured once (lab1/features/reflect.js). The rendering checks are in tests/lab1-reflect.test.mjs.
 test('lab1 reflect: has a switch, and with the switch off nothing of it is loaded', () => {
   const l = read('lab1/lab1.js'), page = read('lab1/index.html');
-  assert.match(l, /reflect: \{ file: '\.\/features\/reflect\.js', on: true \}/, 'no reflect line in FEATURES');
+  assert.match(l, /reflect: \{ file: '\.\/features\/reflect\.js', on: false \}/, 'no reflect line in FEATURES');
   assert.ok(exists('lab1/features/reflect.js'));
   for (const [f, s] of [['lab1/index.html', page], ['lab1/three-bridge.js', read('lab1/three-bridge.js')]]) assert.ok(!/reflect\.js/.test(s), f + ' names reflect.js');
   assert.ok(!/features\/reflect/.test(read('lab1/features/camera.js') + read('lab1/features/gun.js')), 'another feature loads reflect.js');
