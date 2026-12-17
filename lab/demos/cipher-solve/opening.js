@@ -37,7 +37,7 @@ export async function loadRealPad() {
     one(/^const sm=\(/, 'sm'), one(/^const wrap=/, 'wrap'), one(/^const BR_LINES=.*JFONT=/, 'JFONT'), one(/^const KPW=.*CODE=\[/, 'CODE'), one(/^const PAD_CODE=/, 'PAD_CODE')];
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('opening demo: glyph atlas failed to load')); i.src = new URL('../../worx/glyphs/atlas.webp', import.meta.url).href; });
   const real = new Function('GLY', 'HOOK', head.join('\n') + '\n' + fn + '\nreturn {openLockPad,drawGlyph,CODE,TAU,G};')({img, meta: GMETA, tints: {}}, HOOK);
-  Object.assign(R, real);
+  Object.assign(R, real); prewarm();
   return real;
 }
 const R = {};   // the real drawGlyph, CODE, TAU and G, filled in by loadRealPad
@@ -122,8 +122,8 @@ heldBreath.pre = .3;
 // B. SOFT RIPPLE. One thin ring of light leaves the ENTER pill and crosses the pad in about a third of a second. Each glyph lifts a
 //    little as the ring passes through it and lets go behind it, so the dial clears from the bottom up. When the ring reaches the slot
 //    the four code glyphs turn white, and the fall starts as it leaves the top.
-function softRipple(s0, t, K) {
-  const {x, Wc, Hc, CXd, CYd, CG, CY0} = K, {G, TAU} = R, PRE = .36, V = 1500, FADE = .28, u = s0 - PRE, rad = s0 * V;
+const ripple = ({PRE, V, FADE, white, button}) => function (s0, t, K) {
+  const {x, Wc, Hc, CXd, CYd, CG, CY0} = K, {G, TAU} = R, u = s0 - PRE, rad = s0 * V;
   const tau = (px, py) => s0 - Math.hypot(px - CXd, py - EY) / V;                       // time since the ring passed this point
   const left = (px, py) => 1 - ss(0, FADE, tau(px, py));
   // a stroke style that is untouched ahead of the ring, pale on it, and fades out behind it; (ox, oy) = the pill's centre in the current drawing space
@@ -133,15 +133,43 @@ function softRipple(s0, t, K) {
     dial(K, {ringA: () => 1, ringStyle: wash(G, 0, EY - CYd), glyphA: (ri, q, px, py) => .42 * left(px, py), lift: (ri, q, px, py) => { const w = tau(px, py); return w > -.12 && w < .2 ? .5 * Math.exp(-((w / .055) ** 2)) * left(px, py) : 0; }});
     slot(K, left(CXd, 78), wash(PALE, 0, EY - CYd)); kanji(K, left(CXd, CYd)); rule(K, .35, wash(G, CXd, EY));
   }
-  pill(K, 1 - ss(.06, .34, s0), Math.max(K.hk * (1 - ss(.05, .3, s0)), Math.exp(-(((s0 - .05) / .07) ** 2))), Math.sin(Math.PI * cl(s0 / .26)));
+  button(s0, K);
   // the ring itself: one fine line and a faint wide band, kept inside the card's inner frame, thinning out as it travels
   const ra = .5 * (1 - ss(120, 600, rad));
   if (ra > 0 && rad > 22) { x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.strokeStyle = PALE; x.beginPath(); x.arc(CXd, EY, rad, 0, TAU);
     x.globalAlpha = ra; x.lineWidth = 1; x.stroke(); x.globalAlpha = ra * .14; x.lineWidth = 12; x.stroke(); x.restore(); }
-  if (u < 0) { code(K, t, i => ss(-.08, .05, tau(CXd, CY0(i)))); return {hold: true}; }
+  if (u < 0) { code(K, t, i => ss(white[0], white[1], tau(CXd, CY0(i)))); return {hold: true}; }
   return {s: u};
-}
+};
+const softRipple = ripple({PRE: .36, V: 1500, FADE: .28, white: [-.08, .05],
+  button: (s0, K) => pill(K, 1 - ss(.06, .34, s0), Math.max(K.hk * (1 - ss(.05, .3, s0)), Math.exp(-(((s0 - .05) / .07) ** 2))), Math.sin(Math.PI * cl(s0 / .26)))});
 softRipple.pre = .36;
+
+// D and D2. SLOW RIPPLE (Slain, Dec 17: "soft ripple at half speed but make the enter button glow even more after correct press not cut
+//    out, but it moves off"). The same ring at half the speed: it takes about 0.63 s to cross the pad and reaches the slot's four glyphs
+//    between 0.45 and 0.61 s. Each code glyph turns white just ahead of the ring, and the fall starts at 0.56 s, as the ring arrives at
+//    the top of the column (the fall releases all four on one clock, top first, so it cannot be timed glyph by glyph without changing it).
+//    ENTER blooms: over the first 0.18 s it lights fully and a wide soft halo comes up round it, it holds that while the ring crosses,
+//    and from 0.6 s it leaves over 0.85 s. D: it slides down and out as it fades. D2: it fades where it sits.
+//    The halo is one picture made when the pad loads (prewarm) and drawn with one drawImage a frame: no extra blur per frame.
+let HALO = null;
+const HP = 64;
+function prewarm() {
+  if (HALO) return; const c = document.createElement('canvas'), w = 172 + 2 * HP, h = 46 + 2 * HP; c.width = w * 2; c.height = h * 2;
+  const y = c.getContext('2d'); y.scale(2, 2); y.translate(HP - (230 - 86), HP - 522); pillPath(y, 460);
+  y.shadowColor = '#1eea8c'; y.shadowBlur = 64; y.fillStyle = 'rgba(30,234,140,.5)'; y.fill(); y.shadowBlur = 26; y.shadowColor = PALE; y.fillStyle = 'rgba(200,255,228,.3)'; y.fill();
+  HALO = {c, w, h};
+}
+const bloomButton = slide => (s0, K) => {
+  const {x, Wc, Hc} = K, T1 = .6, g = ss(0, .18, s0), k = ss(T1, T1 + .85, s0), a = 1 - k; if (a <= 0) return;
+  const dy = slide ? 46 * k * k : 0;
+  x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.translate(0, dy);
+  if (HALO) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = g * a; x.drawImage(HALO.c, Wc / 2 - 86 - HP, 522 - HP, HALO.w, HALO.h); x.restore(); }
+  pill(K, a, Math.max(K.hk, g), Math.sin(Math.PI * cl(s0 / .32)));
+  x.restore();
+};
+const slowRipple = ripple({PRE: .56, V: 750, FADE: .56, white: [-.2, -.05], button: bloomButton(true)}); slowRipple.pre = .56;
+const slowRippleStay = ripple({PRE: .56, V: 750, FADE: .56, white: [-.2, -.05], button: bloomButton(false)}); slowRippleStay.pre = .56;
 
 // C. KEY PRESS. Only ENTER answers: it sinks, lights, and a thin outline leaves it and fades. Everything else stays exactly as it was
 //    for a moment. Then the four code glyphs settle to white and start down, and the rings go out one at a time, outermost first,
@@ -172,6 +200,8 @@ export const OPENINGS = [
   {key: '2', tag: 'A', name: 'Held breath', fn: heldBreath, pre: heldBreath.pre, note: 'The pad dims and draws in a touch, then lets the letters go and fades in place.'},
   {key: '3', tag: 'B', name: 'Soft ripple', fn: softRipple, pre: softRipple.pre, note: 'A ring of light leaves ENTER and clears the dial from the bottom up.'},
   {key: '4', tag: 'C', name: 'Key press', fn: keyPress, pre: keyPress.pre, note: 'Only ENTER answers. Then the rings go out one by one, outermost first.'},
+  {key: '5', tag: 'D', name: 'Slow ripple', fn: slowRipple, pre: slowRipple.pre, note: 'The ripple at half speed. ENTER blooms, holds its glow, then slides down and away.'},
+  {key: '6', tag: 'D2', name: 'Slow ripple, fade in place', fn: slowRippleStay, pre: slowRippleStay.pre, note: 'The same, but the glowing ENTER fades out where it sits.'},
 ];
 export const openingFor = (n, reduced) => reduced ? reducedOpening : OPENINGS[n].fn;
 export const durationFor = (n, reduced) => reduced ? .4 : OPENINGS[n].pre + FALL;

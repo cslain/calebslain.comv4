@@ -59,6 +59,7 @@ if (targets.includes('phone')) jobs.push(['phone-door', 'tests/phone-door.test.m
 // The white gallery's films on a phone placed there by ?at=white, clean and after a graphics loss and reload (tests/phone-white-films.test.mjs, Dec 17 iPhone report).
 if (targets.includes('phone')) jobs.push(['phone-white-films', 'tests/phone-white-films.test.mjs', { PORT: String(basePort + 18) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);
+if (targets.includes('phone')) jobs.push(['phone-pad-enter', 'tests/phone-pad-enter.test.mjs', { PORT: String(basePort + 31) }]);
 // Checks for fixes published without a test (docs/todo.md rows 8, 9, 11, 16, 17): the lock door closed on a fresh profile, ENTER answering
 // at once, no debug boxes on the plain address, the waterfall's muffle, the pieces card on one line (tests/published-*.test.mjs).
 if (targets.includes('lab')) jobs.push(['published-lab', 'tests/published-lab.test.mjs', { PORT: String(basePort + 13) }]);
