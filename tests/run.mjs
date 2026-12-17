@@ -67,6 +67,7 @@ if (targets.includes('phone')) jobs.push(['phone-white-walk', 'tests/phone-white
 if (targets.includes('phone')) jobs.push(['phone-return', 'tests/phone-return.test.mjs', { PORT: String(basePort + 36) }]);
 if (targets.includes('phone')) jobs.push(['phone-low-start', 'tests/phone-low-start.test.mjs', { PORT: String(basePort + 35) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);
+if (targets.includes('phone')) jobs.push(['phone-stair-walls', 'tests/phone-stair-walls.test.mjs', { PORT: String(basePort + 32) }]);   // the stairway's side walls are the wood panelling (Dec 17)
 if (targets.includes('phone')) jobs.push(['phone-pad-enter', 'tests/phone-pad-enter.test.mjs', { PORT: String(basePort + 31) }]);
 if (targets.includes('phone')) jobs.push(['phone-pad-round2', 'tests/phone-pad-round2.test.mjs', { PORT: String(basePort + 34) }]);   // tap off the pad hands control back; no guide for a new visitor
 // Checks for fixes published without a test (docs/todo.md rows 8, 9, 11, 16, 17): the lock door closed on a fresh profile, ENTER answering
