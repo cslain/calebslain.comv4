@@ -44,6 +44,8 @@ function runSuite(label, file, env) {
 for (const f of fs.readdirSync(OUT)) if (/^memory-.*\.json$/.test(f)) fs.rmSync(path.join(OUT, f));
 const jobs = [['static', 'tests/static.test.mjs', {}]];
 jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a few seconds; part of the fast tier
+jobs.push(['split-gallery', 'tests/split-gallery.test.mjs', {}]);   // tools/split-gallery.py, no browser (Dec 17)
+jobs.push(['phone-load', 'tests/phone-load.test.mjs', {}]);   // phone-load measuring tools and their patch plan, no browser (Dec 17)
 [...targets].filter(t => t !== 'lab1').sort().forEach((t, i) => jobs.push([t, t === 'cdn' ? 'tests/cdn.test.mjs' : 'tests/browser.test.mjs',
   { TARGET: t === 'lab-films' ? 'lab' : t, GROUP: t === 'lab-films' ? 'films' : 'core', PORT: String(basePort + i) }]));
 // The phone target also walks the lab to the lock door and checks its memory (tests/phone-memory.test.mjs, Dec 16 iPhone crash).
@@ -72,6 +74,7 @@ if (targets.includes('phone')) jobs.push(['gl-loss-phone', 'tests/gl-loss.test.m
 if (targets.includes('lab1')) jobs.push(['lab1', 'tests/lab1-gun.test.mjs', { PORT: String(basePort + 9) }]);
 if (targets.includes('lab1')) jobs.push(['lab1-camera', 'tests/lab1-camera.test.mjs', { PORT: String(basePort + 10) }]);   // item 1, the camera finish
 if (targets.includes('lab1')) jobs.push(['lab1-reflect', 'tests/lab1-reflect.test.mjs', { PORT: String(basePort + 11) }]);   // item 8, reflections captured once
+if (targets.includes('phone')) jobs.push(['phone-data-first', 'tests/phone-data-first.test.mjs', {}]);   // data asked for first, films held until it is in (docs/phone-load.md fix 1), own server
 if (targets.includes('phone')) jobs.push(['phone-tap', 'tests/phone-tap.test.mjs', { PORT: String(basePort + 6) }]);
 // Software rendering is heavy (3 to 4 GB and a few cores per page). Two at once got a page killed
 // by the memory limit on a 14 GB box, so one at a time is the default; TEST_PARALLEL=2 or 3 opts in.
