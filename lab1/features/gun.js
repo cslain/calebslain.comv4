@@ -1,25 +1,146 @@
-// LAB.1 gun (batch E). A black revolver on a stone just outside the desert doorway. Walk up, aim at it and click (or tap PICK UP) to take it;
-// it is held at the lower right; click (or the FIRE button on phones) fires; U puts it back. No hits, no damage.
+// LAB.1 gun (batch E, round 2). A black revolver lying on its side on the sandstone rock just outside the desert doorway, with a faint jade glow so it
+// can be found. Walk up, aim at it and click (or tap PICK UP) to take it; it is held at the lower right; click (or the FIRE button on phones) fires and
+// leaves a bullet hole where the shot lands; U drops it at your feet (it falls, bounces once, stays, and can be picked up again). No damage.
 // ?gun=0 off, ?gun=rifle the alternate design (only the chosen design is built). Nothing is fetched, built or compiled until the visitor is
 // in the desert doorway (x > 7.3); the hall never pays for it.
-const SPOT = { x: 10.3, z: 5.6 };           // the stone: east of the hall's door, left of the easel (13.4, 7.2), clear of the rocks
+//
+// The report is a real recording (CC0, lab1/props/sfx/SOURCE.md): the near file at the shot, the far file a little later and quieter as the echo off the
+// mesa. If a file cannot be loaded the report is synthesised in code instead (see "THE REPORT"). Files are fetched only at the desert, only the chosen design's.
+const SFX = { revolver: ['lab1/props/sfx/revolver-near.mp3', 'lab1/props/sfx/revolver-far.mp3'], rifle: ['lab1/props/sfx/rifle-near.mp3', 'lab1/props/sfx/rifle-far.mp3'] };
+const FAR_DELAY = 0.35, FAR_GAIN = 0.35, FAR_LOWPASS = 2800, RATE_SPREAD = 0.03;
+const ROCK = { x: 10.42, z: 4.32 };         // the sandstone boulder east of the doorway: its crown is the resting place (found again by raycast at build time)
 const NEAR_X = 7.3;                         // start building when the visitor is this far east (the doorway)
 const REACH = 2.4;                          // metres to pick up
-const KEY_PUT_BACK = 'KeyU';                // Space is jump, C crouch, Return and P portfolio, V photo; E and Q turn the view
+const KEY_DROP = 'KeyU';                    // Space is jump, C crouch, Return and P portfolio, Shift+P radio, V photo; E and Q turn the view
+const MAX_HOLES = 40, SLOTS = 44, HOLE_SIZE = 0.04;
+const FADE_S = 0.5;
 
+// ===================================================== THE REPORT (also used offline: see tests/ and docs) =====================================================
+// Everything here takes the audio context as an argument, so an OfflineAudioContext can render the same sound to a file.
+const rng = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };   // -1..1, repeatable
+export function noiseBuffer(ac, secs = 1.5, seed = 7) {
+  const b = ac.createBuffer(1, Math.floor(ac.sampleRate * secs), ac.sampleRate), d = b.getChannelData(0), r = rng(seed);
+  for (let i = 0; i < d.length; i++) d[i] = r();
+  return b;
+}
+// the long low tail of the desert: noise with a slow fall, a pre-delay, a low rumble underneath and a top that darkens as it goes
+function tailImpulse(ac) {
+  const sr = ac.sampleRate, len = Math.floor(sr * 3.8), b = ac.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c), r = rng(101 + c * 17); let lo = 0, rum = 0, rum2 = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / sr, pre = t < 0.1 ? 0 : 1;
+      const hi = r() * Math.exp(-t * 1.5);
+      lo += (hi - lo) * (0.45 - 0.38 * Math.min(1, t / 2.2));                 // darker as it goes
+      rum += (r() * 0.5 - rum) * 0.018; rum2 += (rum - rum2) * 0.06;            // low rumble (under 150 Hz)
+      d[i] = pre * (lo * 0.7 + rum2 * 9 * Math.exp(-t * 1.0) * Math.min(1, (t - 0.1) * 6));
+    }
+  }
+  return b;
+}
+function softCurve() {                                                       // soft clip: loud without tearing
+  const n = 4097, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(2.6 * x) / Math.tanh(2.6); }
+  return c;
+}
+function hardCurve() {                                                       // clipped crack
+  const n = 1025, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.max(-1, Math.min(1, x * 7)); }
+  return c;
+}
+// The chain every report goes through: soft clip, then the dry sound, three slap-back echoes off cliffs (each later, darker, quieter, and a little
+// to one side), and the long tail through a convolver. Built once per audio context. `close` is for the mechanical clicks (no echo).
+export function makeChain(ac, bus, n = x => x) {
+  const input = n(ac.createGain()), pre = n(ac.createGain()); pre.gain.value = 0.62;
+  const clip = n(ac.createWaveShaper()); clip.curve = softCurve(); clip.oversample = '2x';
+  input.connect(pre); pre.connect(clip);
+  const dry = n(ac.createGain()); dry.gain.value = 0.9; clip.connect(dry); dry.connect(bus);
+  const close = n(ac.createGain()); close.gain.value = 0.8; close.connect(bus);
+  const echoG = [], echoes = [[0.27, 3600, 0.5, -0.45], [0.61, 2200, 0.3, 0.4], [1.07, 1300, 0.17, -0.15]];       // seconds, low-pass Hz, gain, pan
+  for (const [delay, lp, g, pan] of echoes) {
+    const d = n(ac.createDelay(2)); d.delayTime.value = delay;
+    const f = n(ac.createBiquadFilter()); f.type = 'lowpass'; f.frequency.value = lp;
+    const gg = n(ac.createGain()); gg.gain.value = g; echoG.push([gg, g]);
+    clip.connect(d); d.connect(f); f.connect(gg);
+    if (ac.createStereoPanner) { const p = n(ac.createStereoPanner()); p.pan.value = pan; gg.connect(p); p.connect(bus); } else gg.connect(bus);
+  }
+  const cvIn = n(ac.createBiquadFilter()); cvIn.type = 'lowpass'; cvIn.frequency.value = 1900;
+  const cv = n(ac.createConvolver()); cv.buffer = tailImpulse(ac);
+  const wet = n(ac.createGain()); wet.gain.value = 0.62;
+  clip.connect(cvIn); cvIn.connect(cv); cv.connect(wet); wet.connect(bus);
+  // with a real recording the file already holds its own room: the slap-backs go off and the tail is kept low
+  const mode = sample => { for (const [g, v] of echoG) g.gain.value = sample ? 0 : v; wet.gain.value = sample ? 0.22 : 0.62; };
+  return { input, close, noise: noiseBuffer(ac), hard: hardCurve(), mode, out: bus };
+}
+// The shot, in layers, starting at time t (the hammer falls at t, the report is 35 ms later, the cylinder turns 0.3 s after that):
+//   hammer click, then a sharp transient crack (a few ms of clipped noise and a fast high click), a low body thump (a sine falling 150 to 50 Hz),
+//   a mid noise burst shaped by band-passes for the report, then the cylinder's two ticks. The sum goes into the chain's clip and echoes.
+export function synthShot(ac, chain, t, n = x => x) {
+  chain.mode(false);
+  const { input, close, noise, hard } = chain, T0 = t + 0.035;
+  const src = (dst, at, len, off = 0) => { const s = n(ac.createBufferSource()); s.buffer = noise; s.start(at, off, len); return s; };
+  const env = (g, at, peak, dur, attack = 0.001) => { g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); };
+  const filt = (type, f, q) => { const b = n(ac.createBiquadFilter()); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; return b; };
+  const gain = (v = 1) => { const g = n(ac.createGain()); g.gain.value = v; return g; };
+  // the hammer: a short dry tick and a small metal ping, close, no echo
+  { const s = src(0, t, 0.012, 0.31), b = filt('bandpass', 2600, 2.5), g = gain(0); env(g, t, 0.34, 0.009, 0.0005); s.connect(b); b.connect(g); g.connect(close);
+    const o = n(ac.createOscillator()); o.type = 'triangle'; o.frequency.value = 1750; const og = gain(0); env(og, t, 0.05, 0.03, 0.0005); o.connect(og); og.connect(close); o.start(t); o.stop(t + 0.04); }
+  // the crack: noise, clipped hard, high-passed, over in a few ms; and a one-sample-wide click above it
+  { const s = src(0, T0, 0.014, 0.12), sh = n(ac.createWaveShaper()); sh.curve = hard; const hp = filt('highpass', 1800, 0.7), g = gain(0);
+    env(g, T0, 1.0, 0.013, 0.0004); s.connect(sh); sh.connect(hp); hp.connect(g); g.connect(input);
+    const cb = ac.createBuffer(1, 64, ac.sampleRate), d = cb.getChannelData(0); d[0] = 1; d[1] = -0.8; d[2] = 0.5; d[3] = -0.3; d[4] = 0.15;
+    const cs = n(ac.createBufferSource()); cs.buffer = cb; const ch = filt('highpass', 4500, 0.7), cg = gain(0.85); cs.connect(ch); ch.connect(cg); cg.connect(input); cs.start(T0); }
+  // the body: a sine falling from 150 to 50 Hz over about 100 ms, with a rounder sub under it
+  { const o = n(ac.createOscillator()); o.type = 'sine'; o.frequency.setValueAtTime(150, T0); o.frequency.exponentialRampToValueAtTime(50, T0 + 0.1);
+    const g = gain(0); env(g, T0, 0.95, 0.12, 0.002); o.connect(g); g.connect(input); o.start(T0); o.stop(T0 + 0.14);
+    const o2 = n(ac.createOscillator()); o2.type = 'triangle'; o2.frequency.setValueAtTime(95, T0); o2.frequency.exponentialRampToValueAtTime(38, T0 + 0.16);
+    const g2 = gain(0); env(g2, T0, 0.45, 0.17, 0.003); o2.connect(g2); g2.connect(input); o2.start(T0); o2.stop(T0 + 0.2); }
+  // the report: noise through band-passes that fall a little (the burst, 0.04 to 0.3 s) and a dull boom
+  { const s = src(0, T0, 0.3, 0.5), b = filt('bandpass', 1500, 0.8); b.frequency.setValueAtTime(1500, T0); b.frequency.exponentialRampToValueAtTime(620, T0 + 0.25);
+    const g = gain(0); env(g, T0, 0.7, 0.26, 0.002); s.connect(b); b.connect(g); g.connect(input);
+    const s2 = src(0, T0, 0.12, 0.9), b2 = filt('bandpass', 3200, 1.3), g2 = gain(0); env(g2, T0, 0.5, 0.09, 0.001); s2.connect(b2); b2.connect(g2); g2.connect(input);
+    const s3 = src(0, T0, 0.4, 0.2), l3 = filt('lowpass', 520, 0.7), g3 = gain(0); env(g3, T0, 0.55, 0.32, 0.004); s3.connect(l3); l3.connect(g3); g3.connect(input); }
+  // the cylinder: two ticks, 0.30 and 0.33 s after the report
+  for (const [dt, f, v] of [[0.3, 1500, 0.17], [0.33, 2100, 0.12]]) {
+    const s = src(0, T0 + dt, 0.01, 0.6 + dt), b = filt('bandpass', f, 3), g = gain(0); env(g, T0 + dt, v, 0.012, 0.0005); s.connect(b); b.connect(g); g.connect(close);
+  }
+}
+// the recorded shot: near at t (rate varied a little so repeats differ), far a little later, quieter and darker, as the echo off the mesa
+export function sampleShot(ac, chain, bufs, t, n = x => x, rate = 1) {
+  chain.mode(true);
+  const [near, far] = bufs;
+  const s = n(ac.createBufferSource()); s.buffer = near; s.playbackRate.value = rate; const g = n(ac.createGain()); g.gain.value = 0.9; s.connect(g); g.connect(chain.input); s.start(t);
+  if (far) {
+    const f = n(ac.createBufferSource()); f.buffer = far; f.playbackRate.value = rate;
+    const lp = n(ac.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.value = FAR_LOWPASS;
+    const fg = n(ac.createGain()); fg.gain.value = FAR_GAIN; f.connect(lp); lp.connect(fg); fg.connect(chain.input); f.start(t + FAR_DELAY);
+  }
+}
+export function thud(ac, bus, t, v = 1, n = x => x) {                       // the gun landing
+  const o = n(ac.createOscillator()); o.type = 'sine'; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1);
+  const g = n(ac.createGain()); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.2);
+  const nb = noiseBuffer(ac, 0.05, 3), s = n(ac.createBufferSource()); s.buffer = nb; const f = n(ac.createBiquadFilter()); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.9;
+  const g2 = n(ac.createGain()); g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(0.22 * v, t + 0.002); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+  s.connect(f); f.connect(g2); g2.connect(bus); s.start(t, 0, 0.05);
+}
+
+// ===================================================== THE FEATURE =====================================================
 export default function (ctx) {
   const { THREE: T, scene, camera, renderer: rn, G } = ctx;
   const design = ctx.arg('gun') === 'rifle' ? 'rifle' : 'revolver';
   const touch = 'ontouchstart' in window && navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches;
-  const S = { state: 'idle', shots: 0, lastNodes: 0, design, held: false, stoneTop: 0.95 };
+  const S = { state: 'idle', shots: 0, lastNodes: 0, design, held: false, where: 'rest', dropping: false, holes: 0 };
   const L = window.LAB1;
   L.gun = S; L.ctx = ctx;
   if (L.gunDispose) L.gunDispose();
   const offs = [];                          // everything to undo on dispose
   const on = (t, ev, f, o) => { t.addEventListener(ev, f, o); offs.push(() => t.removeEventListener(ev, f, o)); };
 
-  let holder = null, gun = null, stone = null, flash = null, hammer, trig, cyl, muzzle, gunScene = null, built = false;
+  let holder = null, gun = null, flash = null, hammer, trig, cyl, muzzle, gunScene = null, built = false, glow = null;
   const rec = { k: 0, hammer: 0, trig: 0, cyl: 0, cylTo: 0, flash: 0, last: -9 };
+  const V3 = () => new T.Vector3(), Q = () => new T.Quaternion();
+  const UP = new T.Vector3(0, 1, 0);
 
   // ---- the page's lock and overlays: do not act while a project page, the portfolio or a pad is open, or before Enter
   const uiOpen = () => {
@@ -50,16 +171,55 @@ export default function (ctx) {
   };
   const bPick = touch ? btn('Pick up', 'left:50%;bottom:22%;transform:translateX(-50%);') : null;
   const bFire = touch ? btn('Fire', 'right:22px;bottom:34%;padding:24px 22px;') : null;
-  const bBack = touch ? btn('Put back', 'right:22px;bottom:26%;background:rgba(4,19,12,.7);color:#bfffe0;border:1px solid #1eea8c;padding:10px 14px;') : null;
+  const bBack = touch ? btn('Drop', 'right:22px;bottom:26%;background:rgba(4,19,12,.7);color:#bfffe0;border:1px solid #1eea8c;padding:10px 14px;') : null;
   if (touch) {
     for (const b of [bPick, bFire, bBack]) b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
     bPick.addEventListener('click', e => { e.preventDefault(); pickUp(); });
     bFire.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fire(); });
-    bBack.addEventListener('click', e => { e.preventDefault(); putBack(); });
+    bBack.addEventListener('click', e => { e.preventDefault(); drop(); });
   }
 
-  // ---- building: the stone and the gun, spread over frames, only when the visitor is at the doorway
+  // ---- what a ray may land on: the real, visible, solid things. Not the gun's own objects, not the page's light and sky shaders, not additive glows.
+  const rc = new T.Raycaster();
+  const isMine = o => { for (let p = o; p; p = p.parent) if (p.userData && p.userData.lab1) return true; return false; };
+  const shown = o => { for (let p = o; p; p = p.parent) if (p.visible === false) return false; return true; };
+  const matOf = h => { const m = h.object.material; return Array.isArray(m) ? (m[h.face && h.face.materialIndex] || m[0]) : m; };
+  const solidMat = m => m && m.visible !== false && !m.isShaderMaterial && m.blending !== 2 && m.colorWrite !== false && !(m.transparent && m.opacity < 0.4 && !m.map);
+  const art = o => !!(o.userData && o.userData.art);                       // paintings, films and screens carry userData.art in the page
+  function firstSolid(origin, dir, far, wantUp = false) {
+    rc.set(origin, dir); rc.far = far; rc.near = 0; rc.camera = camera;
+    let hits; try { hits = rc.intersectObjects(scene.children, true); } catch (e) { return null; }
+    for (const h of hits) {
+      const o = h.object;
+      if (!o.isMesh || !h.face || isMine(o) || !shown(o)) continue;
+      if (art(o)) return { art: true, hit: h };
+      const hm = matOf(h);
+      if (!solidMat(hm) && !(wantUp && hm && hm.isShaderMaterial && !hm.transparent && hm.blending !== 2)) continue;   // a floor may be one of the page's shader planes (the desert's)
+      if (wantUp) { const nn = h.face.normal.clone().transformDirection(o.matrixWorld); if (nn.y < 0.5) continue; }
+      return { hit: h };
+    }
+    return null;
+  }
+  // meshes whose footprint overlaps a box on the ground, for the resting-place search
+  function meshesNear(x0, x1, z0, z1) {
+    const out = [];
+    scene.traverse(o => {
+      if (!o.isMesh || art(o) || isMine(o) || !shown(o) || !solidMat(Array.isArray(o.material) ? o.material[0] : o.material)) return;
+      const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      const b = g.boundingBox, e = o.matrixWorld.elements;
+      let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9;
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+        const X = e[0] * x + e[4] * y + e[8] * z + e[12], Z = e[2] * x + e[6] * y + e[10] * z + e[14];
+        if (X < a0) a0 = X; if (X > a1) a1 = X; if (Z < c0) c0 = Z; if (Z > c1) c1 = Z;
+      }
+      if (a1 >= x0 && a0 <= x1 && c1 >= z0 && c0 <= z1) out.push(o);
+    });
+    return out;
+  }
   const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+
+  // ---- building: the gun, its resting place, the bullet-hole pool and the glow, spread over frames, only when the visitor is at the doorway
+  let pts = null, lieQ = Q(), lieMinY = 0, lieCom = V3();      // the gun's sampled points (its own frame), and the pose it lies in on a flat floor
   async function build() {
     S.state = 'loading';
     const t0 = performance.now();
@@ -70,66 +230,359 @@ export default function (ctx) {
     gun.name = 'LAB1-gun-model';
     S.buildMs = Math.round(performance.now() - t1);
     await frame();
-    // the stone: a tapered seven-sided block, flat-shaded, in the desert rocks' colour
-    const rock = new T.MeshStandardMaterial({ color: 0x4d3a2c, roughness: 0.95, metalness: 0, flatShading: true, name: 'LAB1-stone' });
-    const w = design === 'rifle' ? 0.42 : 0.3;
-    stone = new T.Group(); stone.name = 'LAB1-stone';
-    const body = new T.Mesh(new T.CylinderGeometry(w, w * 1.3, S.stoneTop - 0.05, 7, 1), rock);
-    body.position.y = (S.stoneTop - 0.05) / 2;
-    const cap = new T.Mesh(new T.CylinderGeometry(w * 1.22, w * 1.1, 0.07, 7, 1), rock);
-    cap.position.y = S.stoneTop - 0.035; cap.rotation.y = 0.3;
-    stone.add(body, cap);
-    // muzzle flash: a hot core and a cone, added on top, switched on for a few frames per shot
+    // muzzle flash: a hot core and a cone, switched on for a few frames per shot
     const hot = new T.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, blending: 2, depthWrite: false, toneMapped: false, fog: false });
     flash = new T.Group(); flash.name = 'LAB1-flash';
     const cone = new T.Mesh(new T.CylinderGeometry(0.0, 0.032, 0.17, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.085), hot);
     const core = new T.Mesh(new T.SphereGeometry(0.03, 10, 6), hot);
     flash.add(cone, core); flash.visible = false;
-    holder = new T.Group(); holder.name = 'LAB1-gun';
+    holder = new T.Group(); holder.name = 'LAB1-gun'; holder.userData.lab1 = true;
     holder.add(gun);
     hammer = gun.getObjectByName('hammer'); trig = gun.getObjectByName('trigger'); cyl = gun.getObjectByName('cylinder'); muzzle = gun.getObjectByName('muzzle');
     if (muzzle) flash.position.copy(muzzle.position);
     holder.add(flash);
-    // resting on the stone: lowest point on the top, barrel pointing out into the desert (east)
+    // the gun's own points (not the light sculpture), in its frame, for settling it on a surface
     holder.updateMatrixWorld(true);
-    const lo = lowest(gun);
-    gun.position.set(0, S.stoneTop - lo + 0.004, 0);
-    gun.rotation.y = -Math.PI / 2;
-    gun.rotation.z = design === 'rifle' ? 0 : 0.0;
-    stone.visible = holder.visible = false;
-    scene.add(stone); scene.add(holder);
-    stone.position.set(SPOT.x, 0, SPOT.z);
-    holder.position.set(SPOT.x, 0, SPOT.z);
+    const all = [], v = V3();
+    gun.traverse(m => {
+      if (!m.isMesh || m.visible === false || (m.material && m.material.name === 'Jade')) return;
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i += 4) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); all.push(v.x, v.y, v.z); }
+    });
+    pts = new Float32Array(all);
+    solveLie();
     await frame();
-    // compile its three programs away from the visitor's first look
-    try { if (rn.compileAsync) await rn.compileAsync(holder, camera, scene); else rn.compile(holder, camera, scene); } catch (e) { /* compiled on first draw instead */ }
-    stone.visible = holder.visible = true;
-    // the visitor cannot walk through the stone
-    const B = G.blocks && G.blocks();
-    if (B) { S.block = { x0: SPOT.x - w * 1.45, x1: SPOT.x + w * 1.45, z0: SPOT.z - w * 1.45, z1: SPOT.z + w * 1.45 }; B.push(S.block); }
+    // the glow: a soft jade light the gun carries, so it can be found from a few metres in the dark
+    glow = makeGlow();
+    // the holes' pool and the dust and sparks (nothing is drawn until a shot lands)
+    makeHoles();
+    scene.add(fx); scene.add(holder); holder.visible = false;
+    await frame();
+    const where = await findRest();
+    S.rest = where; S.where = 'rest';
+    holder.position.set(where.x, where.y, where.z); holder.quaternion.copy(where.q);
+    S.restOnRock = where.onRock;
+    holder.visible = true;
+    // compile its programs away from the visitor's first look (the gun, the holes' material, the dust's)
+    try {
+      holes.mesh.visible = puffs.mesh.visible = true;
+      if (rn.compileAsync) { await rn.compileAsync(holder, camera, scene); await rn.compileAsync(fx, camera, scene); } else { rn.compile(holder, camera, scene); rn.compile(fx, camera, scene); }
+      for (const m of [holes.mesh, puffs.mesh]) { m.visible = false; }
+    } catch (e) { /* compiled on first draw instead */ }
+    holes.mesh.visible = false; puffs.mesh.visible = false;
+    fetchFiles();
     built = true; S.state = 'ready'; S.totalMs = Math.round(performance.now() - t0);
     // the held copy's own scene (drawn over the picture with a cleared depth, so it never sinks into walls)
     gunScene = new T.Scene();
     const hemi = new T.HemisphereLight(0x9fb2ff, 0x4a3524, 1.1); gunScene.add(hemi);
+    refreshAt();
   }
-  function lowest(o) {
-    let lo = Infinity;
-    const v = new T.Vector3();
-    o.updateMatrixWorld(true);
-    o.traverse(m => {
-      if (!m.isMesh || m.visible === false) return;
-      const p = m.geometry.attributes.position;
-      for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (v.y < lo) lo = v.y; }
-    });
-    return lo;
+  // lying on its side: turn the gun a quarter turn about its barrel, then let it roll and pitch a little to the pose with the centre of mass lowest
+  // (the pose a real gun settles into), the same method as rolling a die: lowest (centre - lowest point).
+  function solveLie() {
+    const qa = Q(), qb = Q(), qr = Q(), v = V3(), c = V3();
+    const n = pts.length / 3;
+    let best = 1e9;
+    for (const sgn of [1, -1]) for (let r = -0.45; r <= 0.451; r += 0.03) for (let p = -0.3; p <= 0.301; p += 0.03) {
+      qa.setFromAxisAngle(new T.Vector3(0, 0, 1), sgn * Math.PI / 2 + r); qb.setFromAxisAngle(new T.Vector3(1, 0, 0), p); qr.copy(qb).multiply(qa);
+      let mn = 1e9, sy = 0;
+      for (let i = 0; i < n; i++) { v.set(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]).applyQuaternion(qr); sy += v.y; if (v.y < mn) mn = v.y; }
+      const h = sy / n - mn;
+      if (h < best) { best = h; lieQ.copy(qr); lieMinY = mn; }
+    }
+    lieCom.set(0, 0, 0);                                                          // the gun's centre in its own frame (for aiming at it)
+    for (let i = 0; i < n; i++) lieCom.add(v.set(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]));
+    lieCom.multiplyScalar(1 / n);
+    // the points that can touch (within 6 cm of the lowest), for the fit
+    const low = [];
+    for (let i = 0; i < n; i++) { v.set(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]).applyQuaternion(lieQ); if (v.y < lieMinY + 0.04) low.push(v.x, v.y, v.z); }
+    S.lieLow = new Float32Array(low);
+  }
+  // Find where it rests on the rock: sample the rock's top by raycast, then try positions and headings and keep the one where the gun's
+  // underside meets the surface (it follows the slope of the rock under it). Falls back to the ground at the same spot.
+  async function findRest() {
+    const R = 0.42, step = 0.04;
+    const cands = meshesNear(ROCK.x - R - 0.3, ROCK.x + R + 0.3, ROCK.z - R - 0.3, ROCK.z + R + 0.3);
+    const hAt = (x, z) => { const r = firstSolidOf(cands, x, z); return r; };
+    // crown: a coarse look for the highest point near the nominal spot
+    let cx = ROCK.x, cz = ROCK.z, top = hAt(cx, cz);
+    for (let dx = -0.2; dx <= 0.21; dx += 0.1) for (let dz = -0.2; dz <= 0.21; dz += 0.1) { const h = hAt(ROCK.x + dx, ROCK.z + dz); if (h > top) { top = h; cx = ROCK.x + dx; cz = ROCK.z + dz; } }
+    await frame();
+    const nx = Math.round(2 * R / step) + 1, grid = new Float32Array(nx * nx);
+    for (let j = 0; j < nx; j++) {
+      for (let i = 0; i < nx; i++) grid[j * nx + i] = hAt(cx - R + i * step, cz - R + j * step);
+      if (j % 3 === 2) await frame();
+    }
+    const H = (x, z) => {                                                       // bilinear
+      const fx = (x - (cx - R)) / step, fz = (z - (cz - R)) / step;
+      const i = Math.max(0, Math.min(nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(nx - 2, Math.floor(fz))), a = Math.max(0, Math.min(1, fx - i)), b = Math.max(0, Math.min(1, fz - j));
+      return (grid[j * nx + i] * (1 - a) + grid[j * nx + i + 1] * a) * (1 - b) + (grid[(j + 1) * nx + i] * (1 - a) + grid[(j + 1) * nx + i + 1] * a) * b;
+    };
+    const onRock = top > 0.25;
+    const low = S.lieLow, nl = low.length / 3;
+    const qy = Q(), qt = Q(), qe = Q(), qf = Q(), v = V3(), nrm = V3(), ex = V3(1, 0, 0), ez = V3(0, 0, 1), qx2 = Q(), qz2 = Q();
+    // the way the visitor first sees it: from the doorway, so the gun is turned side-on to that view
+    const view = { x: ROCK.x - 8.2, z: ROCK.z - 6.4 }; const vl = Math.hypot(view.x, view.z); view.x /= vl; view.z /= vl;
+    const pxs = new Float32Array(nl), pys = new Float32Array(nl), pzs = new Float32Array(nl);
+    let best = null;
+    for (let ox = -0.18; ox <= 0.181; ox += 0.06) for (let oz = -0.18; oz <= 0.181; oz += 0.06) for (let k = 0; k < 12; k++) {
+      const yaw = k * Math.PI / 6, px = cx + ox, pz = cz + oz;
+      qy.setFromAxisAngle(UP, yaw);
+      // the plane through the rock under the footprint (least squares of height on x, z): the gun is tilted to lie in it to begin with
+      let sx = 0, sz = 0, sh = 0, sxx = 0, szz = 0, sxz = 0, sxh = 0, szh = 0, m = 0;
+      const cos = Math.cos(yaw), sin = Math.sin(yaw);
+      for (let i = 0; i < nl; i += 2) {
+        const X = low[i * 3] * cos + low[i * 3 + 2] * sin + px, Z = -low[i * 3] * sin + low[i * 3 + 2] * cos + pz, h = H(X, Z);
+        sx += X; sz += Z; sh += h; sxx += X * X; szz += Z * Z; sxz += X * Z; sxh += X * h; szh += Z * h; m++;
+      }
+      const det = (sxx * szz * m + 2 * sx * sxz * sz - sx * sx * szz - sxx * sz * sz - sxz * sxz * m) || 1;
+      const ga = (sxh * (szz * m - sz * sz) - sxz * (szh * m - sz * sh) + sx * (szh * sz - szz * sh)) / det;
+      const gb = (sxx * (szh * m - sz * sh) - sxh * (sxz * m - sz * sx) + sx * (sxz * sh - szh * sx)) / det;
+      nrm.set(-ga, 1, -gb).normalize();
+      if (nrm.y < 0.9) continue;                                               // too steep to rest on
+      qt.setFromUnitVectors(UP, nrm);
+      for (let a = -0.08; a <= 0.081; a += 0.04) for (let b = -0.08; b <= 0.081; b += 0.04) {
+        qe.copy(qz2.setFromAxisAngle(ez, a)).multiply(qx2.setFromAxisAngle(ex, b)).multiply(qt);
+        // the gun's low points, turned to this pose; rest height = no point below the surface
+        let rest = -1e9, mn = 1e9;
+        for (let i = 0; i < nl; i++) {
+          v.set(low[i * 3], low[i * 3 + 1], low[i * 3 + 2]).applyQuaternion(qy).applyQuaternion(qe);
+          pxs[i] = v.x + px; pys[i] = v.y; pzs[i] = v.z + pz;
+          const r = H(pxs[i], pzs[i]) - v.y; if (r > rest) rest = r; if (v.y < mn) mn = v.y;
+        }
+        // how far the lowest points (within 6 mm of the lowest) hang above the rock: zero when the gun lies on it
+        let gap = 0, g = 0, c = 0;
+        for (let i = 0; i < nl; i++) if (pys[i] < mn + 0.006) { const d = rest + pys[i] - H(pxs[i], pzs[i]); gap += d; if (d > g) g = d; c++; }
+        gap /= c || 1;
+        const along = Math.abs(view.x * Math.sin(yaw) + view.z * Math.cos(yaw));       // |barrel direction . view direction|: 0 is side-on
+        const score = gap + g * 0.4 + along * 0.004 + Math.hypot(ox, oz) * 0.01;
+        if (!best || score < best.score) best = { score, px, pz, rest, qf: qy.clone().premultiply(qe).multiply(lieQ), gap, g };
+      }
+    }
+    if (!best) { const y = Math.max(0, top); best = { px: cx, pz: cz, rest: y - lieMinY + 0.002, qf: lieQ.clone() }; }
+    // the origin of the holder is the gun's own origin; the points were relative to it, so no extra offset
+    return { x: best.px, y: best.rest + 0.001, z: best.pz, q: best.qf, onRock, score: best.score, gap: best.gap, worst: best.g };
+  }
+  function firstSolidOf(list, x, z) {
+    rc.set(new T.Vector3(x, 3, z), new T.Vector3(0, -1, 0)); rc.far = 5; rc.camera = camera;
+    const h = rc.intersectObjects(list, false);
+    return h.length ? 3 - h[0].distance : 0;
   }
 
-  // ---- aiming at it
-  const fw = new T.Vector3(), to = new T.Vector3(), cp = new T.Vector3();
+  // ---- the glow: a soft additive sprite that always faces the visitor, centred on the gun. Light for the eye only; the desert's lights are not touched.
+  function makeGlow() {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(120,255,190,0.9)'); gr.addColorStop(0.18, 'rgba(40,235,150,0.45)'); gr.addColorStop(0.5, 'rgba(30,200,130,0.12)'); gr.addColorStop(1, 'rgba(30,200,130,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    const tex = new T.CanvasTexture(c); tex.colorSpace = 'srgb';
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const m = new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.5, blending: 2, depthWrite: false, toneMapped: false, fog: false });
+    const mesh = new T.Mesh(g, m); mesh.name = 'LAB1-glow'; mesh.userData.lab1 = true; mesh.frustumCulled = false; mesh.scale.set(0.7, 0.7, 1); mesh.renderOrder = 3;
+    scene.add(mesh); return mesh;
+  }
+
+  // ---- the bullet holes. One dynamic geometry of 44 quads (40 live, the rest fading out) and one lit material with a tiny painted atlas: one draw call.
+  // A cell of the atlas per kind of surface: 0 stone/plaster/sand, 1 wood, 2 metal, 3 glass.
+  const fx = new T.Group(); fx.name = 'LAB1-fx'; fx.userData.lab1 = true;
+  const holes = { mesh: null, list: [], free: [], pos: null, nor: null, uv: null, col: null, fading: [] };
+  const puffs = { mesh: null, items: [], pos: null, col: null, uv: null, n: 14 };
+  function paintAtlas() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const x = c.getContext('2d'), r = rng(42);
+    const R = () => (r() + 1) / 2;
+    const core = (cx, cy, rad) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, 'rgba(6,5,4,1)'); g.addColorStop(0.55, 'rgba(12,10,8,0.97)'); g.addColorStop(1, 'rgba(25,20,16,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, rad, 0, 6.3); x.fill(); };
+    // 0: stone, plaster, sand. A dark core, a crater, and a ragged lighter chipped rim.
+    { const cx = 32, cy = 32; x.save(); x.beginPath();
+      for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, rad = 17 + R() * 9 + (i % 3 === 0 ? 3 : 0); x.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); }
+      x.closePath(); x.fillStyle = 'rgba(214,205,190,0.62)'; x.fill();
+      const g = x.createRadialGradient(cx, cy, 2, cx, cy, 20); g.addColorStop(0, 'rgba(10,8,6,1)'); g.addColorStop(0.5, 'rgba(46,38,30,0.9)'); g.addColorStop(1, 'rgba(90,78,64,0.0)'); x.fillStyle = g; x.fill();
+      for (let i = 0; i < 16; i++) { const a = R() * 6.283, d = 17 + R() * 10; x.fillStyle = 'rgba(235,228,214,' + (0.4 + R() * 0.4) + ')'; x.beginPath(); x.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0.8 + R() * 1.6, 0, 6.3); x.fill(); }
+      core(cx, cy, 8); x.restore(); }
+    // 1: wood. Dark core, a pale ring, and splinters thrown out along the grain.
+    { const cx = 96, cy = 32; x.save(); x.translate(cx, cy);
+      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + R() * 0.3, l0 = 7, l1 = 15 + R() * 15; x.strokeStyle = 'rgba(232,196,138,' + (0.55 + R() * 0.4) + ')'; x.lineWidth = 1 + R() * 2; x.beginPath(); x.moveTo(Math.cos(a) * l0, Math.sin(a) * l0); x.lineTo(Math.cos(a) * l1, Math.sin(a) * l1); x.stroke(); }
+      x.restore(); const g = x.createRadialGradient(cx, cy, 3, cx, cy, 13); g.addColorStop(0, 'rgba(70,46,28,0.95)'); g.addColorStop(1, 'rgba(120,84,50,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 13, 0, 6.3); x.fill(); core(cx, cy, 6.5); }
+    // 2: metal. A dark pit, a bright burnished ring and a soft halo.
+    { const cx = 160, cy = 32; const g = x.createRadialGradient(cx, cy, 6, cx, cy, 22); g.addColorStop(0, 'rgba(210,215,222,0.0)'); g.addColorStop(0.35, 'rgba(210,215,222,0.55)'); g.addColorStop(1, 'rgba(210,215,222,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 22, 0, 6.3); x.fill();
+      x.strokeStyle = 'rgba(245,248,252,0.95)'; x.lineWidth = 2.4; x.beginPath(); x.arc(cx, cy, 9.5, 0, 6.3); x.stroke();
+      for (let i = 0; i < 7; i++) { const a = R() * 6.283; x.strokeStyle = 'rgba(235,240,248,0.6)'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(cx + Math.cos(a) * 11, cy + Math.sin(a) * 11); x.lineTo(cx + Math.cos(a) * (16 + R() * 8), cy + Math.sin(a) * (16 + R() * 8)); x.stroke(); }
+      core(cx, cy, 7); }
+    // 3: glass. A small dark star at the centre, cracks running out and a partial ring.
+    { const cx = 224, cy = 32; x.save(); x.translate(cx, cy); x.lineCap = 'round';
+      for (let i = 0; i < 11; i++) {
+        const a = i / 11 * 6.283 + R() * 0.25, l = 14 + R() * 17; x.strokeStyle = 'rgba(235,248,255,0.92)'; x.lineWidth = 1.1; x.beginPath(); x.moveTo(Math.cos(a) * 2, Math.sin(a) * 2); x.lineTo(Math.cos(a) * l, Math.sin(a) * l); x.stroke();
+        if (i % 2 === 0) { const b = a + (R() > 0.5 ? 0.35 : -0.35), m = l * (0.45 + R() * 0.2); x.lineWidth = 0.8; x.beginPath(); x.moveTo(Math.cos(a) * m, Math.sin(a) * m); x.lineTo(Math.cos(b) * (m + 8), Math.sin(b) * (m + 8)); x.stroke(); }
+      }
+      x.strokeStyle = 'rgba(220,240,250,0.5)'; x.lineWidth = 0.9; x.beginPath(); x.arc(0, 0, 11, 0.4, 3.2); x.stroke(); x.beginPath(); x.arc(0, 0, 17, 3.8, 5.9); x.stroke();
+      x.restore(); core(cx, cy, 4.5); }
+    return c;
+  }
+  function makeHoles() {
+    const tex = new T.CanvasTexture(paintAtlas()); tex.colorSpace = 'srgb'; tex.anisotropy = 4;
+    const g = new T.BufferGeometry(), n = SLOTS * 4;
+    holes.pos = new T.Float32BufferAttribute(new Float32Array(n * 3), 3); holes.nor = new T.Float32BufferAttribute(new Float32Array(n * 3), 3);
+    holes.uv = new T.Float32BufferAttribute(new Float32Array(n * 2), 2); holes.col = new T.Float32BufferAttribute(new Float32Array(n * 4).fill(0), 4);
+    for (const a of [holes.pos, holes.nor, holes.uv, holes.col]) a.setUsage(35048);
+    g.setAttribute('position', holes.pos); g.setAttribute('normal', holes.nor); g.setAttribute('uv', holes.uv); g.setAttribute('color', holes.col);
+    const idx = []; for (let s = 0; s < SLOTS; s++) idx.push(s * 4, s * 4 + 1, s * 4 + 2, s * 4, s * 4 + 2, s * 4 + 3);
+    g.setIndex(idx);
+    const m = new T.MeshStandardMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, name: 'LAB1-holes' });
+    holes.mesh = new T.Mesh(g, m); holes.mesh.name = 'LAB1-holes'; holes.mesh.userData.lab1 = true; holes.mesh.frustumCulled = false; holes.mesh.renderOrder = 2; holes.mesh.visible = false;
+    holes.free = []; for (let s = SLOTS - 1; s >= 0; s--) holes.free.push(s);
+    fx.add(holes.mesh);
+    // dust, splinters, sparks: 14 soft quads that face the camera, drawn only while one is alive
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+    const pt = new T.CanvasTexture(c); pt.colorSpace = 'srgb';
+    const pg = new T.BufferGeometry(), pn = puffs.n * 4;
+    puffs.pos = new T.Float32BufferAttribute(new Float32Array(pn * 3), 3); puffs.col = new T.Float32BufferAttribute(new Float32Array(pn * 4), 4);
+    const puv = []; for (let i = 0; i < puffs.n; i++) puv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    for (const a of [puffs.pos, puffs.col]) a.setUsage(35048);
+    pg.setAttribute('position', puffs.pos); pg.setAttribute('color', puffs.col); pg.setAttribute('uv', new T.Float32BufferAttribute(puv, 2));
+    const pi = []; for (let s = 0; s < puffs.n; s++) pi.push(s * 4, s * 4 + 1, s * 4 + 2, s * 4, s * 4 + 2, s * 4 + 3);
+    pg.setIndex(pi);
+    const pm = new T.MeshBasicMaterial({ map: pt, vertexColors: true, transparent: true, depthWrite: false, name: 'LAB1-puff' });
+    puffs.mesh = new T.Mesh(pg, pm); puffs.mesh.name = 'LAB1-puff'; puffs.mesh.userData.lab1 = true; puffs.mesh.frustumCulled = false; puffs.mesh.renderOrder = 4; puffs.mesh.visible = false;
+    fx.add(puffs.mesh);
+  }
+  // what did it hit? cheap guesses from the material, nothing more
+  const WOOD = /wood|oak|walnut|plank|timber|parquet|door|frame|easel|log|beam|floor/i;
+  function kindOf(h) {
+    const m = matOf(h), o = h.object, nm = (m.name || '') + ' ' + (o.name || '') + ' ' + (o.parent && o.parent.name || '');
+    if (m.transmission > 0 || (m.transparent && m.opacity < 0.9 && !m.map && m.metalness < 0.5) || /glass|window|vitrine/i.test(nm)) return 3;
+    if (m.metalness >= 0.5) return 2;
+    if (WOOD.test(nm) && m.metalness < 0.5) return 1;
+    const c = m.color;
+    if (c && !m.map && m.roughness < 0.97) {                           // brown and unpainted: wood
+      const mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b);
+      if (c.r > c.g && c.g > c.b && mx - mn > 0.1 && mx < 0.5) return 1;
+    }
+    return 0;
+  }
+  const nv = V3(), rv = V3(), uv3 = V3(), tmpv = V3(), rdir = V3();
+  const e4 = new Array(16);
+  function mark(h, rayDir) {
+    const o = h.object, kind = kindOf(h);
+    nv.copy(h.face.normal).transformDirection(o.matrixWorld);
+    if (nv.dot(rayDir) > 0) nv.negate();
+    // free a slot: past 40, the oldest starts to fade
+    const live = holes.list.filter(r => !r.fade);
+    if (live.length >= MAX_HOLES) beginFade(live[0]);
+    if (!holes.free.length) { const f = holes.fading.shift(); if (f) release(f); else return null; }
+    const slot = holes.free.pop();
+    // a frame on the surface: right = up x n (or x axis if the wall is flat on the floor), up = n x right, turned a random amount
+    uv3.copy(Math.abs(nv.y) > 0.95 ? new T.Vector3(1, 0, 0) : UP);
+    rv.crossVectors(uv3, nv).normalize(); uv3.crossVectors(nv, rv).normalize();
+    const ang = Math.random() * 6.283, ca = Math.cos(ang), sa = Math.sin(ang);
+    const s = (HOLE_SIZE / 2) * (0.9 + Math.random() * 0.2) * (kind === 0 && o.geometry && Math.abs(nv.y) > 0.8 ? 1.15 : 1);
+    const dist = h.distance, off = Math.min(0.03, 0.0015 + 0.0012 * dist);
+    const P = h.point;
+    const a = tmpv, corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const pos = holes.pos.array, nor = holes.nor.array, uvA = holes.uv.array, col = holes.col.array;
+    for (let k = 0; k < 4; k++) {
+      const [cx, cy] = corners[k], u = cx * ca - cy * sa, w = cx * sa + cy * ca, i = slot * 4 + k;
+      a.set(P.x + (rv.x * u + uv3.x * w) * s + nv.x * off, P.y + (rv.y * u + uv3.y * w) * s + nv.y * off, P.z + (rv.z * u + uv3.z * w) * s + nv.z * off);
+      pos[i * 3] = a.x; pos[i * 3 + 1] = a.y; pos[i * 3 + 2] = a.z;
+      nor[i * 3] = nv.x; nor[i * 3 + 1] = nv.y; nor[i * 3 + 2] = nv.z;
+      uvA[i * 2] = kind * 0.25 + (cx < 0 ? 0.002 : 0.248); uvA[i * 2 + 1] = cy < 0 ? 0 : 1;
+      col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = 1;
+    }
+    for (const at of [holes.pos, holes.nor, holes.uv, holes.col]) at.needsUpdate = true;
+    holes.mesh.visible = true;
+    const rcd = { slot, kind, x: P.x, y: P.y, z: P.z, nx: nv.x, ny: nv.y, nz: nv.z, t: performance.now(), fade: 0, host: o, mw: Array.from(o.matrixWorld.elements) };
+    holes.list.push(rcd); S.holes = holes.list.filter(r => !r.fade).length;
+    return rcd;
+  }
+  function beginFade(r) { if (!r.fade) { r.fade = performance.now(); holes.fading.push(r); } S.holes = holes.list.filter(x => !x.fade).length; }
+  function release(r) {
+    const i = holes.list.indexOf(r); if (i >= 0) holes.list.splice(i, 1);
+    const f = holes.fading.indexOf(r); if (f >= 0) holes.fading.splice(f, 1);
+    const pos = holes.pos.array, col = holes.col.array;
+    for (let k = 0; k < 4; k++) { const j = r.slot * 4 + k; pos[j * 3] = pos[j * 3 + 1] = pos[j * 3 + 2] = 0; col[j * 4 + 3] = 0; }
+    holes.pos.needsUpdate = holes.col.needsUpdate = true;
+    holes.free.push(r.slot);
+    if (!holes.list.length) holes.mesh.visible = false;
+  }
+  function clearHoles() { for (const r of holes.list.slice()) release(r); S.holes = 0; }
+  let syncT = 0;
+  function holesTick(now) {
+    if (holes.fading.length) {
+      for (const r of holes.fading.slice()) {
+        const a = 1 - (now - r.fade) / (FADE_S * 1000);
+        if (a <= 0) { release(r); continue; }
+        for (let k = 0; k < 4; k++) holes.col.array[(r.slot * 4 + k) * 4 + 3] = a;
+        holes.col.needsUpdate = true;
+      }
+    }
+    // a few times a second: a hole whose wall is hidden or has moved goes (a door that opened, a room that was put away, the train)
+    if (holes.list.length && now - syncT > 250) {
+      syncT = now;
+      for (const r of holes.list.slice()) {
+        if (r.fade) continue;
+        let gone = !shown(r.host); const m = r.host.matrixWorld.elements;
+        if (!gone) for (let i = 0; i < 16; i++) if (Math.abs(m[i] - r.mw[i]) > 1e-4) { gone = true; break; }
+        if (gone) beginFade(r);
+      }
+    }
+  }
+
+  // ---- dust, splinters, sparks at the hit
+  const PUFF = {
+    0: [['dust', 5]], 1: [['dust', 2], ['chip', 5]], 2: [['spark', 6], ['flash', 1]], 3: [['glint', 4], ['dust', 1]],
+  };
+  function burst(r, big) {
+    const kinds = PUFF[r.kind], now = performance.now();
+    for (const [k, n] of kinds) for (let i = 0; i < n; i++) {
+      let slot = puffs.items.length < puffs.n ? puffs.items.length : puffs.items.findIndex(p => !p.alive);
+      if (slot < 0) return;
+      const sp = k === 'spark' ? 1.6 : k === 'chip' ? 1.0 : k === 'glint' ? 0.7 : 0.35, rnd = () => Math.random() * 2 - 1;
+      const p = { alive: true, t0: now, k, x: r.x + r.nx * 0.01, y: r.y + r.ny * 0.01, z: r.z + r.nz * 0.01,
+        vx: (r.nx * 0.6 + rnd() * 0.5) * sp, vy: (r.ny * 0.6 + rnd() * 0.5) * sp + (k === 'dust' ? 0.12 : 0.2), vz: (r.nz * 0.6 + rnd() * 0.5) * sp };
+      if (k === 'dust') { p.life = 0.7 + Math.random() * 0.3; p.s0 = 0.025; p.s1 = big ? 0.2 : 0.14; p.c = r.kind === 1 ? [0.5, 0.4, 0.28, 0.5] : [0.46, 0.4, 0.33, 0.5]; }
+      else if (k === 'chip') { p.life = 0.35; p.s0 = 0.014; p.s1 = 0.008; p.c = [0.9, 0.72, 0.48, 0.95]; }
+      else if (k === 'spark') { p.life = 0.16 + Math.random() * 0.1; p.s0 = 0.014; p.s1 = 0.004; p.c = [2.4, 1.6, 0.7, 1]; }
+      else if (k === 'flash') { p.life = 0.07; p.s0 = 0.07; p.s1 = 0.03; p.c = [2.6, 2.2, 1.4, 1]; p.vx = p.vy = p.vz = 0; }
+      else { p.life = 0.22; p.s0 = 0.012; p.s1 = 0.006; p.c = [1.6, 1.9, 2.0, 0.9]; }
+      puffs.items[slot] = p;
+    }
+    puffs.mesh.visible = true;
+  }
+  const crt = V3(), cup = V3();
+  function puffsTick(now, dt) {
+    if (!puffs.mesh.visible) return;
+    const e = camera.matrixWorld.elements; crt.set(e[0], e[1], e[2]); cup.set(e[4], e[5], e[6]);
+    const pos = puffs.pos.array, col = puffs.col.array;
+    let alive = 0;
+    for (let i = 0; i < puffs.n; i++) {
+      const p = puffs.items[i], j = i * 4;
+      if (!p || !p.alive) { for (let k = 0; k < 4; k++) col[(j + k) * 4 + 3] = 0; continue; }
+      const u = (now - p.t0) / 1000 / p.life;
+      if (u >= 1) { p.alive = false; for (let k = 0; k < 4; k++) col[(j + k) * 4 + 3] = 0; continue; }
+      alive++;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const damp = Math.max(0, 1 - 3 * dt); p.vx *= damp; p.vy *= damp; p.vz *= damp;
+      const s = (p.s0 + (p.s1 - p.s0) * u) / 2, a = p.c[3] * (1 - u) * (1 - u * 0.3);
+      for (let k = 0; k < 4; k++) {
+        const cx = k === 0 || k === 3 ? -1 : 1, cy = k < 2 ? -1 : 1, q = (j + k) * 3;
+        pos[q] = p.x + (crt.x * cx + cup.x * cy) * s; pos[q + 1] = p.y + (crt.y * cx + cup.y * cy) * s; pos[q + 2] = p.z + (crt.z * cx + cup.z * cy) * s;
+        col[(j + k) * 4] = p.c[0]; col[(j + k) * 4 + 1] = p.c[1]; col[(j + k) * 4 + 2] = p.c[2]; col[(j + k) * 4 + 3] = a;
+      }
+    }
+    puffs.pos.needsUpdate = puffs.col.needsUpdate = true;
+    if (!alive) puffs.mesh.visible = false;
+  }
+
+  // ---- where it is (its centre, for aiming), and pick up
+  const at = V3(), fw = new T.Vector3(), to = new T.Vector3(), cp = new T.Vector3();
+  function refreshAt() { holder.updateMatrixWorld(true); at.copy(lieCom).applyMatrix4(holder.matrixWorld); }
   function aimed() {
-    if (S.state !== 'ready' || S.held) return false;
+    if (S.state !== 'ready' || S.held || S.dropping) return false;
     camera.getWorldPosition(cp);
-    to.set(SPOT.x - cp.x, S.stoneTop + 0.05 - cp.y, SPOT.z - cp.z);
+    to.set(at.x - cp.x, at.y - cp.y, at.z - cp.z);
     const d = to.length();
     if (d > REACH) return false;
     camera.getWorldDirection(fw);
@@ -137,36 +590,91 @@ export default function (ctx) {
   }
   function near() {
     const e = ctx.eye();
-    return Math.hypot(e.x - SPOT.x, e.z - SPOT.z) < REACH + 0.6;
+    return !S.dropping && Math.hypot(e.x - at.x, e.z - at.z) < REACH + 0.6;
   }
-
-  // ---- pick up, put back
   function pickUp() {
-    if (S.state !== 'ready' || S.held || !(touch ? near() : aimed())) return false;
-    S.held = true; S.state = 'held';
+    if (S.state !== 'ready' || S.held || S.dropping || !(touch ? near() : aimed())) return false;
+    S.held = true; S.state = 'held'; S.where = 'hand';
     scene.remove(holder); gunScene.add(holder);
-    holder.position.set(0, 0, 0);
-    holder.scale.setScalar(1);
+    holder.position.set(0, 0, 0); holder.quaternion.identity(); holder.scale.setScalar(1);
     gun.position.set(0, 0, 0); gun.rotation.set(0, 0, 0);
+    glow.visible = false;
     rec.hammer = 1; rec.k = 0; rec.trig = 0;      // hammer cocked in hand
-    say(touch ? 'Tap FIRE. Put back to return it' : 'Click to fire. U puts it back', 4200);
+    say(touch ? 'Tap FIRE. DROP puts it down' : 'Click to fire. U drops it', 4200);
+    ensureChain();
     return true;
   }
-  function putBack() {
-    if (!S.held) return;
-    S.held = false; S.state = 'ready';
-    gunScene.remove(holder); scene.add(holder);
-    holder.position.set(SPOT.x, 0, SPOT.z); holder.quaternion.identity();
-    gun.position.set(0, S.stoneTop - lowestRest() + 0.004, 0); gun.rotation.set(0, -Math.PI / 2, 0);
-    rec.hammer = 0; rec.trig = 0;
-    if (hammer) hammer.rotation.x = 0; if (trig) trig.rotation.x = 0;
-    flash.visible = false;
-    say('Put back');
+
+  // ---- drop: it leaves the hand, falls in an arc to the floor in front of the visitor, bounces once and stays. Where there is no floor, it goes back to the rock.
+  const fall = { on: false };
+  function endPose(floorY, barrelYaw) {
+    // lying on its side across the view, a little off true; the height puts its lowest point on the floor
+    const q = Q().setFromAxisAngle(UP, barrelYaw + (Math.random() - 0.5) * 0.7).multiply(lieQ);
+    let mn = 1e9; const v = V3();
+    for (let i = 0; i < pts.length; i += 3) { v.set(pts[i], pts[i + 1], pts[i + 2]).applyQuaternion(q); if (v.y < mn) mn = v.y; }
+    return { q, y: floorY - mn + 0.001 };
   }
-  let restLo = null;
-  function lowestRest() {
-    if (restLo === null) { gun.rotation.set(0, -Math.PI / 2, 0); gun.position.set(0, 0, 0); holder.updateMatrixWorld(true); restLo = lowest(gun); }
-    return restLo;
+  function drop() {
+    if (!S.held || S.dropping) return false;
+    camera.getWorldPosition(cp); camera.getWorldDirection(fw);
+    let hx = fw.x, hz = fw.z; const hl = Math.hypot(hx, hz);
+    if (hl < 0.2) { const e = camera.matrixWorld.elements, l2 = Math.hypot(e[4], e[6]) || 1; hx = e[4] / l2; hz = e[6] / l2; } else { hx /= hl; hz /= hl; }   // looking straight down: use the way the head tips
+    // a wall within a metre stops it nearer
+    let reach = 0.9;
+    const wall = firstSolid(new T.Vector3(cp.x, cp.y - 0.35, cp.z), new T.Vector3(hx, 0, hz), reach + 0.3);
+    if (wall) reach = Math.max(0.2, Math.min(reach, wall.hit.distance - 0.3));
+    const px = cp.x + hx * reach, pz = cp.z + hz * reach;
+    const fl = firstSolid(new T.Vector3(px, cp.y, pz), new T.Vector3(0, -1, 0), 4, true);
+    if (!fl || fl.art || fl.hit.distance > 3.2) { toRest(); return true; }
+    const floorY = fl.hit.point.y;
+    // the gun lies across the view: its barrel points along the visitor's right
+    const rx = -hz, rz = hx, barrelYaw = Math.atan2(-rx, -rz);
+    const end = endPose(floorY, barrelYaw);
+    // leave the hand
+    gunScene.remove(holder); scene.add(holder); holder.scale.setScalar(1);
+    gun.position.set(0, 0, 0); gun.quaternion.identity();
+    holder.updateMatrixWorld(true);
+    const p0 = holder.position.clone(), q0 = holder.quaternion.clone();
+    const vy0 = 1.0, g = 9.8, dy = p0.y - end.y, T1 = Math.max(0.28, (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * dy)) / g);
+    Object.assign(fall, { on: true, t0: performance.now(), p0, q0, p1: new T.Vector3(px, end.y, pz), q1: end.q, vy0, g, T1, phase: 0, bounceT: 0 });
+    S.held = false; S.dropping = true; S.state = 'ready'; S.where = 'floor';
+    rec.hammer = 0; rec.trig = 0; if (hammer) hammer.rotation.x = 0; if (trig) trig.rotation.x = 0; flash.visible = false;
+    glow.visible = false;
+    say('Dropped');
+    return true;
+  }
+  function toRest() {
+    S.held = false; S.dropping = false; fall.on = false; S.state = 'ready'; S.where = 'rest';
+    if (holder.parent === gunScene) gunScene.remove(holder);
+    if (holder.parent !== scene) scene.add(holder);
+    gun.position.set(0, 0, 0); gun.quaternion.identity(); holder.scale.setScalar(1);
+    holder.position.set(S.rest.x, S.rest.y, S.rest.z); holder.quaternion.copy(S.rest.q);
+    rec.hammer = 0; rec.trig = 0; if (hammer) hammer.rotation.x = 0; if (trig) trig.rotation.x = 0; flash.visible = false;
+    refreshAt();
+    say('Put back on the rock');
+  }
+  const qq = Q();
+  function fallTick(now) {
+    const t = (now - fall.t0) / 1000;
+    if (fall.phase === 0) {
+      const u = Math.min(1, t / fall.T1);
+      holder.position.set(fall.p0.x + (fall.p1.x - fall.p0.x) * u, fall.p0.y + fall.vy0 * t - 0.5 * fall.g * t * t, fall.p0.z + (fall.p1.z - fall.p0.z) * u);
+      if (holder.position.y < fall.p1.y) holder.position.y = fall.p1.y;
+      const s = u * u * (3 - 2 * u); qq.copy(fall.q0).slerp(fall.q1, s); holder.quaternion.copy(qq);
+      if (u >= 1) { holder.position.copy(fall.p1); holder.quaternion.copy(fall.q1); fall.phase = 1; fall.t1 = now; thudNow(1); }
+    } else if (fall.phase === 1) {                                           // one small hop, then rest
+      const u = Math.min(1, (now - fall.t1) / 230);
+      holder.position.set(fall.p1.x, fall.p1.y + 0.07 * 4 * u * (1 - u), fall.p1.z);
+      holder.quaternion.copy(fall.q1).multiply(qq.setFromAxisAngle(new T.Vector3(1, 0, 0), 0.05 * Math.sin(u * Math.PI)));
+      if (u >= 1) { holder.position.copy(fall.p1); holder.quaternion.copy(fall.q1); fall.phase = 2; fall.t2 = now; thudNow(0.4); }
+    } else if (now - fall.t2 > 60) {
+      fall.on = false; S.dropping = false; S.restFloor = { x: fall.p1.x, y: fall.p1.y, z: fall.p1.z }; refreshAt();
+    }
+  }
+  function thudNow(v) {
+    if (!ctx.soundOn()) return;
+    const ac = ctx.audio(), bus = ctx.bus(); if (!ac || !bus) return;
+    thud(ac, bus, ac.currentTime + 0.005, v);
   }
 
   // ---- holding it: follows the camera, drawn over the picture
@@ -195,7 +703,8 @@ export default function (ctx) {
     gunScene.environmentIntensity = scene.environmentIntensity;
   }
 
-  // ---- firing
+  // ---- firing: a ray from the middle of the screen through the scene; a hole where it lands (not on paintings, films or screens: those stop the shot with no mark)
+  const ZERO = new T.Vector2(0, 0);
   function fire() {
     const now = performance.now();
     if (!S.held || now - rec.last < 280 || uiOpen()) return false;
@@ -205,55 +714,50 @@ export default function (ctx) {
     setTimeout(() => { rec.trig = 0; }, 90);
     setTimeout(() => { if (S.held) rec.hammer = 1; }, 230);     // cocked again for the next one
     shot();
+    impact();
     return true;
   }
+  function impact() {
+    S.lastHit = null;
+    if (ctx.inWhite()) { S.lastHit = 'white world: no marks'; return; }       // the white gallery is a separate picture; nothing is marked there
+    camera.updateMatrixWorld();
+    rc.setFromCamera(ZERO, camera);
+    const origin = rc.ray.origin.clone(), dir = rc.ray.direction.clone();
+    const r = firstSolid(origin, dir, 90);
+    if (!r) { S.lastHit = 'nothing'; return; }
+    if (r.art) { S.lastHit = 'art'; return; }                                // paintings, films and screens: the shot stops, no mark
+    const rcd = mark(r.hit, dir);
+    if (rcd) { S.lastHit = 'hole'; burst(rcd, rcd.kind === 0 && r.hit.point.y < 1.2 && Math.abs(rcd.ny) > 0.8); }
+  }
 
-  // ---- the report and the desert's answer, made in code and sent through the page's own sound path (its AudioContext, its compressor,
-  // and the M key). Nothing is fetched.
-  let noise = null, ir = null;
+  // ---- sound: through the page's own AudioContext, compressor and M key
+  let chain = null, chainAc = null, raw = null, bufs = null, decoding = false;
+  function fetchFiles() {                                    // only when the gun is built (at the desert), only this design's two files, no audio context needed yet
+    raw = Promise.all(SFX[design].map(u => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(u + ' ' + r.status))));
+    raw.catch(e => { S.sfxError = String(e); console.warn('[LAB.1] gun sound files not used, synthesised report instead', e); });
+  }
+  function ensureChain() {
+    if (!ctx.soundOn()) return null;
+    const ac = ctx.audio(), bus = ctx.bus(); if (!ac || !bus) return null;
+    if (!chain || chainAc !== ac) { chain = makeChain(ac, bus); chainAc = ac; bufs = null; decoding = false; }
+    if (raw && !bufs && !decoding) {                         // decode once
+      decoding = true;
+      raw.then(a => Promise.all(a.map(b => new Promise((res, rej) => ac.decodeAudioData(b.slice(0), res, rej))))).then(b => { bufs = b; S.sfxDecoded = b.length; }).catch(e => { S.sfxError = String(e && e.message || e); console.warn('[LAB.1] gun sound decode failed, synthesised report instead', e); });
+    }
+    return chain;
+  }
   function shot() {
     S.lastNodes = 0;
     if (!ctx.soundOn()) return;
-    const ac = ctx.audio(), bus = ctx.bus();
-    if (!ac || !bus) return;
+    const ch = ensureChain(); if (!ch) return;
     const n = x => { S.lastNodes++; return x; };
-    const t = ac.currentTime + 0.005;
-    if (!noise) { noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    if (!ir) ir = makeEcho(ac);
-    const out = n(ac.createGain()); out.gain.value = 0.9; out.connect(bus);
-    // the crack: a hard burst of high noise
-    const cs = n(ac.createBufferSource()); cs.buffer = noise;
-    const hp = n(ac.createBiquadFilter()); hp.type = 'highpass'; hp.frequency.value = 1400;
-    const cg = n(ac.createGain()); cg.gain.setValueAtTime(1.0, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-    cs.connect(hp); hp.connect(cg); cg.connect(out); cs.start(t, Math.random() * 0.5, 0.12);
-    // the blast: low noise that falls away
-    const bs = n(ac.createBufferSource()); bs.buffer = noise;
-    const lp = n(ac.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(260, t + 0.3);
-    const bg = n(ac.createGain()); bg.gain.setValueAtTime(0.9, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
-    bs.connect(lp); lp.connect(bg); bg.connect(out); bs.start(t, Math.random() * 0.5, 0.4);
-    // the thump: a sine that drops
-    const o = n(ac.createOscillator()); o.type = 'sine'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.22);
-    const og = n(ac.createGain()); og.gain.setValueAtTime(0.9, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-    o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.3);
-    // the desert: the same sound through a made-up impulse of far slaps off cliffs and a dark tail
-    const cv = n(ac.createConvolver()); cv.buffer = ir;
-    const wet = n(ac.createGain()); wet.gain.value = 0.7;
-    out.connect(cv); cv.connect(wet); wet.connect(bus);
-  }
-  function makeEcho(ac) {
-    const sr = ac.sampleRate, len = Math.floor(sr * 3.4), b = ac.createBuffer(2, len, sr);
-    const slaps = [[0.22, 0.55], [0.47, 0.38], [0.83, 0.3], [1.31, 0.2], [1.9, 0.12]];     // seconds, strength: cliffs at different distances
-    for (let c = 0; c < 2; c++) {
-      const d = b.getChannelData(c); let lo = 0;
-      for (let i = 0; i < len; i++) {
-        const tt = i / sr; let a = 0;
-        for (const [ts, g] of slaps) { const dt = tt - (ts + c * 0.013); if (dt >= 0) a += g * Math.exp(-dt * 22) * (Math.random() * 2 - 1); }
-        a += 0.16 * Math.exp(-tt * 1.5) * (Math.random() * 2 - 1);
-        lo += (a - lo) * (0.55 - 0.4 * Math.min(1, tt / 2));     // the tail gets darker as it goes
-        d[i] = lo;
-      }
-    }
-    return b;
+    const t = chainAc.currentTime + 0.005;
+    // the hammer falls first, close, then the report
+    if (bufs) {
+      { const s = n(chainAc.createBufferSource()); s.buffer = ch.noise; const b = n(chainAc.createBiquadFilter()); b.type = 'bandpass'; b.frequency.value = 2600; b.Q.value = 2.5;
+        const g = n(chainAc.createGain()); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.0005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.009); s.connect(b); b.connect(g); g.connect(ch.close); s.start(t, 0.31, 0.012); }
+      sampleShot(chainAc, ch, bufs, t + 0.035, n, 1 + (Math.random() * 2 - 1) * RATE_SPREAD); S.lastSound = 'recording';
+    } else { synthShot(chainAc, ch, t, n); S.lastSound = 'synth'; }
   }
 
   // ---- input
@@ -263,14 +767,26 @@ export default function (ctx) {
     if (S.held && canFire()) { fire(); e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
   on(window, 'keydown', e => {
-    if (e.code === KEY_PUT_BACK && !e.repeat && !uiOpen() && !(e.target && e.target.closest && e.target.closest('input,textarea'))) putBack();
+    if (e.code === KEY_DROP && !e.repeat && !uiOpen() && !(e.target && e.target.closest && e.target.closest('input,textarea'))) drop();
   });
 
-  // ---- every frame: wake up at the doorway, show the words, follow the camera
+  // ---- every frame: wake up at the doorway, show the words, follow the camera, move what is moving. Nothing at all runs when it is idle.
   let hintShown = false;
   ctx.tick(dt => {
     if (S.state === 'idle') { const e = ctx.eye(); if (e.x > NEAR_X && !ctx.inWhite()) build().catch(err => { S.state = 'failed'; S.error = String(err && err.message || err); console.warn('[LAB.1] gun', err); }); return; }
     if (!built) return;
+    const now = performance.now();
+    if (fall.on) fallTick(now);
+    if (holes.fading.length || holes.list.length) holesTick(now);
+    if (puffs.mesh.visible) puffsTick(now, dt);
+    // the glow follows the gun, faces the visitor, and is there only while the gun lies somewhere
+    if (!S.held) {
+      if (fall.on) { holder.updateMatrixWorld(true); at.copy(lieCom).applyMatrix4(holder.matrixWorld); }
+      camera.getWorldPosition(cp);
+      const d = Math.hypot(at.x - cp.x, at.z - cp.z);
+      glow.visible = d < 22 && !ctx.inWhite() && !fall.on;
+      if (glow.visible) { glow.position.set(at.x, at.y + 0.07, at.z); glow.quaternion.copy(camera.quaternion); }
+    }
     if (S.held) { if (bFire) { bFire.style.display = ctx.inWhite() ? 'none' : 'block'; bBack.style.display = bFire.style.display; } if (bPick) bPick.style.display = 'none'; return; }
     if (bFire) { bFire.style.display = 'none'; bBack.style.display = 'none'; }
     const a = !uiOpen() && (touch ? near() : aimed());
@@ -289,9 +805,27 @@ export default function (ctx) {
 
   L.gunDispose = () => {
     for (const f of offs.splice(0)) f();
-    const B = G.blocks && G.blocks(); if (B && S.block) { const i = B.indexOf(S.block); if (i >= 0) B.splice(i, 1); }
-    for (const o of [holder, stone]) o && o.parent && o.parent.remove(o);
+    for (const o of [holder, glow, fx]) o && o.parent && o.parent.remove(o);
     S.state = 'disposed';
   };
-  L.gunApi = { pickUp, putBack, fire, aimed, near, parts: () => { const m = new Set(), mat = new Set(); gun && gun.traverse(o => { if (o.isMesh) { m.add(o); mat.add(o.material); } }); return { meshes: m.size, materials: mat.size }; }, SPOT, gun: () => gun, holder: () => holder, gunScene: () => gunScene };
+  // for the tests and for looking: where it rests, how well it touches, the holes, and the same actions the keys make
+  function contactGap() {                                   // distance from the gun's lowest point to the surface straight under it (metres)
+    holder.updateMatrixWorld(true);
+    let lo = 1e9; const v = V3(), pv = V3();
+    for (let i = 0; i < pts.length; i += 3) { v.set(pts[i], pts[i + 1], pts[i + 2]).applyMatrix4(holder.matrixWorld); if (v.y < lo) { lo = v.y; pv.copy(v); } }
+    const r = firstSolid(new T.Vector3(pv.x, pv.y + 0.6, pv.z), new T.Vector3(0, -1, 0), 3, true);
+    return r && r.hit ? { gap: pv.y - r.hit.point.y, lowest: { x: pv.x, y: pv.y, z: pv.z }, surface: { x: r.hit.point.x, y: r.hit.point.y, z: r.hit.point.z }, object: r.hit.object.name || (r.hit.object.parent && r.hit.object.parent.name) || '' } : null;
+  }
+  L.gunApi = {
+    pickUp, drop, putBack: drop, fire, aimed, near, clearHoles, contactGap, toRest,
+    parts: () => { const m = new Set(), mat = new Set(); gun && gun.traverse(o => { if (o.isMesh) { m.add(o); mat.add(o.material); } }); return { meshes: m.size, materials: mat.size }; },
+    rest: () => S.rest, at: () => at.clone(), gun: () => gun, holder: () => holder, gunScene: () => gunScene,
+    holes: () => holes.list.filter(r => !r.fade).map(r => ({ x: r.x, y: r.y, z: r.z, nx: r.nx, ny: r.ny, nz: r.nz, kind: r.kind })),
+    allHoles: () => holes.list.length,
+    holeQuad: i => { const r = holes.list.filter(x => !x.fade)[i]; if (!r) return null; const p = holes.pos.array, o = []; for (let k = 0; k < 4; k++) o.push([p[(r.slot * 4 + k) * 3], p[(r.slot * 4 + k) * 3 + 1], p[(r.slot * 4 + k) * 3 + 2]]); return o; },
+    pick: () => { camera.updateMatrixWorld(); rc.setFromCamera(ZERO, camera); const r = firstSolid(rc.ray.origin.clone(), rc.ray.direction.clone(), 90); return r ? (r.art ? { art: true } : { x: r.hit.point.x, y: r.hit.point.y, z: r.hit.point.z, n: h2n(r.hit) }) : null; },
+    meshes: () => ({ holes: holes.mesh, puffs: puffs.mesh, glow }),
+    sampleLoaded: () => !!bufs,
+  };
+  function h2n(h) { const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); return { x: n.x, y: n.y, z: n.z }; }
 }
