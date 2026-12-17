@@ -57,6 +57,8 @@ if (targets.includes('phone')) jobs.push(['phone-switches', 'tests/phone-switche
 if (targets.includes('lab')) jobs.push(['piano', 'tests/piano.test.mjs', { PORT: String(basePort + 8) }]);
 // Jump (Space), crouch (C), Return or P for the portfolio view, Shift+P for the lab radio (docs/todo.md row 23; tests/jump-crouch.test.mjs). Lab only.
 if (targets.includes('lab')) jobs.push(['jump-crouch', 'tests/jump-crouch.test.mjs', { PORT: String(basePort + 17) }]);
+// The starting view (tests/start-view.test.mjs): the hall's diagonal pose, not down the train. Lab only.
+if (targets.includes('lab')) jobs.push(['start-view', 'tests/start-view.test.mjs', { PORT: String(basePort + 40) }]);
 // The lock door and its stairs on a phone: the stairwell picture, the pad's Enter, the door's start (tests/phone-door.test.mjs, Dec 17 iPhone reports).
 if (targets.includes('phone')) jobs.push(['phone-door', 'tests/phone-door.test.mjs', { PORT: String(basePort + 15) }]);
 // The white gallery's films on a phone placed there by ?at=white, clean and after a graphics loss and reload (tests/phone-white-films.test.mjs, Dec 17 iPhone report).

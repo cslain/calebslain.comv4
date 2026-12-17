@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1217-1106-pre-pad-enter",
-  "label": "pre pad enter",
-  "note": "before the pad Enter fix",
-  "date": "Dec 17, 11:06 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1217-1156-pre-white-pictures",
   "label": "pre white pictures",
   "note": "before the white gallery pictures fix",
@@ -92,6 +84,14 @@
   "label": "pre button style",
   "note": "before flat buttons and simpler joystick",
   "date": "Dec 17, 15:28 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1535-pre-start-view",
+  "label": "pre start view",
+  "note": "before the new starting view",
+  "date": "Dec 17, 15:35 Tokyo",
   "commit": "",
   "pin": false
  }
