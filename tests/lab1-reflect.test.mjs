@@ -34,8 +34,9 @@ const SPAWN = [-1.6, 10.3, -.16, -.03];
 // the train, x, z, yaw, pitch (the carriage is walkable along x 0 from z -13 to -31): Names say what the picture is of (found by picking pixels, see lab1/features/reflect.js)
 const TRAIN_VIEWS = [['train-1-back-toward-hall', 0, -17, Math.PI, 0], ['train-2-down-the-carriage', 0, -17, 0, 0], ['train-3-left-wall', 0, -19, Math.PI / 2, 0], ['train-4-right-wall', 0, -17, 4.71, 0], ['train-5-rear-seat-trim', 0, -27, .79, 0], ['train-6-piano-and-brass', 0, -22, 3.93, 0]];
 // x, z, yaw, pitch as setPose takes them
-const VIEWS = [['hall-spawn', ...SPAWN], ['gilt-frame-raking', -4.8, 9.0, .2, .08], ['gilt-frame-front', -4.2, 1.0, .35, .05], ['brass-curtain-rod', 2, 3.1, -Math.PI / 2, .1]];
-const T = (name, fn) => test(`lab1 reflect: ${name}`, { timeout: 1_800_000 }, fn);
+const ALL_VIEWS = [['hall-spawn', ...SPAWN], ['gilt-frame-raking', -4.8, 9.0, .2, .08], ['gilt-frame-front', -4.2, 1.0, .35, .05], ['brass-curtain-rod', 2, 3.1, -Math.PI / 2, .1]];
+const VIEWS = process.env.LAB1_HALL_VIEWS_ONE ? ALL_VIEWS.slice(0, 1) : ALL_VIEWS;   // LAB1_HALL_VIEWS_ONE=1: only the spawn picture of the hall (a crowded machine, when the train's pictures are what is wanted)
+const T = (name, fn) => test(`lab1 reflect: ${name}`, { timeout: +process.env.LAB1_TEST_TIMEOUT_MS || 1_800_000 }, fn);   // LAB1_TEST_TIMEOUT_MS: a longer limit on a crowded machine
 const note = (...a) => console.log('NOTE [lab1-reflect]', ...a);
 const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 const MB = b => +(b / 1048576).toFixed(2);
@@ -83,6 +84,25 @@ async function open(url, { mobile = false, mem = false } = {}) {
   return { ...env, asked, frames, enter, window35, pose, settle: settleFacts, facts, frameMs, close, shaderErrors, held };
 }
 const near = (a, b, tol) => Math.abs(a - b) <= Math.max(2, tol * Math.max(a, b));
+// Full-size comparison of two screenshots (the 160x90 mean in lib/pixels.mjs hides a small patch): the largest channel step, the share of pixels
+// that moved by 2 or more (of 255), the mean step over those, and a picture of the steps times 16 (returned as a PNG, black = no change).
+async function diffStats(page, a, b) {
+  const r = await page.evaluate(async ([x, y]) => {
+    const load = async s => createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob());
+    const [i, j] = await Promise.all([load(x), load(y)]);
+    const get = im => { const c = new OffscreenCanvas(im.width, im.height); const g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, 0, im.width, im.height); };
+    const p = get(i), q = get(j), o = new ImageData(p.width, p.height); let max = 0, moved = 0, sum = 0;
+    for (let k = 0; k < p.data.length; k += 4) {
+      const d = Math.max(Math.abs(p.data[k] - q.data[k]), Math.abs(p.data[k + 1] - q.data[k + 1]), Math.abs(p.data[k + 2] - q.data[k + 2]));
+      if (d > max) max = d; if (d >= 2) { moved++; sum += d; }
+      o.data[k] = o.data[k + 1] = o.data[k + 2] = Math.min(255, d * 16); o.data[k + 3] = 255;
+    }
+    const c = new OffscreenCanvas(p.width, p.height); c.getContext('2d').putImageData(o, 0, 0);
+    const blob = await c.convertToBlob({ type: 'image/png' }), buf = new Uint8Array(await blob.arrayBuffer()); let bin = ''; for (let k = 0; k < buf.length; k += 8192) bin += String.fromCharCode(...buf.subarray(k, k + 8192));
+    return { max, movedShare: +(moved / (p.width * p.height) * 100).toFixed(3), movedMean: moved ? +(sum / moved).toFixed(2) : 0, png: btoa(bin), w: p.width, h: p.height };
+  }, [a.toString('base64'), b.toString('base64')]);
+  const { png, ...rest } = r; return { ...rest, pngBuf: Buffer.from(png, 'base64') };
+}
 
 const LAB = {};
 if (!ONLY) {
@@ -232,13 +252,16 @@ if (!ONLY || ONLY === 'on') {
           else r[tag + 'Png'] = await E.page.screenshot();
         }
         r.diff = await difference(E.page, r.offPng, r.onPng); r.noise = await difference(E.page, r.offPng, r.off2Png);
+        const full = await diffStats(E.page, r.offPng, r.onPng), fullNoise = await diffStats(E.page, r.offPng, r.off2Png);
+        fs.writeFileSync(path.join(SHOTS, `${name}-difference-x16.png`), full.pngBuf); r.full = { ...full, pngBuf: undefined }; r.fullNoise = { ...fullNoise, pngBuf: undefined };
+        note(name, 'full size', full.w + 'x' + full.h, 'largest step on against off', full.max, 'of 255; pixels moved by 2 or more:', full.movedShare + '%, mean step there', full.movedMean, '; two offs: largest', fullNoise.max, 'moved', fullNoise.movedShare + '%');
         note(name, 'off', JSON.stringify(r.off), 'on', JSON.stringify(r.on), 'on against off differs by', r.diff, 'two offs differ by', r.noise);
         assert.equal(r.on.programs, r.off.programs, `${name}: shaders built because of the picture: ${r.off.programs} off, ${r.on.programs} on`);
         assert.ok(r.on.textures <= r.off.textures, `${name}: textures held grew with it on`);
         assert.ok(near(r.on.draws, r.off.draws, .02) && near(r.on.triangles, r.off.triangles, .02), `${name}: draws or triangles changed`);
       }
       await set(1);
-      fs.writeFileSync(path.join(SHOTS, 'train-facts.json'), JSON.stringify({ stats: ts, carriers, held: { before: tBefore.texB, after: tAfter.texB }, views: Object.fromEntries(Object.entries(tOut).map(([k, r]) => [k, { diff: r.diff, noise: r.noise, off: r.off, on: r.on }])) }, null, 1));
+      fs.writeFileSync(path.join(SHOTS, 'train-facts.json'), JSON.stringify({ stats: ts, carriers, held: { before: tBefore.texB, after: tAfter.texB }, views: Object.fromEntries(Object.entries(tOut).map(([k, r]) => [k, { diff: r.diff, noise: r.noise, full: r.full, fullNoise: r.fullNoise, off: r.off, on: r.on }])) }, null, 1));
       if (out['hall-spawn'].ms) assert.ok(out['hall-spawn'].ms.on <= out['hall-spawn'].ms.off * 1.25, `frame time ${out['hall-spawn'].ms.on} on against ${out['hall-spawn'].ms.off} off`);
       fs.writeFileSync(path.join(SHOTS, 'facts.json'), JSON.stringify({ stats: st, gaps, window35: win, offWindow35: LAB.window, cubeFacesSinceLoad: binds1, before: before.texB, after: after.texB, views: Object.fromEntries(Object.entries(out).map(([k, r]) => [k, { off: r.off, on: r.on, diff: r.diff, noise: r.noise, ms: r.ms }])) }, null, 1));
       assert.deepEqual(await E.page.evaluate(() => window.LAB1.errors), []);

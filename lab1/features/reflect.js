@@ -21,6 +21,13 @@
 //   change most. Measured Dec 16 (software rendering): picture change 1.1 to 1.2 of 255 on frames against 0.8 between two identical
 //   pictures, 2.4 against 1.1 on the curtain's brass. It will matter more in rooms that today reflect the hall's picture
 //   wrongly (the train, side rooms); only the hall is done in this pass. The piano reads as satin wood, not lacquer: left alone.
+//   THE TRAIN (second capture, same switch, same strength): the train's metal trim, brass, glossy paint and window glass reflected the hall's
+//   skylight, the wrong room. When the visitor first comes into the carriage (never at Enter, never in the hall; with ?at=train after the hall's
+//   own capture), and the page is quiet (the door module started, 20 quiet frames, or 20 s at most), one more picture is taken from the middle
+//   of the carriage at 1.6 m, one face a frame, blurred at the same 256 layout (+6.3 MB held, 6 more faces drawn once, none after) and given
+//   only to the materials found in the carriage (ROOMS[1].pick). The windows show their moving lake as it is at that moment. The 3D WORX
+//   door, stairs and vault are never touched: their meshes count as "outside", so a material they share is skipped; if the door module has not
+//   started when the faces are taken, its pieces are hidden for those faces only (stats().train.doorHiddenFaces says so).
 //   Not touched: the white gallery's live floor mirror, every other room, any material that other rooms use as well (listed in
 //   LAB1.reflect.stats().sharedSkipped), the page's own reflection picture.
 //
