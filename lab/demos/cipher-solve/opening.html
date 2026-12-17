@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lock pad: the moment ENTER is pressed (demo)</title>
+<style>
+ html,body{margin:0;height:100%;background:radial-gradient(120% 90% at 50% 40%,#06120c 0%,#010302 70%);color:#8dffc6;font:12px ui-monospace,Menlo,monospace;overflow:hidden;-webkit-tap-highlight-color:transparent}
+ #note{position:fixed;left:0;right:0;top:max(8px,env(safe-area-inset-top));text-align:center;opacity:.8;z-index:70;pointer-events:none;padding:0 14px;line-height:1.5}
+ #note b{color:#eafff4;font-weight:600}
+ #ui{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));padding:0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;z-index:70}
+ button{font:inherit;color:#b8ffd9;background:rgba(1,6,4,.82);border:1px solid rgba(30,234,140,.4);padding:9px 13px;border-radius:999px;cursor:pointer;letter-spacing:.04em;touch-action:manipulation}
+ button:hover{background:rgba(30,234,140,.16)} button.on{border-color:#b8ffd9;background:rgba(30,234,140,.2);color:#eafff4}
+ button i{font-style:normal;opacity:.6;margin-right:7px}
+ body.clean #ui,body.clean #note{display:none}
+</style>
+</head>
+<body>
+<div id="note"></div>
+<div id="ui"></div>
+<script type="module">
+// The real lock pad (openLockPad from lab/worx/doors.js, fetched and run as it is) with the right code already set.
+// A button resets the pad and presses ENTER for you after a beat; or tap ENTER on the pad yourself. Tap the finished pad to set it again.
+import {HOOK, loadRealPad, OPENINGS, openingFor, durationFor} from './opening.js';
+const q = new URLSearchParams(location.search);
+if (q.has('clean')) document.body.classList.add('clean');
+const reduced = q.has('reduced') ? q.get('reduced') !== '0' : matchMedia('(prefers-reduced-motion: reduce)').matches;
+const {openLockPad} = await loadRealPad();
+const ui = document.getElementById('ui'), note = document.getElementById('note');
+let cur = Math.min(3, Math.max(0, (+q.get('v') || 2) - 1)), rate = 1, seekT = null, s0 = 0, solved = false, timer = 0, opens = 0, swapping = false;
+HOOK.clock = real => { if (!solved) return real; s0 = seekT ?? real * rate; return s0; };
+HOOK.opening = (s, t, K) => { solved = true; const f = openingFor(cur, reduced); return f ? f(s, t, K) : null; };
+function open() { solved = false; s0 = 0; opens++; openLockPad('dial', () => { if (!swapping) open(); }); }
+function setPad() { clearTimeout(timer); seekT = null; swapping = true; dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); swapping = false; open(); }
+function show(n) { cur = n; btns.forEach((b, i) => b.classList.toggle('on', i === cur)); const o = OPENINGS[cur];
+  note.innerHTML = `<b>${o.tag ? o.tag + '. ' : ''}${o.name}</b> &nbsp;${reduced ? 'Reduced motion is on: a short fade replaces the animation.' : o.note}<br><span style="opacity:.6">Tap a name to play it, or tap ENTER on the pad yourself. Tap the finished pad to set it again.</span>`; }
+function play(n, wait = 650) { show(n); setPad(); timer = setTimeout(() => window.__padSolve(), wait); }
+function seek(n, time) { show(n); setPad(); window.__padSolve(); solved = true; seekT = Math.max(0, time); s0 = seekT; }
+const btns = OPENINGS.map((o, i) => { const b = document.createElement('button'); b.innerHTML = (o.tag ? `<i>${o.tag}</i>` : '') + o.name; b.onclick = () => { b.blur(); play(i); }; ui.append(b); return b; });
+const slow = document.createElement('button'); slow.textContent = 'Half speed'; slow.onclick = () => { slow.blur(); rate = rate === 1 ? .5 : 1; slow.classList.toggle('on', rate !== 1); play(cur); }; ui.append(slow);
+// registered before the pad's own key handler, which swallows every key while the pad is up
+addEventListener('keydown', e => { if (!e.isTrusted) return; if (/^[1-4]$/.test(e.key)) play(+e.key - 1); else if (e.code === 'Space') { e.preventDefault(); play(cur); } }, true);
+show(cur); open();
+// for the tests, the frame strips and scrubbing from the console
+window.__padOpening = {
+  ready: true, reduced, names: OPENINGS.map(o => o.name), pre: OPENINGS.map(o => reduced ? 0 : o.pre), durations: OPENINGS.map((o, i) => durationFor(i, reduced)),
+  play, seek, set: n => { show(n); setPad(); },
+  state: () => ({variant: cur, solved, t: s0, done: solved && s0 >= durationFor(cur, reduced), opens, rate}),
+};
+</script>
+</body>
+</html>
