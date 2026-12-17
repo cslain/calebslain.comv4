@@ -80,3 +80,80 @@ test('cipher demo: reduced motion gives a short fade that ends with the overlay 
     assert.deepEqual(log.pageErrors, []);
   } finally { await browser.close(); }
 });
+
+// The opening demo (lab/demos/cipher-solve/opening.html): the real lock pad from lab/worx/doors.js with today's first beat and three
+// calmer ones. The page throws if doors.js has changed so that its hooks no longer fit, so a load with no errors also says the demo
+// still runs the real solve. Each opening is checked at its end state: the dial gone, the seal with the open character drawn.
+const OPEN_PATH = 'lab/demos/cipher-solve/opening.html';
+const waitOpen = (page) => page.waitForFunction(() => window.__padOpening && window.__padOpening.ready, null, { timeout: 90_000 });
+// share of bright pixels in a box of the pad canvas, in the pad's own 460 x 640 units
+const litBox = (page, box) => page.evaluate(([bx, by, bw, bh]) => { const c = document.querySelector('canvas[style*="object-fit"]'), k = c.width / 460, d = c.getContext('2d').getImageData(bx * k, by * k, bw * k, bh * k).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 60) n++; return n / (d.length / 4); }, box);
+const DIAL = [40, 250, 110, 45], SEAL = [207, 513, 46, 46];   // a piece of the rings left of centre that the finished title leaves empty; the seal
+const frames = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+
+test('opening demo: page loads with no errors, the real pad is drawn set and waiting, six openings, A to C start the fall within 450 ms', async () => {
+  const { browser, page, log } = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: OPEN_PATH });
+  try {
+    await waitOpen(page);
+    const info = await page.evaluate(() => ({ names: __padOpening.names, pre: __padOpening.pre, reduced: __padOpening.reduced, s: __padOpening.state() }));
+    assert.deepEqual(info.names, ['Current', 'Held breath', 'Soft ripple', 'Key press', 'Slow ripple', 'Slow ripple, fade in place']);
+    assert.equal(info.reduced, false);
+    assert.equal(info.pre[0], 0);
+    for (const p of info.pre.slice(1, 4)) assert.ok(p > 0 && p <= .45, `the letters wait ${p} s, over the 450 ms limit`);
+    // D and D2 (the ripple at half speed, Slain Dec 17) are allowed longer: the letters start as the slower ring reaches the top of the column
+    for (const p of info.pre.slice(4)) assert.ok(p > .45 && p <= .7, `the slow ripple's letters wait ${p} s`);
+    assert.equal(info.s.solved, false);
+    await frames(page);
+    assert.ok(await litBox(page, DIAL) > .02, 'the dial is drawn before ENTER');
+    assert.ok(await litBox(page, SEAL) < .9, 'no seal before ENTER');
+    assert.deepEqual(log.pageErrors, []);
+    assert.deepEqual(real(log), []);
+    assert.deepEqual(log.badStatus, []);
+    assert.deepEqual(log.failed, [], 'the page asks for nothing it cannot get (no outside network)');
+  } finally { await browser.close(); }
+});
+
+test('opening demo: each opening runs to its end state (dial gone, seal drawn); a tap on ENTER starts one', async () => {
+  const { browser, page, log } = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: OPEN_PATH });
+  try {
+    await waitOpen(page);
+    for (const n of [0, 1, 2, 3, 4, 5]) {
+      // one is played in real time from a real tap on the pad's ENTER; the others are scrubbed to keep the test short
+      if (n === 1) {
+        await page.evaluate(n => __padOpening.set(n), n); await frames(page);
+        const r = await page.evaluate(() => { const b = document.querySelector('canvas[style*="object-fit"]').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height * 545 / 640 }; });
+        await page.mouse.click(r.x, r.y);
+        await page.waitForFunction(() => __padOpening.state().solved, null, { timeout: 30_000 });
+        await page.waitForFunction(() => __padOpening.state().done, null, { timeout: 60_000 });
+      } else {
+        // halfway through the first beat the pad is still there
+        const pre = await page.evaluate(n => __padOpening.pre[n], n);
+        if (pre) { await page.evaluate(([n, t]) => __padOpening.seek(n, t), [n, pre * .4]); await frames(page); assert.ok(await litBox(page, DIAL) > .005, `opening ${n} still shows the dial early in its first beat`); }
+        await page.evaluate(n => __padOpening.seek(n, __padOpening.durations[n]), n);
+      }
+      await frames(page);
+      const s = await page.evaluate(() => __padOpening.state());
+      assert.equal(s.variant, n); assert.ok(s.done, `opening ${n} reports done`);
+      assert.ok(await litBox(page, DIAL) < .001, `opening ${n} ended with the dial gone`);
+      assert.ok(await litBox(page, SEAL) > .03, `opening ${n} ended on the seal`);
+      assert.ok(await litBox(page, [150, 575, 160, 40]) < .001, `opening ${n} ended with nothing of ENTER left under the seal`);
+    }
+    assert.deepEqual(log.pageErrors, []);
+    assert.deepEqual(real(log), []);
+  } finally { await browser.close(); }
+});
+
+test('opening demo: reduced motion gives a short fade to the finished title', async () => {
+  const { browser, page, log } = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: OPEN_PATH + '?reduced=1' });
+  try {
+    await waitOpen(page);
+    const info = await page.evaluate(() => ({ r: __padOpening.reduced, d: __padOpening.durations }));
+    assert.equal(info.r, true);
+    for (const d of info.d) assert.ok(d <= 1, `reduced version is ${d} s`);
+    await page.evaluate(() => __padOpening.play(2, 0));
+    await page.waitForFunction(() => __padOpening.state().done, null, { timeout: 30_000 });
+    await page.waitForFunction(() => +getComputedStyle(document.querySelector('canvas[style*="object-fit"]')).opacity > .99, null, { timeout: 30_000 });
+    assert.ok(await litBox(page, DIAL) < .001); assert.ok(await litBox(page, SEAL) > .03);
+    assert.deepEqual(log.pageErrors, []);
+  } finally { await browser.close(); }
+});
