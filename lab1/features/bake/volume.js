@@ -14,7 +14,7 @@
 // material its own customProgramCacheKey (the old key plus TAG), as every material with onBeforeCompile here must have.
 import { toHalf } from './half.js';
 
-export const TAG = '|l1bounce2';
+export const TAG = '|l1bounce3';
 const RGBA = 1023, HALF_FLOAT = 1016, LINEAR = 1006, CLAMP = 1001;
 
 export function latticePoints(grid, min, max) {
@@ -56,7 +56,9 @@ export function createVolume({ THREE, grid, min, max }) {
 
 const DECL = `
 uniform highp sampler3D uL1bV; uniform vec3 uL1bMin; uniform vec3 uL1bInv; uniform vec3 uL1bG; uniform vec3 uL1bB0; uniform vec3 uL1bB1; uniform vec4 uL1bK;`;
-// after the page's own lights are added up. hamb: the material carries the hall's ambience dials (uHmA, uHmB), see below
+// after the page's own lights are added up. hamb: the material carries the hall's ambience dials (uHmA, uHmB). Where those dials
+// leave the page's ambient on (by height, and on faces looking down), only the colour of the measured light is added; where they
+// take it away, the measured light itself. The floor dial (faces looking up) is not followed: a floor dialled dark stays as dark.
 const body = hamb => `
 { vec3 bW = cameraPosition + ( vec4( -vViewPosition, 0.0 ) * viewMatrix ).xyz;
   vec3 bI = step( uL1bB0, bW ) * step( bW, uL1bB1 );
@@ -71,7 +73,7 @@ const body = hamb => `
             + bQ.y * texture( uL1bV, vec3( bX + ( bN.y < 0.0 ? 3.0 : 2.0 ) / 6.0, bYZ ) ).rgb
             + bQ.z * texture( uL1bV, vec3( bX + ( bN.z < 0.0 ? 5.0 : 4.0 ) / 6.0, bYZ ) ).rgb;
     float bA = uL1bK.y;
-${hamb ? `    bA *= clamp( mix( uHmA.x, uHmA.y, 1.0 - smoothstep( uHmB.x - 0.6, uHmB.x + 0.6, bW.y ) ) * ( 1.0 + ( uHmA.z - 1.0 ) * smoothstep( 0.5, 0.9, -bN.y ) + ( uHmA.w - 1.0 ) * smoothstep( 0.5, 0.9, bN.y ) ), 0.0, 1.0 );\n` : ''}    bC -= bA * dot( bC, vec3( 0.2126, 0.7152, 0.0722 ) );
+${hamb ? `    bA *= clamp( mix( uHmA.x, uHmA.y, 1.0 - smoothstep( uHmB.x - 0.6, uHmB.x + 0.6, bW.y ) ) * ( 1.0 + ( uHmA.z - 1.0 ) * smoothstep( 0.5, 0.9, -bN.y ) ), 0.0, 1.0 );\n` : ''}    bC -= bA * dot( bC, vec3( 0.2126, 0.7152, 0.0722 ) );
     reflectedLight.indirectDiffuse = max( reflectedLight.indirectDiffuse + bC * bS * BRDF_Lambert( material.diffuseColor ), vec3( 0.0 ) );
   }
 }`;

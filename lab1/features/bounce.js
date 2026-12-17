@@ -16,7 +16,8 @@
 //   then read it: three small lookups a pixel, added to the light the surface already gets.
 //   So that it adds colour and not brightness: where the page's ambient already reaches a surface (the walls), only the COLOUR of
 //   the measured light is added, with its grey part taken out (greener by the carpet, warmer by the wood, brightness unchanged).
-//   Where the ambient is dialled away (faces looking down, and most of faces looking up), the measured light itself is added.
+//   Where the ambient is dialled away (faces looking down, and the band under the cornice), the measured light itself is added.
+//   The floor and other faces looking up get the colour only: Slain dialled the floor's ambient down and it stays that dark.
 //   Above the cornice it fades out: the ceiling is black by Slain's choice and stays so.
 //   Nothing is drawn again afterwards. LAB1.bounce.rebake() measures again (same picture, new numbers, no shader is built), and it
 //   runs by itself 1.5 s after the hall's "Lights" or "Sun and ambience" dials stop moving.
@@ -88,6 +89,7 @@ export default function bounce(ctx) {
   // left out of the measuring: playing films (their light changes), and anything that draws another picture each time it is seen
   // (the lock door's stairwell, a mirror): one such thing in view would cost a whole second scene for every tiny drawing
   const own = Object.prototype.hasOwnProperty, leaveOut = o => own.call(o, 'onBeforeRender') || own.call(o, 'onAfterRender') || isFilm(o);
+  const visitorInRoom = () => { const p = ctx.camera.position, b = room.box; return !(ctx.inWhite && ctx.inWhite()) && p.x >= b.min[0] && p.x <= b.max[0] && p.z >= b.min[2] && p.z <= b.max[2]; };
   const lightSum = () => { let s = 0; for (const l of lights) s += l.visible ? l.intensity : 0; return s; };
 
   function findMaterials() {
@@ -112,6 +114,7 @@ export default function bounce(ctx) {
   function beginCapture() {
     if (!looked) { findMaterials(); looked = true; }
     if (lights.length && lightSum() <= 1e-3) return false;      // the hall's lights are out (dark mode): wait for them
+    if (!visitorInRoom()) return false;                          // the page hides a room the visitor is not in: wait for them
     cap = createCapture({ THREE, renderer: rn, scene, Camera: ctx.camera.constructor, face: FACE, clamp: S.clamp, hide: leaveOut });
     cap.start(pts); capFrames = 0; capT0 = performance.now(); lights0 = lightSum();
     st.state = 'capture'; return true;
@@ -207,7 +210,7 @@ export default function bounce(ctx) {
         if (now - enteredAt >= GIVE_UP_MS || (now - enteredAt >= SETTLE_AFTER_ENTER_MS && now - busyAt >= QUIET_MS && quiet >= QUIET_FRAMES)) { st.beganAt = now; beginCapture(); }
         return;
       }
-      case 'capture': return stepCapture();
+      case 'capture': if (!visitorInRoom()) return; return stepCapture();   // the page hides a room the visitor has left: wait for them
       case 'patch': return patchAll();
       case 'compile': return compileSome();
       case 'link': if (++linkAt >= LINK_FRAMES && linked) st.state = 'swap'; return;
@@ -216,13 +219,13 @@ export default function bounce(ctx) {
         // follow the hall's lights (dark mode fades them out; the bounce goes with them)
         const ls = lights0 > 0 ? Math.min(1.25, lightSum() / lights0) : 1; st.lightScale = +ls.toFixed(3);
         vol.uniforms.uL1bK.value[0] = S.strength * ls; vol.uniforms.uL1bK.value[1] = S.neutral;
-        if (again) { again = false; beginCapture(); return; }
+        if (again) { if (beginCapture()) again = false; return; }
         // the hall's dials: when one has moved and then rested, measure again
         if (tickN % 30 === 0) {
           const TA = window.__WXH && window.__WXH.TA;
           if (TA) { const sig = JSON.stringify(room.dials.map(k => TA[k])); if (dialSig === null) dialSig = sig; else if (sig !== dialSig) { dialSig = sig; dialAt = now; } }
         }
-        if (dialAt && now - dialAt >= DIAL_REST_MS) { dialAt = 0; st.dialRebakes = (st.dialRebakes || 0) + 1; beginCapture(); }
+        if (dialAt && now - dialAt >= DIAL_REST_MS) { dialAt = 0; st.dialRebakes = (st.dialRebakes || 0) + 1; if (!beginCapture()) again = true; }
       }
     }
   }
@@ -230,7 +233,7 @@ export default function bounce(ctx) {
   // LAB1.bounce: rebake() measures the light again; set('strength', 0) adds nothing (for on/off pictures); remove() hands every
   // material back as it was (their shaders are rebuilt at once: for tests) and apply() patches them again.
   window.LAB1.bounce = {
-    rebake() { if (st.state === 'done') return beginCapture(); if (st.state === 'removed' || st.state === 'waiting') return false; again = true; return true; },
+    rebake() { if (st.state === 'done') { if (!beginCapture()) again = true; return true; } if (st.state === 'removed' || st.state === 'waiting') return false; again = true; return true; },
     set(k, v) {
       if (!(k in S)) return;
       S[k] = Math.max(0, +v);

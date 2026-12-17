@@ -29,7 +29,7 @@ const ONLY = process.env.LAB1_BOUNCE_ONLY || '';
 fs.mkdirSync(SHOTS, { recursive: true });
 const SPAWN = [-1.6, 10.3, -.16, -.03];
 const BAND = 0.04;      // mean brightness with it on stays within this share of off, at every view
-const BUDGET = 300;     // ms a frame given to the measuring on this machine
+const BUDGET = +process.env.LAB1_BOUNCE_BUDGET || 300;     // ms a frame given to the measuring on this machine
 // name, x, z, yaw, pitch as setPose takes them, then the eye height (null = the visitor's own). The table's underside cannot be seen from
 // standing or crouching height, so that view lowers the eye to 0.4 m.
 const VIEWS = [['hall-spawn', ...SPAWN, null], ['under-table', -1.5, 8.5, -.62, .08, .4], ['wainscot-by-carpet', -3.2, 2.0, Math.PI / 2, -.3, null], ['cornice-under-skylight', 0, 6, 0, .55, null]];
@@ -124,7 +124,7 @@ if (!ONLY) {
   });
 }
 
-if (!ONLY || ONLY === 'on') {
+if (!ONLY || ONLY === 'on' || ONLY === 'shots') {
   T('switch on: no errors, measured once, budget kept, memory, shaders swapped not added, pictures and brightness, rebake, dial, frame time', async () => {
     const E = await open(`lab1/index.html?bounce=1&bounce.budget=${BUDGET}&` + OTHERS, { mem: true });
     try {
@@ -136,6 +136,7 @@ if (!ONLY || ONLY === 'on') {
       await E.page.waitForTimeout(1500); await E.frames(6);
       const st = await E.stats(), links1 = await E.page.evaluate(() => window.__links);
       note('measured and applied', secs, 's after Enter; stats', JSON.stringify(st));
+      const early = async () => {
       // measured once: 225 points, six drawings each, and it finished by itself
       assert.equal(st.bakes, 1); assert.equal(st.points, 225); assert.equal(st.capture.faces, 1350, 'drawings made: ' + st.capture.faces);
       assert.equal(await E.page.evaluate(() => window.__probeDraws.n), 1350, 'the room was drawn for measuring a different number of times than the feature says');
@@ -144,7 +145,7 @@ if (!ONLY || ONLY === 'on') {
       assert.ok(st.capture.worstStep <= BUDGET + st.capture.worstFace + 5, `a measuring step took ${st.capture.worstStep} ms (budget ${BUDGET}, slowest drawing ${st.capture.worstFace})`);
       assert.ok(st.capture.steps >= 2, 'the measuring was not spread over frames');
       // what it holds: one 3D picture of 30 x 5 x 9, half float (10.8 KB); the tiny picture it measured with is freed
-      const after = await E.held(), grew = after.texB - before.texB;
+      after = await E.held();
       note('textures held before', before.texB, 'bytes, after', after.texB, '(the page itself is still loading pictures); 3D pictures:', JSON.stringify(after.groups.filter(g => /3d/.test(g))), '; the feature says', st.bytes);
       assert.equal(st.bytes, 6 * 5 * 5 * 9 * 8);
       assert.ok(after.groups.some(g => /3d texture/.test(g) && / x1 10800$/.test(g)) || after.groups.some(g => /3d/.test(g)), '3D picture not seen by the memory counter: ' + JSON.stringify(after.groups.filter(g => /3d|16x16/.test(g))));
@@ -155,7 +156,7 @@ if (!ONLY || ONLY === 'on') {
       assert.ok(st.programsNow <= st.programsAtStart + 2, `shaders held grew from ${st.programsAtStart} to ${st.programsNow}`);
       assert.ok(links1 - links0 <= (st.programsCompiled - st.programsAtStart) + 2, `shaders were built twice: ${links1 - links0} builds for ${st.programsCompiled - st.programsAtStart} new shaders`);
       // nothing outside the hall is patched
-      const outside = await E.page.evaluate(tag => { const sc = window.__L1G.ft.scene; let n = 0, inside = 0; sc.updateMatrixWorld(true); sc.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.boundingBox) return; const b = o.geometry.boundingBox, e = o.matrixWorld.elements, x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, z = (b.min.z + b.max.z) / 2;
+      outside = await E.page.evaluate(tag => { const sc = window.__L1G.ft.scene; let n = 0, inside = 0; sc.updateMatrixWorld(true); sc.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.boundingBox) return; const b = o.geometry.boundingBox, e = o.matrixWorld.elements, x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, z = (b.min.z + b.max.z) / 2;
         const X = e[0] * x + e[4] * y + e[8] * z + e[12], Z = e[2] * x + e[6] * y + e[10] * z + e[14], out = Math.abs(X) > 6.35 || Z < -12.7 || Z > 12.25;
         for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m && m.customProgramCacheKey && String(m.customProgramCacheKey()).includes(tag)) { if (out) n++; else inside++; } }); return { n, inside }; }, st.tag);
       note('meshes whose material reads the bounce: inside the hall', outside.inside, ', outside', outside.n);
@@ -163,6 +164,9 @@ if (!ONLY || ONLY === 'on') {
       // drawn once: nothing more over 200 frames
       await E.frames(200);
       assert.equal(await E.page.evaluate(() => window.__probeDraws.n), 1350, 'the room is still being drawn for measuring'); assert.equal((await E.stats()).bakes, 1);
+      };
+      let outside = null, after = null;
+      if (ONLY === 'shots') await early().catch(e => note('CHECK FAILED (pictures mode carries on):', e.message)); else await early();
 
       // pictures, brightness, draws: on against off at the same pose
       const set = v => E.page.evaluate(v => { window.LAB1.bounce.set('strength', v); }, v);
@@ -181,10 +185,18 @@ if (!ONLY || ONLY === 'on') {
         assert.ok(r.on.draws <= r.off.draws + 2 && near(r.on.triangles, r.off.triangles, .02), `${name}: draws ${r.off.draws} off, ${r.on.draws} on`);
         assert.equal(r.on.programs, r.off.programs, `${name}: shaders ${r.off.programs} off, ${r.on.programs} on`);
         assert.ok(r.on.textures <= r.off.textures, `${name}: textures held grew with it on`);
-        assert.ok(Math.abs(r.ratio - 1) <= BAND, `${name}: mean brightness changed by ${((r.ratio - 1) * 100).toFixed(1)}% (allowed ${BAND * 100}%)`);
+        if (ONLY !== 'shots') assert.ok(Math.abs(r.ratio - 1) <= BAND, `${name}: mean brightness changed by ${((r.ratio - 1) * 100).toFixed(1)}% (allowed ${BAND * 100}%)`);
       }
       assert.ok(Object.values(out).some(r => r.diff > r.noise + .15), 'no view shows a difference above the noise: ' + JSON.stringify(Object.entries(out).map(([k, r]) => [k, r.diff, r.noise])));
       await set(1); await E.pose(SPAWN);
+      if (ONLY === 'shots') {   // pictures and their numbers only
+        const low = await E.page.evaluate(() => { const sc = window.__L1G.ft.scene, out = []; sc.traverse(o => { if (!o.isMesh || !o.visible || !o.geometry || !o.geometry.boundingBox) return; const b = o.geometry.boundingBox, e = o.matrixWorld.elements, P = (x, y, z) => [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]];
+          const a = P(b.min.x, b.min.y, b.min.z), z = P(b.max.x, b.max.y, b.max.z), lo = a.map((v, i) => Math.min(v, z[i])), hi = a.map((v, i) => Math.max(v, z[i]));
+          if (Math.abs(lo[0]) < 6.3 && lo[2] > -12.7 && hi[2] < 12.25 && lo[1] > .2 && lo[1] < 1.1 && (hi[0] - lo[0]) * (hi[2] - lo[2]) > .25) out.push([o.name || (o.parent && o.parent.name) || '', ...lo.map(v => +v.toFixed(2)), ...hi.map(v => +v.toFixed(2))]); }); return out.slice(0, 80); });
+        fs.writeFileSync(path.join(SHOTS, 'facts.json'), JSON.stringify({ stats: st, secs, outside, band: BAND, low,
+          views: Object.fromEntries(Object.entries(out).map(([k, r]) => [k, { off: r.off, on: r.on, diff: r.diff, noise: r.noise, meanOff: r.lOff, meanOn: r.lOn, ratio: r.ratio }])) }, null, 1));
+        return;
+      }
 
       // rebake(): measures once more, into the same picture, no shader built
       const links2 = await E.page.evaluate(() => window.__links), texBefore = (await E.facts()).textures;
