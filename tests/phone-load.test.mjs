@@ -27,8 +27,20 @@ test('phone-load-measure: every experimental patch (--patch=NAME) still matches 
   const lab = read('lab/index.html').split('https://cdn.jsdelivr.net/npm/three@0.170.0/').join('/__three/');
   const block = measure.slice(measure.indexOf('const PATCHES = {'), measure.indexOf('function applyPatches'));
   const strings = [...block.matchAll(/\[\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'\s*\]/g)].map(m => m[1].replace(/\\'/g, "'"));
-  assert.ok(strings.length >= 5, 'found the patch search strings: ' + strings.length);
+  assert.ok(strings.length >= 1, 'found the patch search strings: ' + strings.length);   // patch A (data first) is now in the page itself, see the next test
   for (const s of strings) assert.equal(lab.split(s).length - 1, 1, 'search string no longer unique in lab/index.html: ' + s.slice(0, 70));
+});
+
+test('lab/index.html: data first, films held (fix 1): the five edits are in, once each, and LAB.1 carries them too', () => {
+  for (const f of ['lab/index.html', 'lab1/index.html']) {
+    const lab = read(f), once = (s, why) => assert.equal(lab.split(s).length - 1, 1, `${f}: ${why}`);
+    once('window.__filmGate=new Promise(function(r){window.__filmGateOpen=r;setTimeout(r,240000)});window.__dataP=window.__cfetch("data/gallery2.json");window.__dataP.catch(function(){});', 'the first script asks for the data and builds the gate (4 minute fallback; the early request is marked handled so a failure cannot trip the page\'s unhandledrejection stop)');
+    once('yd.set(i,window.__filmGate.then(()=>__cfetch(i)).then(e=>{if(!e.ok)', 'every film waits for the gate');
+    once('window.__dataP?(x=>(window.__dataP=null,x))(window.__dataP):__cfetch("data/gallery2.json")', 'the first try uses the early request, later tries ask again');
+    once('window.__PAINT=await KM();window.__filmGateOpen();', 'the gate opens when the data is in');
+    once('}catch(i){window.__filmGateOpen();De("loadmsg").textContent="The galleries could not be loaded ("', 'the gate opens when loading fails');
+    assert.ok(lab.indexOf('window.__filmGate=') < lab.indexOf('window.__PAINT=await KM()'), 'the gate exists before the loader uses it');
+  }
 });
 
 test('phone-load-summary.py: runs on a small fixture and reports the ENTER time and the megabytes before it', () => {
@@ -52,9 +64,9 @@ test('docs/phone-load.md exists, has no em dashes, and names the three top fixes
   for (const w of ['Fix 1', 'Fix 2', 'Fix 3']) assert.ok(d.includes(w), 'doc names ' + w);
 });
 
-test('the new tools leave the lab page, live page and data alone (only tools, tests, docs changed in this job)', () => {
+test('this job (data first) touches only lab/index.html and its LAB.1 copy among the page files: not the live page, data, media, sphere or lab/worx', () => {
   const r = spawnSync('git', ['diff', '--name-only', 'origin/dev...HEAD'], { cwd: root, encoding: 'utf8' });
   if (r.status !== 0) return;   // no origin/dev here (a bare copy): nothing to compare
-  const bad = r.stdout.split('\n').filter(f => /^(lab\/index\.html|index\.html|data\/|media\/|sphere\/|lab1\/)/.test(f));
+  const bad = r.stdout.split('\n').filter(f => /^(index\.html|data\/|media\/|sphere\/|lab\/worx\/)/.test(f));
   assert.deepEqual(bad, [], 'forbidden files in this branch: ' + bad.join(', '));
 });

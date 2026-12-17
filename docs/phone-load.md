@@ -112,6 +112,34 @@ Seconds saved are an estimate from bytes and order, using the measured line spee
 | 7 | Split three.js out of the page so it caches across lab, LAB.1 and live | 0 s on a first visit; 0.8 s on a repeat | 3 s on a repeat | High: the page is one minified bundle, three.js is about 137 KB of its 693 KB compressed size | build change |
 | 8 | Films host | see below | | Slain's decision | |
 
+### Fix 1 is applied to the lab (Dec 17, branch `fix/phone-load-data-first`)
+
+Five small edits in `lab/index.html` (the plan's four, plus one in the failure path), copied to `lab1/index.html` by `tools/make-lab1.py`:
+
+1. The page's first script asks for `data/gallery2.json` (through `__cfetch`, so `?cdn=1` still works) and builds the film gate. The early request is marked handled, so if it fails before the loader reads it, the page's "unhandledrejection" stop does not fire.
+2. Every film (`yS`) waits for the gate before it is fetched.
+3. The loader's first try uses the early request; later tries ask again with the cache bypassed, as before (still up to four tries).
+4. The gate opens when the data is parsed.
+5. The gate also opens if the load gives up (the `catch` after the four tries).
+
+**The rule for films:** they start when the data is in. If the data never arrives, a timer opens the gate after 4 minutes (240 s, not the experiment's 90 s, which let films in at 0.4 Mbit/s before the data was in), so a film is never held forever.
+
+Measured on the changed lab (phone profile, 1.5 Mbit/s, 150 ms, local server, one run, machine heavily loaded):
+
+| Seconds from navigation | Before (lab as it was) | After (fix in the lab) |
+|---|---|---|
+| Gallery data asked | 16.7 | 0.2 |
+| **Gallery data in** | 100.8 | **32.2** |
+| White gallery films asked (first) | 4.3 | 32.2 |
+| **ENTER appears** | 232.5 | **153.5** |
+| MB arrived before ENTER | 35.8 | 15.4 |
+| Hall films complete | 208.3 | 225.4 |
+| White films first / last complete | 42 / 87 | 89 / 181 |
+
+Hall films finish about 17 s later than before: they now share the line with the 18 white gallery films from second 32 on (one run, so some of the gap may be noise). Fix 3 is the answer to that.
+
+Check: `tests/phone-data-first.test.mjs` (emulated 1.5 Mbit/s: data asked for at once, no film request before the data response ends, data in under 60 s, all hall and white gallery films arrive after it; data cut once: retry works and films still start; `?films=0`), and a static check in `tests/phone-load.test.mjs`. `--patch=A` no longer exists in the measuring tool because the page itself now does it.
+
 ### Fix 1: ask for the data first, hold every film until it is in
 
 What it is: a four-edit change. Plan with search strings is in section 3. The gate opens when the data is parsed, or after a long timeout (use 240 s, not the test's 90 s), or when loading fails.

@@ -24,7 +24,7 @@ const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(`--${k}=`)
 const flag = k => process.argv.includes(`--${k}`);
 const OUT = arg('out', null), MBIT = +arg('mbit', 0), RTT = +arg('rtt', 150), PAGE = arg('page', 'lab/index.html');
 const DESKTOP = flag('desktop'), WALK = !flag('no-walk'), PORT = +arg('port', 0), MAXWAIT = +arg('maxwait', 3000) * 1000;
-const PATCH = arg('patch', '');   // 'A' tries the first fix in a scratch copy served from memory: data asked for at once, every film waits for it (the repo file is not touched)
+const PATCH = arg('patch', '');   // an experimental change tried in a scratch copy served from memory (the repo file is not touched); patch A, data first, is now in the lab page itself
 const THREE_DIR = arg('three', process.env.THREE_DIR || path.join(root, 'node_modules/three'));
 if (!OUT) { console.error('--out=<file.json> is required'); process.exit(2); }
 
@@ -41,12 +41,6 @@ const CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
 const htmlCache = new Map();
 // Experimental page changes, applied to the served copy only. Each string must occur exactly once.
 const PATCHES = {
-  A: [
-    ['window.__cfetch=function(p,o){var u=__cdn(p);', 'window.__filmGate=new Promise(function(r){window.__filmGateOpen=r;setTimeout(r,90000)});window.__dataP=fetch("data/gallery2.json");window.__cfetch=function(p,o){var u=__cdn(p);'],
-    ['function yS(i){return yd.has(i)||yd.set(i,__cfetch(i).then(e=>{if(!e.ok)', 'function yS(i){return yd.has(i)||yd.set(i,window.__filmGate.then(()=>__cfetch(i)).then(e=>{if(!e.ok)'],
-    ['e=await(rt?fetch("data/gallery2.json",{cache:"reload"}):__cfetch("data/gallery2.json"));', 'e=await(rt?fetch("data/gallery2.json",{cache:"reload"}):(window.__dataP?(x=>(window.__dataP=null,x))(window.__dataP):__cfetch("data/gallery2.json")));'],
-    ['window.__PAINT=await KM();', 'window.__PAINT=await KM();window.__filmGateOpen();'],
-  ],
   atlasLate: [
     ['__SW.worx||((new Image).src="lab/worx/glyphs/atlas.webp")', '0'],
   ],
