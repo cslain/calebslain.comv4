@@ -149,7 +149,7 @@ test('lab1: only the fork, its files and the tools/tests change (live page, data
 // LAB.1 item 1, the camera finish (lab1/features/camera.js). The rendering checks are in tests/lab1-camera.test.mjs.
 test('lab1 camera: has a switch, and with the switch off nothing of it is loaded', () => {
   const l = read('lab1/lab1.js'), page = read('lab1/index.html');
-  assert.match(l, /camera: \{ file: '\.\/features\/camera\.js', on: true \}/, 'no camera line in FEATURES');
+  assert.match(l, /camera: \{ file: '\.\/features\/camera\.js', on: false \}/, 'no camera line in FEATURES');
   assert.ok(exists('lab1/features/camera.js'));
   // a feature file is reached only through the dynamic import in lab1.js, which runs for switched-on features only
   assert.equal(l.split('import(').length - 1, 1, 'lab1.js has more than its one dynamic import');
@@ -170,7 +170,7 @@ test('lab1 camera: no second three.js, no keys, no onBeforeCompile, off on phone
 // LAB.1 item 8, reflections captured once (lab1/features/reflect.js). The rendering checks are in tests/lab1-reflect.test.mjs.
 test('lab1 reflect: has a switch, and with the switch off nothing of it is loaded', () => {
   const l = read('lab1/lab1.js'), page = read('lab1/index.html');
-  assert.match(l, /reflect: \{ file: '\.\/features\/reflect\.js', on: true \}/, 'no reflect line in FEATURES');
+  assert.match(l, /reflect: \{ file: '\.\/features\/reflect\.js', on: false \}/, 'no reflect line in FEATURES');
   assert.ok(exists('lab1/features/reflect.js'));
   for (const [f, s] of [['lab1/index.html', page], ['lab1/three-bridge.js', read('lab1/three-bridge.js')]]) assert.ok(!/reflect\.js/.test(s), f + ' names reflect.js');
   assert.ok(!/features\/reflect/.test(read('lab1/features/camera.js') + read('lab1/features/gun.js')), 'another feature loads reflect.js');
@@ -222,4 +222,15 @@ test('lab keys: Space hops, C crouches, Return or P open the portfolio view, the
   assert.ok(/<b>Space<\/b> hop/.test(bar) && /<b>C<\/b> crouch/.test(bar) && /<b>P<\/b> portfolio/.test(bar), 'the hint bar does not list Space, C and P');
   assert.ok(!/id="catalogue"[^>]*\(Space\)/.test(s), 'the Portfolio view button still says Space');
   assert.ok(read('lab1/features/gun.js').includes("'KeyU'"), 'the gun\'s put-down key moved off U');
+});
+
+// The lock pad's guide and opening (Dec 17): the page un-hides #codeis only when every piece is found and the pad reads it; PAD_OPENING and the lab-only ?padopen= are in the door.
+test('pad: the guide follows #codeis (hidden until every piece is found); PAD_OPENING is a known opening; ?padopen= is lab only', () => {
+  assert.match(read('lab/index.html'), /getElementById\("codeis"\)\.hidden=!\w+\(\)|\w+\("codeis"\)\.hidden=!\w+\(\)/, 'the page no longer hides #codeis until every piece is found');
+  const d = read('lab/worx/doors.js'), m = d.match(/^const PAD_OPENING='(\w+)'/m);
+  assert.ok(m, 'no PAD_OPENING constant in doors.js');
+  assert.match(d, /const TABLE=\{[^}]*\b(D2|E)\b/, 'the opening table is missing');
+  assert.ok(new RegExp(`\\b${m[1]}:`).test(d.match(/const TABLE=\{[^}]*\}/)[0]), `PAD_OPENING '${m[1]}' is not in the table`);
+  assert.match(d, /querySelector\('base\[href\]'\)\)\{const q=new URLSearchParams\(location\.search\)\.get\('padopen'\)/, '?padopen= is not guarded by the lab-only <base> check');
+  assert.ok(!/padopen/.test(read('index.html')), 'the live page knows ?padopen=');
 });
