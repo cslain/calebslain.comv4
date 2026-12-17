@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LAB.1 · Gunshot choices</title>
-<!-- Recordings: The Free Firearm Sound Library, opengameart.org/content/the-free-firearm-sound-library, CC0 (no rights reserved). Trimmed and level-matched. -->
+<!-- Recordings: The Free Firearm Sound Library, opengameart.org/content/the-free-firearm-sound-library, CC0 (no rights reserved). Mid-distance microphones. Cut to one shot, one fixed volume, no other processing. -->
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#07100c;color:#d8efe2;font:14px/1.45 'SFMono-Regular',Menlo,Consolas,monospace;letter-spacing:.04em}
 main{max-width:640px;margin:0 auto;padding:22px 16px 60px}
@@ -17,7 +17,7 @@ button.on{border-color:#1eea8c;background:#10261b;box-shadow:0 0 0 1px #1eea8c i
 </style>
 <main>
 <h1>LAB.1 · GUNSHOT CHOICES</h1>
-<p>Tap a row to fire it. Tap again to fire again. Sound on, silent switch off.</p>
+<p>Tap a row to fire it. Tap again to fire again. These are the recordings as made, cut to one shot, nothing added.</p>
 <h2>How it plays</h2>
 <div class="row"><button id="mDry" class="on">Dry<small>the recording alone</small></button><button id="mEcho">Desert echo<small>distant copy follows</small></button></div>
 <h2>Revolver</h2>
@@ -28,20 +28,23 @@ button.on{border-color:#1eea8c;background:#10261b;box-shadow:0 0 0 1px #1eea8c i
 </main>
 <script>
 const SHOTS=[
- ['rev','1','.38 revolver, close','Smith & Wesson 642. Sharp, the current pick','revolver-near.mp3','revolver-far.mp3'],
- ['rev','2','.38 revolver, further off','The same shot from mid distance, more air','revolver-far.mp3','revolver-far.mp3'],
- ['rev','3','.22 revolver, close','Ruger Single Six. Lighter crack','single-six-near.mp3','revolver-far.mp3'],
- ['rev','4','.45 pistol, close','1911. Heavier, more thump (not a revolver)','colt-45-near.mp3','revolver-far.mp3'],
- ['rif','5','Winchester lever action, close','Model 1894','rifle-near.mp3','rifle-far.mp3'],
- ['rif','6','Winchester lever action, further off','Model 1894, mid distance','rifle-far.mp3','rifle-far.mp3'],
- ['rif','7','Marlin lever action, close','Marlin 336, .30-30','marlin-near.mp3','rifle-far.mp3'],
+ ['rev','1','.38 revolver','Smith & Wesson 642, microphone facing the gun','revolver-38-1.mp3'],
+ ['rev','2','.38 revolver, second microphone','Same gun, microphone facing away: rounder','revolver-38-2.mp3'],
+ ['rev','3','.22 revolver','Ruger Single Six. Lighter crack','revolver-22-1.mp3'],
+ ['rev','4','.22 revolver, second microphone','','revolver-22-2.mp3'],
+ ['rev','5','.45 pistol','1911. Heavier, more thump (not a revolver)','pistol-45-1.mp3'],
+ ['rev','6','.45 pistol, second microphone','','pistol-45-2.mp3'],
+ ['rif','7','Winchester lever action','Model 1894','rifle-winchester-1.mp3'],
+ ['rif','8','Winchester, second microphone','','rifle-winchester-2.mp3'],
+ ['rif','9','Marlin lever action','Marlin 336, .30-30','rifle-marlin-1.mp3'],
+ ['rif','0','Marlin, second microphone','','rifle-marlin-2.mp3'],
 ];
 let ac=null,echo=false;const buf={},note=document.getElementById('note');
 async function load(f){if(buf[f])return buf[f];const r=await fetch(f);if(!r.ok)throw new Error(f+' '+r.status);const a=await r.arrayBuffer();return buf[f]=await new Promise((ok,no)=>ac.decodeAudioData(a,ok,no))}
 function play(b,when,gain,lp){const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=1+(Math.random()-.5)*.05;const g=ac.createGain();g.gain.value=gain;let n=s;if(lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.connect(f);n=f}n.connect(g).connect(ac.destination);s.start(when)}
 async function fire(x,el){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')await ac.resume();
-  const near=await load(x[4]),far=echo?await load(x[5]):null,t=ac.currentTime+.02;play(near,t,.9);
-  if(far){play(far,t+.35,.32,2600);play(far,t+.82,.14,1400)}
+  const near=await load(x[4]),far=echo?near:null,t=ac.currentTime+.02;play(near,t,.9);
+  if(far){play(far,t+.42,.26,2200);play(far,t+.95,.11,1200)}
   document.querySelectorAll('#rev button,#rif button').forEach(b=>b.classList.remove('on'));el.classList.add('on');
   note.textContent='Played '+x[1]+' · '+x[2]+(echo?' · with desert echo':' · dry');window.__played=(window.__played||0)+1}catch(e){note.textContent='Could not play: '+e.message;window.__err=String(e)}}
 for(const x of SHOTS){const b=document.createElement('button');b.innerHTML='<b>'+x[1]+'</b>'+x[2]+'<small>'+x[3]+'</small>';b.onclick=()=>fire(x,b);document.getElementById(x[0]).appendChild(b);x.el=b}
