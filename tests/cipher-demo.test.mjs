@@ -91,15 +91,17 @@ const litBox = (page, box) => page.evaluate(([bx, by, bw, bh]) => { const c = do
 const DIAL = [40, 250, 110, 45], SEAL = [207, 513, 46, 46];   // a piece of the rings left of centre that the finished title leaves empty; the seal
 const frames = (page) => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
 
-test('opening demo: page loads with no errors, the real pad is drawn set and waiting, four openings that start the fall within 450 ms', async () => {
+test('opening demo: page loads with no errors, the real pad is drawn set and waiting, six openings, A to C start the fall within 450 ms', async () => {
   const { browser, page, log } = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: OPEN_PATH });
   try {
     await waitOpen(page);
     const info = await page.evaluate(() => ({ names: __padOpening.names, pre: __padOpening.pre, reduced: __padOpening.reduced, s: __padOpening.state() }));
-    assert.deepEqual(info.names, ['Current', 'Held breath', 'Soft ripple', 'Key press']);
+    assert.deepEqual(info.names, ['Current', 'Held breath', 'Soft ripple', 'Key press', 'Slow ripple', 'Slow ripple, fade in place']);
     assert.equal(info.reduced, false);
     assert.equal(info.pre[0], 0);
-    for (const p of info.pre.slice(1)) assert.ok(p > 0 && p <= .45, `the letters wait ${p} s, over the 450 ms limit`);
+    for (const p of info.pre.slice(1, 4)) assert.ok(p > 0 && p <= .45, `the letters wait ${p} s, over the 450 ms limit`);
+    // D and D2 (the ripple at half speed, Slain Dec 17) are allowed longer: the letters start as the slower ring reaches the top of the column
+    for (const p of info.pre.slice(4)) assert.ok(p > .45 && p <= .7, `the slow ripple's letters wait ${p} s`);
     assert.equal(info.s.solved, false);
     await frames(page);
     assert.ok(await litBox(page, DIAL) > .02, 'the dial is drawn before ENTER');
@@ -115,7 +117,7 @@ test('opening demo: each opening runs to its end state (dial gone, seal drawn); 
   const { browser, page, log } = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: OPEN_PATH });
   try {
     await waitOpen(page);
-    for (const n of [0, 1, 2, 3]) {
+    for (const n of [0, 1, 2, 3, 4, 5]) {
       // one is played in real time from a real tap on the pad's ENTER; the others are scrubbed to keep the test short
       if (n === 1) {
         await page.evaluate(n => __padOpening.set(n), n); await frames(page);
@@ -134,6 +136,7 @@ test('opening demo: each opening runs to its end state (dial gone, seal drawn); 
       assert.equal(s.variant, n); assert.ok(s.done, `opening ${n} reports done`);
       assert.ok(await litBox(page, DIAL) < .001, `opening ${n} ended with the dial gone`);
       assert.ok(await litBox(page, SEAL) > .03, `opening ${n} ended on the seal`);
+      assert.ok(await litBox(page, [150, 575, 160, 40]) < .001, `opening ${n} ended with nothing of ENTER left under the seal`);
     }
     assert.deepEqual(log.pageErrors, []);
     assert.deepEqual(real(log), []);
