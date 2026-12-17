@@ -2,18 +2,19 @@
 // Demo only. Nothing in lab/worx or lab/index.html is changed.
 //
 // THE PAD AND THE FALL ARE THE REAL ONES. loadRealPad() fetches lab/worx/doors.js as text, lifts openLockPad out of it (with the few
-// top-level lines it needs) and runs that. Five small text swaps add hooks; each must match exactly once or the page throws, so the
+// top-level lines it needs) and runs that. A few small text swaps add hooks; each must match exactly once or the page throws, so the
 // demo cannot drift from the door without the test saying so:
 //   1. the rings can start on the right code (HOOK.preset), so the pad is one tap of ENTER from the solve;
-//   2. solvedFx asks HOOK.opening(s, t, K) first. null = today's opening, untouched. {hold:true} = the opening drew the whole
-//      frame. {s} = the opening drew the dial's exit; the real fall then draws on top with its clock set to s;
-//   3. with an opening in charge, today's rushing dial is skipped (fa = 0);
-//   4. and today's zooming lock character is skipped;
-//   5. the solve clock can be scrubbed or slowed (HOOK.clock);
-//   6. each frame's own time is kept (HOOK.ts), for F's clock and the page's frame readout;
-//   7. the card's glowing frame can be left to the opening (HOOK.frame), which F draws from a picture.
+//   2. solvedFx asks padOpening(s, t, K) first (in the door, the opening picked by PAD_OPENING); the demo swaps that call for HOOK.opening(s, t, K).
+//      null = the old white flash, untouched. {hold:true} = the opening drew the whole frame. {s} = the opening drew the dial's exit; the real fall then
+//      draws on top with its clock set to s. (With an opening in charge the door skips the rushing dial and the zooming lock character.)
+//   3. the solve clock can be scrubbed or slowed (HOOK.clock);
+//   4. each frame's own time is kept (HOOK.ts), for F's clock and the page's frame readout;
+//   5. the card's glowing frame can be left to the opening (HOOK.frame), which F draws from a picture. (The opening is also handed eSoft, the fall's second curve.)
 // With an opening in charge, the real code still draws every frame of the fall: the four glyphs, the line of light, the labels, the seal.
 //
+// DONE (Dec 17): D, D2, E and A to C are now in lab/worx/doors.js (padOpening, chosen by PAD_OPENING at the top of that block, or ?padopen=D2 in the lab).
+// The copy there is a hand-kept copy of the drawing code below, with one addition: K.hint, so the exit matches a pad that shows no code hint.
 // HOW ONE GOES INTO lab/worx/doors.js LATER (after Slain picks): copy the chosen opening function and the helpers it uses into
 // openLockPad next to solvedFx, call it at the top of solvedFx as swap 2 does, and apply swaps 3 and 4. No new canvas, nothing kept
 // between frames (D, D2 and E keep one small picture, the button's halo; E also keeps a picture of the dial).
@@ -64,7 +65,7 @@
 //   scale 2, most of it the card's frame, the dial and the band's ladder), and a frame only copies them: drawImage with a transform and globalAlpha, a few plain 1 px strokes (no shadow), two
 //   rectangle clips. No shadowBlur, no filter, no gradient, no text, no pixel read-back from ENTER on, the fall and the held title
 //   included (tests/cipher-demo.test.mjs counts them). Breathing and flaring glows are two pictures mixed. The band is half E's width
-//   (lead 26, trail 60 pad units; core 3 and 6). The clock is the frame's own time (swap 6). The pad canvas was already capped at
+//   (lead 26, trail 60 pad units; core 3 and 6). The clock is the frame's own time (swap 4). The pad canvas was already capped at
 //   devicePixelRatio 2 by openLockPad; F does not change that.
 //   Two things differ a little from E by construction: the dial goes out under one veil picture that is scaled, so glyphs near ENTER
 //   go quicker and far ones slower than E's even 0.56 s; and the seal's glow comes up as a whole while its line draws on.
@@ -73,8 +74,9 @@
 //   1. copy sprite, put, mix, bandAtF, BAND_DF, F_*, VEIL_*, bakeF and smooth into openLockPad (K and R go, as for E);
 //   2. call bakeF when the pad opens (first frame of draw(), or in an idle callback: it is about three frames' work once). It bakes the
 //      rings at the right code's angles, which is the only way the solve can start, so it does not wait for the player;
-//   3. in draw(): when result===true, skip frame() and solvedFx and call smooth(since, t) instead (swaps 2 and 7); take `since` from the
-//      frame time requestAnimationFrame passes in (swap 6);
+//   3. in draw(): when result===true, skip frame() and solvedFx and call smooth(since, t) instead (swaps 2 and 5); take `since` from the
+//      frame time requestAnimationFrame passes in (swap 4). The door's own padOpening has K.hint for a pad that shows no code hint:
+//      smooth() draws the four code glyphs breathing with their dashed rings, so give it the same branch (plain glyphs when hint is off);
 //   4. drop SM (and HALO, HELD) in close().
 //   If the pad is ever moved onto a surface in the 3D scene, do not re-upload the pad canvas every frame (920 x 1280 is 4.7 MB a frame).
 //   Upload the pictures once as textures and move them as separate small quads (ENTER, each glyph), and draw the band in a shader on one
@@ -97,10 +99,10 @@ export async function loadRealPad() {
   const swap = (from, to, what) => { if (fn.split(from).length !== 2) throw new Error('opening demo: doors.js changed, hook not placed: ' + what); fn = fn.replace(from, () => to); };
   swap(`for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;`,
        `for(const g of rings)g.a=-Math.floor(Math.random()*g.n)*TAU/g.n;if(HOOK.preset)rings.forEach((g,i)=>{g.a=-CODE[i]*TAU/g.n});`, 'preset');
-  swap(`function solvedFx(s,t){const HW=Wc/2-44,br=Math.sin(t*1.2),hit=Math.exp(-(((s-.07)/.06)**2));\n  fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s));`,
-       `function solvedFx(s,t){const __v=HOOK.opening(s,t,{x,cv,Wc,Hc,rings,CXd,CYd,CG,CY0,cglyph,glowText,hk,eMove,eSoft});if(__v){if(__v.hold)return;s=__v.s}const HW=Wc/2-44,br=Math.sin(t*1.2),hit=__v?0:Math.exp(-(((s-.07)/.06)**2));\n  if(!__v){fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s))}`, 'opening');
-  swap(`fa=1-sg(.04,.42,s);`, `fa=__v?0:1-sg(.04,.42,s);`, 'dial rush');
-  swap(`fKanji('錠',1-sg(0,.18,s),zk,30,14);`, `if(!__v)fKanji('錠',1-sg(0,.18,s),zk,30,14);`, 'lock character');
+  swap(`padOpening(s,t,{`, `HOOK.opening(s,t,{eSoft,`, 'opening');   // the door asks its own padOpening (PAD_OPENING); here the page's HOOK answers instead
+  swap(`padOpening.warm();`, ``, 'warm');
+  swap(`padOpening.release();`, ``, 'release');   // the demo keeps its own kept dial picture   // the demo builds its own halo (prewarm)
+  if (!document.getElementById('codeis')) { const e = document.createElement('span'); e.id = 'codeis'; e.hidden = false; e.style.display = 'none'; document.body.append(e); }   // the pad shows its code hint only when the page says every piece is found; the demo says so
   swap(`since=(performance.now()-resT)/1000;`, `since=HOOK.clock?HOOK.clock((performance.now()-resT)/1000):(performance.now()-resT)/1000;`, 'clock');
   swap(`(function draw(){if(!open)return;`, `(function draw(__ts){HOOK.ts=__ts;if(!open)return;`, 'frame time');
   swap(`x.translate(Math.sin(t*70)*shake*9,0);frame();`, `x.translate(Math.sin(t*70)*shake*9,0);if(!(HOOK.frame&&HOOK.frame(result===true,{x,cv,Wc,Hc,rings,CXd,CYd,CG,CY0})))frame();`, 'card frame');

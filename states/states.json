@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-1153-pre-phone-door-off",
-  "label": "pre phone door off",
-  "note": "before turning the 3D WORX door off on phones as a stopgap",
-  "date": "Dec 16, 11:53 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1216-1210-pre-halo-fix",
   "label": "pre halo fix",
   "note": "before the 3D WORX halo fix (halos keep their size when the door opens)",
@@ -92,6 +84,30 @@
   "label": "pre pad enter",
   "note": "before the pad Enter fix",
   "date": "Dec 17, 11:06 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1211-pre-pad-round2",
+  "label": "pre pad round2",
+  "note": "before pad tap-off, highlights and opening",
+  "date": "Dec 17, 12:11 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1251-pre-white-films",
+  "label": "pre white films",
+  "note": "before the white gallery film start fix",
+  "date": "Dec 17, 12:51 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1303-pre-data-first",
+  "label": "pre data first",
+  "note": "before data-first loading",
+  "date": "Dec 17, 13:03 Tokyo",
   "commit": "",
   "pin": false
  }
