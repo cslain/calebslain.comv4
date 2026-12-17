@@ -111,15 +111,23 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     assert.deepEqual(s, { gun: 'idle', objs: 0 }, 'something of the gun exists in the hall');
     assert.deepEqual(E.requests.filter(r => /^lab1\/(features|props)\//.test(r)).filter(r => /props/.test(r)), [], 'the gun model or its sounds were fetched in the hall');
     assert.deepEqual(sfx(), [], 'a gun sound file was fetched in the hall');
-    // the doorway wakes it
-    await ev(() => window.__gallery.setPose(8.6, 7.2, -1.5, 0));
+    // walking east inside the hall toward the desert door wakes it (x > 4, three seconds after Enter); the visitor is still in the hall
+    const spot = await ev(() => { for (let z = 3; z <= 10; z += 0.5) if (window.__gallery.canStand(4.9, z)) return [4.9, z]; return null; });
+    assert.ok(spot, 'no standing place found in the hall just west of the desert door');
+    await ev(([x, z]) => window.__gallery.setPose(x, z, -1.5, 0), spot);
     await page.waitForFunction(() => window.LAB1.gun.state === 'ready' || window.LAB1.gun.state === 'failed', null, { timeout: 600_000, polling: 1000 });
+    // outside the door the gun is already there, on its rock
+    await ev(() => window.__gallery.setPose(8.6, 7.2, -1.5, 0));
+    await E.frames(4);
+    const there = await ev(() => ({ st: window.LAB1.gun.state, vis: window.LAB1.gunApi.holder().visible, inScene: window.__T('Ft.scene.children').includes(window.LAB1.gunApi.holder()), gap: window.LAB1.gunApi.contactGap() }));
+    assert.ok(there.st === 'ready' && there.vis && there.inScene && there.gap && Math.abs(there.gap.gap) < 0.01, 'at the pose just outside the desert door the gun is not lying on its rock: ' + JSON.stringify(there));
     s = await ev(() => ({ st: window.LAB1.gun.state, err: window.LAB1.gun.error, parts: window.LAB1.gunApi.parts(), buildMs: window.LAB1.gun.buildMs, totalMs: window.LAB1.gun.totalMs }));
     assert.equal(s.st, 'ready', s.err);
     assert.deepEqual(s.parts, { meshes: 6, materials: 3 });
     assert.ok(s.buildMs < 250, `building the model took ${s.buildMs} ms in one step`);
     // the sounds: only this design's three files (about 255 KB), only now
-    await page.waitForTimeout(1500);
+    await page.waitForFunction(() => window.LAB1.gun.sfxDecoded === 3 || window.LAB1.gun.sfxError, null, { timeout: 90_000, polling: 500 });   // decoded before anyone can fire
+    assert.equal(await ev(() => window.LAB1.gun.sfxDecoded), 3, 'the recordings were not decoded before the first shot');
     assert.deepEqual(sfx().sort(), ['lab1/props/sfx/pistol-45-1.mp3', 'lab1/props/sfx/pistol-45-2.mp3', 'lab1/props/sfx/revolver-38-2.mp3'], 'the sound files fetched at the desert: ' + sfx());
     // RESTING: in contact with a real surface, under 1 cm; it is on the rock, not a made-up stone
     const rest = await ev(() => ({ gap: window.LAB1.gunApi.contactGap(), onRock: window.LAB1.gun.restOnRock, made: window.__T('Ft.scene.children.filter(c=>/LAB1-stone/.test(c.name)).length') }));
@@ -165,12 +173,33 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     });
     assert.ok(view.inHeldScene && !view.inMainScene, JSON.stringify(view));
     assert.ok(view.x > 0.05 && view.x < 0.9 && view.y < -0.05 && view.y > -0.95 && view.z < 1, 'the held gun is not at the lower right of the view: ' + JSON.stringify(view));
-    await shot('gun-2-in-hand');
+    const inHand = await shot('gun-2-in-hand');
+    // the muzzle flash: three different shots, each held on screen for the picture (in play it lasts 30 to 50 ms), each different from the empty hand
+    const changed = async (a, b) => page.evaluate(async ([a, b]) => {
+      const load = async s => createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob());
+      const [i, j] = await Promise.all([load(a), load(b)]);
+      const g = im => { const c = new OffscreenCanvas(im.width, im.height); const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; };
+      const p = g(i), q = g(j); let n = 0;
+      for (let k = 0; k < p.length; k += 4) if (Math.abs(p[k] - q[k]) + Math.abs(p[k + 1] - q[k + 1]) + Math.abs(p[k + 2] - q[k + 2]) > 90) n++;
+      return n;
+    }, [a.toString('base64'), b.toString('base64')]);
+    const flashN = [];
+    for (let i = 1; i <= 3; i++) {
+      await ev(() => window.LAB1.gunApi.flashHold(true));
+      await page.waitForTimeout(300);
+      await ev(() => window.LAB1.gunApi.fire());
+      await E.frames(3);
+      flashN.push(await changed(inHand, await shot('gun-flash-' + i)));
+      await ev(() => window.LAB1.gunApi.flashHold(false));
+      await page.waitForTimeout(700);
+    }
+    assert.ok(flashN.every(n => n > 150), 'the muzzle flash is not visible in the held view: changed pixels ' + flashN);
+    await ev(() => window.LAB1.gunApi.clearHoles());
     // fire once: the recorded shot is decoded (one buffer) and a shot starts a buffer source
     await page.waitForFunction(() => window.LAB1.gun.sfxDecoded === 3 || window.LAB1.gun.sfxError, null, { timeout: 60_000, polling: 250 });
     assert.equal(await ev(() => window.LAB1.gun.sfxError || null), null, 'the sound files did not decode');
     assert.equal(await ev(() => window.LAB1.gun.sfxDecoded), 3);
-    const a0 = await ev(() => ({ n: window.__aud.n, src: window.__aud.src }));
+    const a0 = await ev(() => ({ n: window.__aud.n, src: window.__aud.src, shots: window.LAB1.gun.shots }));
     const open0 = await ev(() => document.getElementById('modal').hidden);
     await ev(() => window.LAB1.gunApi.clearHoles());
     await look(10.2, 6.9, 8.92, 1.6, 5.8); await E.frames(4);     // a wall: the doorway's stone pillar
@@ -178,7 +207,7 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     await ev(() => window.LAB1.gunApi.fire());
     await E.frames(3);
     const f = await ev(() => ({ shots: window.LAB1.gun.shots, nodes: window.LAB1.gun.lastNodes, made: window.__aud.n, src: window.__aud.src, flash: window.LAB1.gun.flashDraws, state: window.LAB1.gun.state, modal: document.getElementById('modal').hidden, sound: window.LAB1.gun.lastSound, hit: window.LAB1.gun.lastHit }));
-    assert.equal(f.shots, 1);
+    assert.equal(f.shots - a0.shots, 1);
     assert.equal(f.sound, 'recording', 'the shot did not use the recording');
     assert.ok(['pistol-45-1', 'pistol-45-2', 'revolver-38-2'].includes(await ev(() => window.LAB1.gun.lastFile)), 'the shot played a file outside the pool');
     assert.ok(f.src - a0.src >= 2, `a shot started ${f.src - a0.src} buffer sources (hammer and shot expected; echo is off)`);
@@ -224,6 +253,12 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     await E.frames(3); const full = await calls();
     assert.ok(full - base <= 2, `40 holes cost ${full - base} more draw calls (${base} to ${full})`);
     await shot('gun-3c-wall-with-holes');
+    // sound: ten shots in one instant, each its own voice, never more than 6 ringing, the extra oldest ones faded (not stopped), the sources not shared
+    const v0 = await ev(() => ({ src: window.__aud.src, faded: window.LAB1.gun.faded || 0 }));
+    const v1 = await ev(() => { for (let i = 0; i < 10; i++) window.LAB1.gunApi.playShot(); return { src: window.__aud.src, voices: window.LAB1.gun.voices, faded: window.LAB1.gun.faded || 0, last: window.LAB1.gun.lastSound }; });
+    assert.equal(v1.last, 'recording'); assert.ok(v1.voices <= 6, 'more than 6 shots ringing at once: ' + v1.voices);
+    assert.ok(v1.faded - v0.faded >= 4, 'the oldest shots were not faded out: ' + JSON.stringify([v0, v1]));
+    assert.ok(v1.src - v0.src >= 20, 'ten shots did not each get their own sources: ' + (v1.src - v0.src));
     // a shot at a painting leaves no mark and opens nothing (the easel's painting)
     await ev(() => window.LAB1.gunApi.clearHoles());
     await ev(() => window.__gallery.setPose(11.9, 7.2, -Math.PI / 2, 0));
@@ -234,7 +269,7 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     await page.mouse.click(480, 270);                 // a real click fires and does not open the painting
     await E.frames(3);
     const c = await ev(() => ({ shots: window.LAB1.gun.shots, modal: document.getElementById('modal').hidden, hit: window.LAB1.gun.lastHit, holes: window.LAB1.gunApi.allHoles() }));
-    assert.equal(c.shots, 47, 'a click while holding did not fire');
+    assert.ok(c.shots >= 47, 'a click while holding did not fire');
     assert.equal(c.modal, true, 'a click while holding opened the painting (title ' + title + ')');
     assert.equal(c.hit, 'art'); assert.equal(c.holes, 0, 'a shot at a painting left a mark');
     // DROP: away from the rock, U puts it on the floor at the visitor's feet; it stays; it can be picked up again

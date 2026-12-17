@@ -1,8 +1,8 @@
 // LAB.1 gun (batch E, round 2). A black revolver lying on its side on the sandstone rock just outside the desert doorway, with a faint jade glow so it
 // can be found. Walk up, aim at it and click (or tap PICK UP) to take it; it is held at the lower right; click (or the FIRE button on phones) fires and
 // leaves a bullet hole where the shot lands; U drops it at your feet (it falls, bounces once, stays, and can be picked up again). No damage.
-// ?gun=0 off, ?gun=rifle the alternate design (only the chosen design is built). Nothing is fetched, built or compiled until the visitor is
-// in the desert doorway (x > 7.3); the hall never pays for it.
+// ?gun=0 off, ?gun=rifle the alternate design (only the chosen design is built). Nothing is fetched, built or compiled until the visitor, three seconds after Enter, has walked
+// east of x 4 toward the desert door, so the gun is lying on its rock by the time the spot can be seen; the first seconds in the hall never pay for it.
 //
 // The report is a real recording (CC0, lab1/props/sfx/SOURCE.md), played as it is: no synthesised layer on its start. It goes straight to the speakers, past the
 // page's compressor (the compressor, threshold minus 16 dB, ratio 5, would flatten a shot recorded at minus 1 dB and change its attack). The visitor's M key is
@@ -15,9 +15,10 @@ const SHOT_POOL = { revolver: [['pistol-45-1', 0.4], ['pistol-45-2', 0.4], ['rev
 const ECHO = false;                                                             // the same file again, later, quieter and darker; off by default, ?gunecho=1 turns it on
 const ECHOES = [[0.42, 0.26, 2200], [0.95, 0.11, 1200]];                        // [seconds later, gain, low-pass Hz]
 export const SHOT_GAIN = 0.9;                                                   // fixed level of the whole shot: the files decode to a peak of 1.05 (mp3 overshoot of a minus 1 dB cut), this keeps the mix under full scale
+const VOICES = 6, FADE_OLD = 0.08;                                              // at most this many shots ringing at once; the oldest beyond that fades over 80 ms
 const RATE_SPREAD = 0.02;                                                       // playback rate varies by plus or minus 2 percent from shot to shot
 const ROCK = { x: 10.42, z: 4.32 };         // the sandstone boulder east of the doorway: its crown is the resting place (found again by raycast at build time)
-const NEAR_X = 7.3;                         // start building when the visitor is this far east (the doorway)
+const NEAR_X = 4.0, GRACE_MS = 3000;       // start building when the visitor, inside the hall, walks east of this (a few metres before the desert door), and not in the first seconds after Enter
 const REACH = 2.4;                          // metres to pick up
 const KEY_DROP = 'KeyU';                    // Space is jump, C crouch, Return and P portfolio, Shift+P radio, V photo; E and Q turn the view
 const MAX_HOLES = 40, SLOTS = 44, HOLE_SIZE = 0.04;
@@ -254,12 +255,17 @@ export default function (ctx) {
     gun.name = 'LAB1-gun-model';
     S.buildMs = Math.round(performance.now() - t1);
     await frame();
-    // muzzle flash: a hot core and a cone, switched on for a few frames per shot
-    const hot = new T.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, blending: 2, depthWrite: false, toneMapped: false, fog: false });
+    // muzzle flash: one painted-once sprite (a hot core, a short forward tongue, irregular spikes, a small sideways flare), three copies crossed around the barrel so it
+    // reads from any side, additive; random roll and size per shot; on for 30 to 50 ms. Then a faint smoke wisp.
     flash = new T.Group(); flash.name = 'LAB1-flash';
-    const cone = new T.Mesh(new T.CylinderGeometry(0.0, 0.032, 0.17, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.085), hot);
-    const core = new T.Mesh(new T.SphereGeometry(0.03, 10, 6), hot);
-    flash.add(cone, core); flash.visible = false;
+    { const ft = new T.CanvasTexture(paintFlash()); ft.colorSpace = 'srgb';
+      const W = 0.1, L = 0.2, g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute([-W / 2, 0, 0, W / 2, 0, 0, W / 2, 0, -L, -W / 2, 0, -L], 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      const m = new T.MeshBasicMaterial({ map: ft, transparent: true, blending: 2, depthWrite: false, toneMapped: false, fog: false, side: 2, name: 'LAB1-flash' });
+      for (let i = 0; i < 3; i++) { const q = new T.Mesh(g, m); q.rotation.z = i * Math.PI / 3; q.renderOrder = 5; flash.add(q); }
+      flash.visible = false; }
+    makeSmoke();
     holder = new T.Group(); holder.name = 'LAB1-gun'; holder.userData.lab1 = true;
     holder.add(gun);
     hammer = gun.getObjectByName('hammer'); trig = gun.getObjectByName('trigger'); cyl = gun.getObjectByName('cylinder'); muzzle = gun.getObjectByName('muzzle');
@@ -300,6 +306,55 @@ export default function (ctx) {
     gunScene = new T.Scene();
     const hemi = new T.HemisphereLight(0x9fb2ff, 0x4a3524, 1.1); gunScene.add(hemi);
     refreshAt();
+  }
+  // The flash picture, 128 wide across the barrel and 256 long (the muzzle at the bottom, the tongue up). Painted with 'lighter' so overlaps burn hotter.
+  function paintFlash() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    const x = c.getContext('2d'), r = rng(9), R = () => (r() + 1) / 2;
+    x.globalCompositeOperation = 'lighter';
+    const MY = 240;                                                           // the muzzle's row
+    // the forward tongue: a teardrop, white-yellow at the muzzle, orange, then red and gone at the tip
+    { const g = x.createLinearGradient(0, MY, 0, 24); g.addColorStop(0, 'rgba(255,248,215,0.95)'); g.addColorStop(0.25, 'rgba(255,205,110,0.8)'); g.addColorStop(0.6, 'rgba(255,128,30,0.45)'); g.addColorStop(1, 'rgba(200,40,0,0)');
+      x.fillStyle = g; x.beginPath(); x.moveTo(64, MY + 6); x.bezierCurveTo(100, MY - 20, 84, 110, 64, 22); x.bezierCurveTo(44, 110, 28, MY - 20, 64, MY + 6); x.fill(); }
+    // irregular spikes thrown forward and out: thin, uneven, orange at the base and red at the tip
+    for (let i = 0; i < 9; i++) {
+      const a = (-0.2 + R() * 0.4) * Math.PI + (i - 4) * 0.19 - Math.PI / 2, len = 55 + R() * 120, w = 2.5 + R() * 5, bx = 64, by = MY - 6;
+      const tx = bx + Math.cos(a) * len, ty = by + Math.sin(a) * len, nx = -Math.sin(a) * w, ny = Math.cos(a) * w;
+      const g = x.createLinearGradient(bx, by, tx, ty); g.addColorStop(0, 'rgba(255,190,80,0.85)'); g.addColorStop(1, 'rgba(230,60,10,0)');
+      x.fillStyle = g; x.beginPath(); x.moveTo(bx + nx, by + ny); x.lineTo(tx + (R() - 0.5) * 6, ty); x.lineTo(bx - nx, by - ny); x.fill();
+    }
+    // the small sideways flare of the cylinder gap: two short thin wedges
+    for (const sg of [-1, 1]) { const g = x.createLinearGradient(64, MY, 64 + sg * 34, MY + 4); g.addColorStop(0, 'rgba(255,225,150,0.8)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+      x.fillStyle = g; x.beginPath(); x.moveTo(64, MY - 3); x.lineTo(64 + sg * 34, MY + 2); x.lineTo(64, MY + 4); x.fill(); }
+    // the hot core
+    { const g = x.createRadialGradient(64, MY - 4, 0, 64, MY - 4, 22); g.addColorStop(0, 'rgba(255,255,245,1)'); g.addColorStop(0.35, 'rgba(255,235,160,0.85)'); g.addColorStop(1, 'rgba(255,150,40,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(64, MY - 4, 22, 0, 6.3); x.fill(); }
+    return c;
+  }
+  // a faint thin wisp of smoke after the shot, in the held view: one soft quad that faces the camera, rises and widens for 0.4 s
+  const smoke = { mesh: null, t0: 0, on: false, p: null };
+  function makeSmoke() {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(190,190,190,0.55)'); g.addColorStop(0.5, 'rgba(160,160,160,0.2)'); g.addColorStop(1, 'rgba(150,150,150,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    const tex = new T.CanvasTexture(c); tex.colorSpace = 'srgb';
+    const g2 = new T.BufferGeometry();
+    g2.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g2.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g2.setIndex([0, 1, 2, 0, 2, 3]);
+    const m = new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false, name: 'LAB1-smoke' });
+    smoke.mesh = new T.Mesh(g2, m); smoke.mesh.visible = false; smoke.mesh.renderOrder = 4; smoke.p = V3();
+  }
+  function smokeStart() {
+    if (!smoke.mesh || !muzzle) return;
+    holder.updateMatrixWorld(true); muzzle.getWorldPosition(smoke.p); smoke.p.add(V3().set(0, 0, 0));
+    smoke.t0 = performance.now(); smoke.on = true;
+    if (smoke.mesh.parent !== gunScene) gunScene.add(smoke.mesh);
+    smoke.mesh.visible = true;
+  }
+  function smokeTick(now) {
+    if (!smoke.on) return;
+    const u = (now - smoke.t0) / 400;
+    if (u >= 1) { smoke.on = false; smoke.mesh.visible = false; return; }
+    smoke.mesh.position.set(smoke.p.x, smoke.p.y + 0.07 * u, smoke.p.z); smoke.mesh.quaternion.copy(camera.quaternion);
+    const sc = 0.05 + 0.09 * u; smoke.mesh.scale.set(sc, sc, 1); smoke.mesh.material.opacity = 0.5 * (1 - u) * Math.min(1, u * 8);
   }
   // lying on its side: turn the gun a quarter turn about its barrel, then let it roll and pitch a little to the pose with the centre of mass lowest
   // (the pose a real gun settles into), the same method as rolling a die: lowest (centre - lowest point).
@@ -710,7 +765,7 @@ export default function (ctx) {
     camera.updateMatrixWorld();
     // recoil: the gun kicks back and up, then settles; the hammer and trigger animate; the drum turns a sixth
     rec.k = Math.max(0, rec.k - dt * 4.2);
-    rec.flash = Math.max(0, rec.flash - Math.min(dt, 0.03));   // a slow frame still shows it for two draws
+    if (!S.flashHold) rec.flash = Math.max(0, rec.flash - Math.min(dt, 0.025));   // on for about 40 ms; a slow frame still shows it for two draws (S.flashHold keeps it on, for pictures)
     const k = rec.k * rec.k;
     eu.set(hold.pitch + 0.2 * k, hold.yaw + 0.03 * k, 0.04 * k);
     qa.setFromEuler(eu);
@@ -721,8 +776,9 @@ export default function (ctx) {
     if (trig) trig.rotation.x += ((-rec.trig * 0.5) - trig.rotation.x) * Math.min(1, dt * 40);
     if (cyl) cyl.rotation.z += (rec.cylTo - cyl.rotation.z) * Math.min(1, dt * 14);
     flash.visible = rec.flash > 0;
-    if (flash.visible) S.flashDraws = (S.flashDraws || 0) + 1;
-    if (flash.visible) { const s = 0.7 + Math.random() * 0.7; flash.scale.set(s, s, s * (0.8 + Math.random() * 0.6)); flash.rotation.z = Math.random() * 6.28; }
+    if (flash.visible) { S.flashDraws = (S.flashDraws || 0) + 1; if (!rec.flashRolled) { rec.flashRolled = true; const sc = 0.75 + Math.random() * 0.6; flash.scale.set(sc * (0.85 + Math.random() * 0.3), sc, sc * (0.85 + Math.random() * 0.4)); flash.rotation.z = Math.random() * 6.28; } }
+    else rec.flashRolled = false;
+    smokeTick(performance.now());
     gunScene.environment = scene.environment;
     gunScene.environmentIntensity = scene.environmentIntensity;
   }
@@ -733,7 +789,8 @@ export default function (ctx) {
     const now = performance.now();
     if (!S.held || now - rec.last < 280 || uiOpen()) return false;
     rec.last = now; S.shots++;
-    rec.k = 1; rec.flash = 0.07; rec.hammer = 0; rec.trig = 1;
+    rec.k = 1; rec.flash = 0.04; rec.flashRolled = false; rec.hammer = 0; rec.trig = 1;
+    setTimeout(smokeStart, S.flashHold ? 0 : 40);
     rec.cylTo += Math.PI / 3;
     setTimeout(() => { rec.trig = 0; }, 90);
     setTimeout(() => { if (S.held) rec.hammer = 1; }, 230);     // cocked again for the next one
@@ -757,7 +814,7 @@ export default function (ctx) {
   // ---- sound. The recording goes to the speakers by its own gain (past the page's compressor); the synthesised fallback goes through the page's compressor as before.
   let chain = null, chainAc = null, raw = null, bufs = null, outG = null, decoding = false;
   const echoOn = ctx.arg('gunecho') === null ? ECHO : !/^(0|off|false|no)$/i.test(ctx.arg('gunecho'));
-  const recent = []; S.files = {}; S.sfxFiles = [];
+  const recent = [], voices = []; S.files = {}; S.sfxFiles = [];
   function fetchFiles() {                                    // only when the gun is built (at the desert), only this design's files, no audio context needed yet
     S.sfxFiles = SHOT_POOL[design].map(p => SFX_DIR + p[0] + '.mp3');
     raw = Promise.all(S.sfxFiles.map(u => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(u + ' ' + r.status))));
@@ -785,7 +842,13 @@ export default function (ctx) {
       S.lastFile = name; S.files[name] = (S.files[name] || 0) + 1;
       if (!chain) chain = { noise: noiseBuffer(ac) };
       hammerClick(ac, outG, chain.noise, t, n);
-      recordedShot(ac, outG, bufs[name], t + 0.035, { rate: 1 + (Math.random() * 2 - 1) * RATE_SPREAD, echo: echoOn, n }); S.lastSound = 'recording';
+      // each shot is its own voice (its own gain), left to ring to its end. Past VOICES overlapping, the oldest is faded over 80 ms, never stopped dead.
+      const rate = 1 + (Math.random() * 2 - 1) * RATE_SPREAD, vg = n(ac.createGain()); vg.connect(outG);
+      recordedShot(ac, vg, bufs[name], t + 0.035, { rate, echo: echoOn, n });
+      for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end < ac.currentTime) voices.splice(i, 1);
+      voices.push({ g: vg, end: t + 0.035 + bufs[name].duration / rate + (echoOn ? ECHOES[ECHOES.length - 1][0] : 0) });
+      while (voices.length > VOICES) { const o = voices.shift(), now = ac.currentTime; o.g.gain.setValueAtTime(1, now); o.g.gain.linearRampToValueAtTime(0, now + FADE_OLD); S.faded = (S.faded || 0) + 1; }
+      S.voices = voices.length; S.lastSound = 'recording';
     } else {
       const bus = ctx.bus(); if (!bus) return;
       if (!chain || !chain.out) chain = makeChain(ac, bus);
@@ -806,8 +869,9 @@ export default function (ctx) {
   // ---- every frame: wake up at the doorway, show the words, follow the camera, move what is moving. Nothing at all runs when it is idle.
   let hintShown = false;
   ctx.tick(dt => {
-    if (S.state === 'idle') { const e = ctx.eye(); if (e.x > NEAR_X && !ctx.inWhite()) build().catch(err => { S.state = 'failed'; S.error = String(err && err.message || err); console.warn('[LAB.1] gun', err); }); return; }
+    if (S.state === 'idle') { const e = ctx.eye(); if (uiOpen()) { S.t0 = 0; return; } const nw = performance.now(); if (!S.t0) S.t0 = nw; if (nw - S.t0 > GRACE_MS && e.x > NEAR_X && !ctx.inWhite()) build().catch(err => { S.state = 'failed'; S.error = String(err && err.message || err); console.warn('[LAB.1] gun', err); }); return; }
     if (!built) return;
+    if (!S.audioTried && ctx.soundOn()) { S.audioTried = true; ensureAudio(); }      // decode the recording before the first shot can be fired
     const now = performance.now();
     if (fall.on) fallTick(now);
     if (holes.fading.length || holes.list.length) holesTick(now);
@@ -855,7 +919,7 @@ export default function (ctx) {
     return r && r.hit ? { gap: pv.y - r.hit.point.y, lowest: { x: pv.x, y: pv.y, z: pv.z }, surface: { x: r.hit.point.x, y: r.hit.point.y, z: r.hit.point.z }, object: r.hit.object.name || (r.hit.object.parent && r.hit.object.parent.name) || '' } : null;
   }
   L.gunApi = {
-    pickUp, drop, putBack: drop, fire, aimed, near, clearHoles, contactGap, toRest,
+    pickUp, drop, putBack: drop, fire, playShot: shot, flashHold: v => { S.flashHold = !!v; if (v) rec.flash = 1; else rec.flash = 0; }, aimed, near, clearHoles, contactGap, toRest,
     parts: () => { const m = new Set(), mat = new Set(); gun && gun.traverse(o => { if (o.isMesh) { m.add(o); mat.add(o.material); } }); return { meshes: m.size, materials: mat.size }; },
     rest: () => S.rest, at: () => at.clone(), gun: () => gun, holder: () => holder, gunScene: () => gunScene,
     holes: () => holes.list.filter(r => !r.fade).map(r => ({ x: r.x, y: r.y, z: r.z, nx: r.nx, ny: r.ny, nz: r.nz, kind: r.kind })),
