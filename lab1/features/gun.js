@@ -162,6 +162,7 @@ export default function (ctx) {
   const offs = [];                          // everything to undo on dispose
   const on = (t, ev, f, o) => { t.addEventListener(ev, f, o); offs.push(() => t.removeEventListener(ev, f, o)); };
 
+  let kit = null, kitScanT = 0;            // Willy's Revolver: the model with its jade light (L while held)
   let holder = null, gun = null, flash = null, hammer, trig, cyl, muzzle, gunScene = null, built = false, glow = null;
   const rec = { k: 0, hammer: 0, trig: 0, cyl: 0, cylTo: 0, flash: 0, last: -9 };
   const V3 = () => new T.Vector3(), Q = () => new T.Quaternion();
@@ -200,7 +201,7 @@ export default function (ctx) {
   const bPick = touch ? btn('Pick up', 'left:50%;bottom:22%;transform:translateX(-50%);') : null;
   if (bPick) bPick.id = 'lab1-pick';
   // DROP: one small button in the page's own RUN row (#tgls, bottom right), to the left of RUN, in the same style, shown only while the gun is held
-  let bBack = null;
+  let bBack = null, bLight = null;
   if (touch) {
     bPick.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
     bPick.addEventListener('click', e => { e.preventDefault(); pickUp(); });
@@ -210,6 +211,10 @@ export default function (ctx) {
       row.prepend(bBack); offs.push(() => bBack.remove());
       bBack.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
       bBack.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); drop(); });
+      bLight = document.createElement('button'); bLight.type = 'button'; bLight.textContent = 'Light'; bLight.setAttribute('aria-label', 'The revolver\'s light'); bLight.id = 'lab1-light'; bLight.style.display = 'none';
+      row.prepend(bLight); offs.push(() => bLight.remove());
+      bLight.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+      bLight.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); kitLight(); });
     }
   }
   // phones: a short tap anywhere on the picture fires (under 10 px of travel, under half a second; not on a button or the joystick; a tap on a painting near enough to open
@@ -267,10 +272,10 @@ export default function (ctx) {
     return null;
   }
   // meshes whose footprint overlaps a box on the ground, for the resting-place search
-  function meshesNear(x0, x1, z0, z1) {
+  function meshesNear(x0, x1, z0, z1, any = false) {
     const out = [];
     scene.traverse(o => {
-      if (!o.isMesh || art(o) || isMine(o) || !shown(o) || !solidMat(Array.isArray(o.material) ? o.material[0] : o.material)) return;
+      if (!o.isMesh || isMine(o) || !shown(o) || (!any && (art(o) || !solidMat(Array.isArray(o.material) ? o.material[0] : o.material)))) return;
       const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
       const b = g.boundingBox, e = o.matrixWorld.elements;
       let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9;
@@ -282,6 +287,16 @@ export default function (ctx) {
     });
     return out;
   }
+  // what the jade light may land on: the solid things and pictures within 8 m, and the glass (the beam ends on glass). Looked up again a few times a second while the light is on.
+  function kitScan() {
+    const e = ctx.eye(), surfaces = [], windows = [];
+    for (const o of meshesNear(e.x - 8, e.x + 8, e.z - 8, e.z + 8, true)) {
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (glassy(m, o)) windows.push(o); else if (art(o) || solidMat(m)) surfaces.push(o);
+    }
+    kit.setScene({ surfaces, windows }); S.kitList = surfaces.length + windows.length;
+  }
+  function kitLight(v) { if (!kit || !S.held) return; kit.power(v === undefined ? !kit.state().on : v); kitScanT = 0; S.laser = kit.state().on; if (bLight) bLight.classList.toggle('on', S.laser); }
   const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 
   // ---- building: the gun, its resting place, the bullet-hole pool and the glow, spread over frames, only when the visitor is at the doorway
@@ -289,10 +304,15 @@ export default function (ctx) {
   async function build() {
     S.state = 'loading';
     const t0 = performance.now();
-    const mod = await import('../props/LAB1-Desert.js');
-    await frame();
     const t1 = performance.now();
-    gun = mod.buildGun(T, { design });
+    if (design === 'rifle') { const mod = await import('../props/LAB1-Desert.js'); await frame(); gun = mod.buildGun(T, { design }); }
+    else {
+      // Willy's Revolver (Dec 17): the model and its jade light come together. Held is "drawn": L shows the jade arc and its dot on what it points at.
+      // Not held, L stays the page's own flashlight, which this module never touches.
+      const mod = await import('../props/Willys-Lights.js'); await frame();
+      kit = mod.createRevolver(T, { holstered: true, maxDistance: 8 });
+      gun = kit.model; kit.marker.userData.lab1 = true; scene.add(kit.marker);
+    }
     gun.name = 'LAB1-gun-model';
     S.buildMs = Math.round(performance.now() - t1);
     await frame();
@@ -316,7 +336,7 @@ export default function (ctx) {
     holder.updateMatrixWorld(true);
     const all = [], v = V3();
     gun.traverse(m => {
-      if (!m.isMesh || m.visible === false || (m.material && m.material.name === 'Jade')) return;
+      if (!m.isMesh || m.visible === false || (m.material && m.material.name === 'Jade') || (m.parent && m.parent.name === 'hologram')) return;
       const p = m.geometry.attributes.position;
       for (let i = 0; i < p.count; i += 4) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); all.push(v.x, v.y, v.z); }
     });
@@ -719,9 +739,10 @@ export default function (ctx) {
     holder.position.set(0, 0, 0); holder.quaternion.identity(); holder.scale.setScalar(1);
     gun.position.set(0, 0, 0); gun.rotation.set(0, 0, 0);
     glow.visible = false;
+    if (kit) kit.setHolstered(false);
     rec.hammer = 1; rec.k = 0; rec.trig = 0;      // hammer cocked in hand
     if (touch) { fit.x = 0.1; fit.y = -0.12; fit.z = -0.45; fit.snap = 10; }
-    say(touch ? 'Tap to fire' : 'Click to fire. U drops it', 3000);
+    say(touch ? 'Tap to fire' : (kit ? 'Click to fire. L lights it. U drops it' : 'Click to fire. U drops it'), 3400);
     ensureAudio();
     return true;
   }
@@ -752,6 +773,7 @@ export default function (ctx) {
     const rx = -hz, rz = hx, barrelYaw = Math.atan2(-rx, -rz);
     const end = endPose(floorY, barrelYaw);
     // leave the hand
+    if (kit) { kitLight(false); kit.setHolstered(true); kit.setScene(); }
     gunScene.remove(holder); scene.add(holder); holder.scale.setScalar(1);
     gun.position.set(0, 0, 0); gun.quaternion.identity();
     holder.updateMatrixWorld(true);
@@ -765,6 +787,7 @@ export default function (ctx) {
     return true;
   }
   function toRest() {
+    if (kit) { kitLight(false); kit.setHolstered(true); kit.setScene(); }
     S.held = false; S.dropping = false; fall.on = false; S.state = 'ready'; S.where = 'rest';
     if (holder.parent === gunScene) gunScene.remove(holder);
     if (holder.parent !== scene) scene.add(holder);
@@ -936,6 +959,10 @@ export default function (ctx) {
     if (S.state === 'ready' && !S.held && (document.pointerLockElement || lockRefused) && pickUp()) { e.stopImmediatePropagation(); e.preventDefault(); return; }
     if (S.held && canFire()) { fire(); e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
+  on(window, 'keydown', e => {                                            // L while the revolver is held is its jade light, not the page's flashlight
+    if (!kit || !S.held || e.code !== 'KeyL' || uiOpen() || ctx.inWhite()) return;
+    if (kit.handleKey(e)) { e.stopImmediatePropagation(); kitScanT = 0; S.laser = kit.state().on; }
+  }, true);
   on(window, 'keydown', e => {
     if (e.code === KEY_DROP && !e.repeat && !uiOpen() && !(e.target && e.target.closest && e.target.closest('input,textarea'))) drop();
   });
@@ -963,8 +990,9 @@ export default function (ctx) {
         const sc = Math.min(1.5, 0.5 + 0.11 * dd); glow.scale.set(sc, sc, 1); glow.material.opacity = Math.min(0.75, 0.28 + 0.14 * dd);
       }
     }
-    if (S.held) { if (bBack) bBack.style.display = ctx.inWhite() ? 'none' : ''; if (bPick) bPick.style.display = 'none'; return; }
-    if (bBack) bBack.style.display = 'none';
+    if (S.held && kit && ctx.inWhite() && kit.state().on) kitLight(false);
+    if (S.held) { if (bBack) bBack.style.display = ctx.inWhite() ? 'none' : ''; if (bLight) bLight.style.display = ctx.inWhite() || !kit ? 'none' : ''; if (bPick) bPick.style.display = 'none'; return; }
+    if (bBack) bBack.style.display = 'none'; if (bLight) bLight.style.display = 'none';
     const a = !uiOpen() && aimed();
     if (bPick) bPick.style.display = a ? 'block' : 'none';
     else if (a && !hintShown) { hintShown = true; say('Click to pick up', 1800); }
@@ -973,7 +1001,8 @@ export default function (ctx) {
   });
   ctx.onRender((camera2, sc, render, when) => {
     if (!S.held || ctx.inWhite()) return;
-    if (when === 'before') { follow(Math.min(0.1, (performance.now() - (S.lastDraw || performance.now())) / 1e3)); S.lastDraw = performance.now(); return; }
+    if (when === 'before' && kit && kit.state().on) { const nw = performance.now(); if (nw - kitScanT > 400) { kitScanT = nw; kitScan(); } }
+    if (when === 'before') { follow(Math.min(0.1, (performance.now() - (S.lastDraw || performance.now())) / 1e3)); S.lastDraw = performance.now(); if (kit) { holder.updateMatrixWorld(true); kit.update(); } return; }
     const ac = rn.autoClear;
     rn.autoClear = false; rn.clearDepth();
     try { render(gunScene, camera2); } finally { rn.autoClear = ac; }
@@ -981,7 +1010,7 @@ export default function (ctx) {
 
   L.gunDispose = () => {
     for (const f of offs.splice(0)) f();
-    for (const o of [holder, glow, fx]) o && o.parent && o.parent.remove(o);
+    for (const o of [holder, glow, fx, kit && kit.marker]) o && o.parent && o.parent.remove(o);
     S.state = 'disposed';
   };
   // for the tests and for looking: where it rests, how well it touches, the holes, and the same actions the keys make
@@ -993,7 +1022,7 @@ export default function (ctx) {
     return r && r.hit ? { gap: pv.y - r.hit.point.y, lowest: { x: pv.x, y: pv.y, z: pv.z }, surface: { x: r.hit.point.x, y: r.hit.point.y, z: r.hit.point.z }, object: r.hit.object.name || (r.hit.object.parent && r.hit.object.parent.name) || '' } : null;
   }
   L.gunApi = {
-    pickUp, drop, putBack: drop, fire, heldRect: () => { if (!measureRect()) return null; return { ...fitRect }; }, fit: () => ({ ...fit }), playShot: shot, flashHold: v => { S.flashHold = !!v; if (v) rec.flash = 1; else rec.flash = 0; }, aimed, near, clearHoles, contactGap, toRest,
+    pickUp, drop, putBack: drop, fire, light: kitLight, kit: () => kit, heldRect: () => { if (!measureRect()) return null; return { ...fitRect }; }, fit: () => ({ ...fit }), playShot: shot, flashHold: v => { S.flashHold = !!v; if (v) rec.flash = 1; else rec.flash = 0; }, aimed, near, clearHoles, contactGap, toRest,
     parts: () => { const m = new Set(), mat = new Set(); gun && gun.traverse(o => { if (o.isMesh) { m.add(o); mat.add(o.material); } }); return { meshes: m.size, materials: mat.size }; },
     rest: () => S.rest, at: () => at.clone(), gun: () => gun, holder: () => holder, gunScene: () => gunScene,
     holes: () => holes.list.filter(r => !r.fade).map(r => ({ x: r.x, y: r.y, z: r.z, nx: r.nx, ny: r.ny, nz: r.nz, kind: r.kind })),
