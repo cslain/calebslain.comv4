@@ -67,10 +67,6 @@ export async function loadRealPad() {
   swap(`padOpening.warm();`, ``, 'warm');
   swap(`padOpening.release();`, ``, 'release');   // the demo keeps its own kept dial picture   // the demo builds its own halo (prewarm)
   if (!document.getElementById('codeis')) { const e = document.createElement('span'); e.id = 'codeis'; e.hidden = false; e.style.display = 'none'; document.body.append(e); }   // the pad shows its code hint only when the page says every piece is found; the demo says so
-  swap(`function solvedFx(s,t){const HW=Wc/2-44,br=Math.sin(t*1.2),hit=Math.exp(-(((s-.07)/.06)**2));\n  fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s));`,
-       `function solvedFx(s,t){const __v=HOOK.opening(s,t,{x,cv,Wc,Hc,rings,CXd,CYd,CG,CY0,cglyph,glowText,hk,eMove});if(__v){if(__v.hold)return;s=__v.s}const HW=Wc/2-44,br=Math.sin(t*1.2),hit=__v?0:Math.exp(-(((s-.07)/.06)**2));\n  if(!__v){fRule(496,HW,.35*(1-sg(0,.22,s)));fPill(1-sg(0,.18,s));fSlot(1-sg(.02,.2,s))}`, 'opening');
-  swap(`fa=1-sg(.04,.42,s);`, `fa=__v?0:1-sg(.04,.42,s);`, 'dial rush');
-  swap(`fKanji('錠',1-sg(0,.18,s),zk,30,14);`, `if(!__v)fKanji('錠',1-sg(0,.18,s),zk,30,14);`, 'lock character');
   swap(`since=(performance.now()-resT)/1000;`, `since=HOOK.clock?HOOK.clock((performance.now()-resT)/1000):(performance.now()-resT)/1000;`, 'clock');
   const head = [one(/^const GCELL=\{\};function glyphCell\(/, 'glyphCell'), one(/^function drawGlyph\(/, 'drawGlyph'), one(/^const TAU=Math\.PI\*2,G=/, 'TAU and G'),
     one(/^const sm=\(/, 'sm'), one(/^const wrap=/, 'wrap'), one(/^const BR_LINES=.*JFONT=/, 'JFONT'), one(/^const KPW=.*CODE=\[/, 'CODE'), one(/^const PAD_CODE=/, 'PAD_CODE')];
