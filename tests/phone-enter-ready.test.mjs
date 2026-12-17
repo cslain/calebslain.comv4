@@ -103,13 +103,15 @@ function whoRan(prof, a, b) {
   const top = (o, k) => Object.entries(o).filter(([n]) => !/^\((idle|root)\)$/.test(n)).sort((x, y) => y[1] - x[1]).slice(0, k).map(([n, v]) => `${n} ${Math.round(v)}`);
   return { self: top(self, 4), incl: top(incl, 8) };
 }
-// one-time work: named functions that ran in 3 stretches or fewer in the window (a builder, a start-up, a handler, not the per-frame code), with their longest stretch
+// one-time work: named functions that ran in 3 stretches or fewer in the window (a builder, a start-up, a handler, not the per-frame code), with their longest stretch; a stretch over 3 s is the frame loop with no pause in it, which the frame-gap limit judges
 function oneTime(prof, a, b) {
   const nodes = new Map(prof.nodes.map(n => [n.id, n])), parent = new Map(), names = new Map();
   for (const n of prof.nodes) for (const c of n.children || []) parent.set(c, n.id);
   const stack = id => { let r = names.get(id); if (r) return r; r = new Set(); for (let k = id; k; k = parent.get(k)) { const f = nodes.get(k).callFrame.functionName; if (f && !/^\(/.test(f)) r.add(f); } names.set(id, r); return r; };
   const open = new Map(), runs = new Map(); let t = profT0, prevT = t;
-  const close = (f, end) => { const o = open.get(f); open.delete(f); if (!runs.has(f)) runs.set(f, []); runs.get(f).push(end - o); };
+  // native work the profiler files under "(program)" splits one call into pieces, so stretches of the same function less than 150 ms apart are one run
+  const lastEnd = new Map();
+  const close = (f, end) => { const o = open.get(f); open.delete(f); if (!runs.has(f)) runs.set(f, []); const r = runs.get(f); if (lastEnd.has(f) && o - lastEnd.get(f) < 150 && r.length) r[r.length - 1] += end - lastEnd.get(f); else r.push(end - o); lastEnd.set(f, end); };
   for (let i = 0; i < prof.samples.length; i++) {
     prevT = t; t += prof.timeDeltas[i] / 1000;
     if (t < a || t > b) continue;
@@ -118,7 +120,7 @@ function oneTime(prof, a, b) {
     for (const f of cur) if (!open.has(f)) open.set(f, prevT);
   }
   for (const f of [...open.keys()]) close(f, t);
-  return [...runs.entries()].filter(([, r]) => r.length <= 3).map(([f, r]) => [f, Math.round(Math.max(...r)), r.length]).sort((x, y) => y[1] - x[1]).slice(0, 8);
+  return [...runs.entries()].filter(([, r]) => r.length <= 3 && Math.max(...r) < 3000).map(([f, r]) => [f, Math.round(Math.max(...r)), r.length]).sort((x, y) => y[1] - x[1]).slice(0, 8);
 }
 const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 
