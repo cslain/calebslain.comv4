@@ -206,6 +206,17 @@ test('lab1: the gun code loads only when its switch is on; the live page and lab
   assert.match(g, /ctx\.arg\('gun'\) === 'rifle'/);
 });
 
+test('lab1 gun sound: the recordings and their source note are in lab1/props/sfx, SHOT_POOL names files that exist, echo off by default with ?gunecho, nothing from the old files is left', () => {
+  const g = read('lab1/features/gun.js'), src = read('lab1/props/sfx/SOURCE.md');
+  for (const f of ['pistol-45-1', 'pistol-45-2', 'revolver-38-1', 'revolver-38-2', 'rifle-winchester-1', 'rifle-winchester-2']) assert.ok(exists('lab1/props/sfx/' + f + '.mp3'), f + ' is missing');
+  assert.ok(!/(near|far)\.mp3/.test(g + src) && !exists('lab1/props/sfx/revolver-near.mp3'), 'the old near and far files are still named or present');
+  assert.match(src, /The Free Firearm Sound Library/); assert.match(src, /CC0/); assert.match(src, /V_22P/); assert.match(src, /L_17P/);
+  assert.match(src, /Cut to one shot, fixed gain, no other processing/);
+  assert.match(g, /const SHOT_POOL = \{ revolver: \[\['pistol-45-1', 0\.4\], \['pistol-45-2', 0\.4\], \['revolver-38-2', 0\.2\]\], rifle: \[\['rifle-winchester-1', 1\]\] \}/);
+  assert.match(src, /A_34P/); assert.match(src, /A_42P/); assert.ok(/ctx\.arg\('gunecho'\)/.test(g));
+  assert.match(g, /const ECHO = false/); assert.match(g, /const ECHOES = \[\[0\.42, 0\.26, 2200\], \[0\.95, 0\.11, 1200\]\]/);
+  assert.match(g, /RATE_SPREAD = 0\.02/);
+});
 // docs/todo.md row 23: Space hops, C crouches, Return or P open the portfolio view, Shift+P is the lab radio. Rendering check: tests/jump-crouch.test.mjs.
 test('lab keys: Space hops, C crouches, Return or P open the portfolio view, the radio is Shift+P, the hint bar says so', () => {
   const s = read('lab/index.html');

@@ -118,9 +118,9 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     assert.equal(s.st, 'ready', s.err);
     assert.deepEqual(s.parts, { meshes: 6, materials: 3 });
     assert.ok(s.buildMs < 250, `building the model took ${s.buildMs} ms in one step`);
-    // the sounds: only this design's two files, only now
+    // the sounds: only this design's three files (about 255 KB), only now
     await page.waitForTimeout(1500);
-    assert.deepEqual(sfx().sort(), ['lab1/props/sfx/revolver-far.mp3', 'lab1/props/sfx/revolver-near.mp3'], 'the sound files fetched at the desert: ' + sfx());
+    assert.deepEqual(sfx().sort(), ['lab1/props/sfx/pistol-45-1.mp3', 'lab1/props/sfx/pistol-45-2.mp3', 'lab1/props/sfx/revolver-38-2.mp3'], 'the sound files fetched at the desert: ' + sfx());
     // RESTING: in contact with a real surface, under 1 cm; it is on the rock, not a made-up stone
     const rest = await ev(() => ({ gap: window.LAB1.gunApi.contactGap(), onRock: window.LAB1.gun.restOnRock, made: window.__T('Ft.scene.children.filter(c=>/LAB1-stone/.test(c.name)).length') }));
     assert.ok(rest.gap && Math.abs(rest.gap.gap) < 0.01, 'the gun does not touch the surface under it: ' + JSON.stringify(rest));
@@ -166,10 +166,10 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     assert.ok(view.inHeldScene && !view.inMainScene, JSON.stringify(view));
     assert.ok(view.x > 0.05 && view.x < 0.9 && view.y < -0.05 && view.y > -0.95 && view.z < 1, 'the held gun is not at the lower right of the view: ' + JSON.stringify(view));
     await shot('gun-2-in-hand');
-    // fire once: the recorded shot is decoded (two buffers) and a shot starts a buffer source
-    await page.waitForFunction(() => window.LAB1.gun.sfxDecoded === 2 || window.LAB1.gun.sfxError, null, { timeout: 60_000, polling: 250 });
+    // fire once: the recorded shot is decoded (one buffer) and a shot starts a buffer source
+    await page.waitForFunction(() => window.LAB1.gun.sfxDecoded === 3 || window.LAB1.gun.sfxError, null, { timeout: 60_000, polling: 250 });
     assert.equal(await ev(() => window.LAB1.gun.sfxError || null), null, 'the sound files did not decode');
-    assert.equal(await ev(() => window.LAB1.gun.sfxDecoded), 2);
+    assert.equal(await ev(() => window.LAB1.gun.sfxDecoded), 3);
     const a0 = await ev(() => ({ n: window.__aud.n, src: window.__aud.src }));
     const open0 = await ev(() => document.getElementById('modal').hidden);
     await ev(() => window.LAB1.gunApi.clearHoles());
@@ -180,8 +180,9 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     const f = await ev(() => ({ shots: window.LAB1.gun.shots, nodes: window.LAB1.gun.lastNodes, made: window.__aud.n, src: window.__aud.src, flash: window.LAB1.gun.flashDraws, state: window.LAB1.gun.state, modal: document.getElementById('modal').hidden, sound: window.LAB1.gun.lastSound, hit: window.LAB1.gun.lastHit }));
     assert.equal(f.shots, 1);
     assert.equal(f.sound, 'recording', 'the shot did not use the recording');
-    assert.ok(f.src - a0.src >= 3, `a shot started ${f.src - a0.src} buffer sources (hammer, near, far expected)`);
-    assert.ok(f.nodes >= 8 && f.made - a0.n >= 8, `the shot made ${f.nodes} sound nodes (${f.made - a0.n} seen on the context)`);
+    assert.ok(['pistol-45-1', 'pistol-45-2', 'revolver-38-2'].includes(await ev(() => window.LAB1.gun.lastFile)), 'the shot played a file outside the pool');
+    assert.ok(f.src - a0.src >= 2, `a shot started ${f.src - a0.src} buffer sources (hammer and shot expected; echo is off)`);
+    assert.ok(f.nodes >= 5 && f.made - a0.n >= 5, `the shot made ${f.nodes} sound nodes (${f.made - a0.n} seen on the context)`);
     assert.ok(f.flash >= 1, 'the muzzle flash was never drawn');
     assert.equal(f.state, 'held'); assert.equal(f.modal, open0, 'firing opened a page');
     await shot('gun-3-fired');
@@ -217,6 +218,8 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     await page.waitForTimeout(900);
     const n45 = await ev(() => ({ live: window.LAB1.gunApi.holes().length, all: window.LAB1.gunApi.allHoles() }));
     assert.ok(maxLive <= 40 && n45.live <= 40 && n45.all <= 40, '45 shots left too many holes: ' + JSON.stringify({ maxLive, ...n45 }));
+    const used = await ev(() => window.LAB1.gun.files);
+    assert.deepEqual(Object.keys(used).sort(), ['pistol-45-1', 'pistol-45-2', 'revolver-38-2'], 'over 46 shots not every file in the pool was used: ' + JSON.stringify(used));
     assert.equal(n45.live, 40, 'a full pool should hold 40: ' + JSON.stringify(n45));
     await E.frames(3); const full = await calls();
     assert.ok(full - base <= 2, `40 holes cost ${full - base} more draw calls (${base} to ${full})`);

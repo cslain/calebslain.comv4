@@ -4,10 +4,18 @@
 // ?gun=0 off, ?gun=rifle the alternate design (only the chosen design is built). Nothing is fetched, built or compiled until the visitor is
 // in the desert doorway (x > 7.3); the hall never pays for it.
 //
-// The report is a real recording (CC0, lab1/props/sfx/SOURCE.md): the near file at the shot, the far file a little later and quieter as the echo off the
-// mesa. If a file cannot be loaded the report is synthesised in code instead (see "THE REPORT"). Files are fetched only at the desert, only the chosen design's.
-const SFX = { revolver: ['lab1/props/sfx/revolver-near.mp3', 'lab1/props/sfx/revolver-far.mp3'], rifle: ['lab1/props/sfx/rifle-near.mp3', 'lab1/props/sfx/rifle-far.mp3'] };
-const FAR_DELAY = 0.35, FAR_GAIN = 0.35, FAR_LOWPASS = 2800, RATE_SPREAD = 0.03;
+// The report is a real recording (CC0, lab1/props/sfx/SOURCE.md), played as it is: no synthesised layer on its start. It goes straight to the speakers, past the
+// page's compressor (the compressor, threshold minus 16 dB, ratio 5, would flatten a shot recorded at minus 1 dB and change its attack). The visitor's M key is
+// honoured: nothing is played while sound is off. Two quiet echoes follow (ECHO). If the file cannot be loaded, a synthesised report (below) is used instead.
+// Fetched only at the desert, only the chosen design's files (revolver: three files, about 255 KB).
+const SFX_DIR = 'lab1/props/sfx/';
+// Slain's pick for the revolver (Dec 17): the two .45 takes about 40 percent each, the .38 second microphone about 20 percent, picked at random per shot, never the same file three times running.
+// The rifle has one file. Other takes in the folder (revolver-38-1, rifle-winchester-2) are not used.
+const SHOT_POOL = { revolver: [['pistol-45-1', 0.4], ['pistol-45-2', 0.4], ['revolver-38-2', 0.2]], rifle: [['rifle-winchester-1', 1]] };
+const ECHO = false;                                                             // the same file again, later, quieter and darker; off by default, ?gunecho=1 turns it on
+const ECHOES = [[0.42, 0.26, 2200], [0.95, 0.11, 1200]];                        // [seconds later, gain, low-pass Hz]
+export const SHOT_GAIN = 0.9;                                                   // fixed level of the whole shot: the files decode to a peak of 1.05 (mp3 overshoot of a minus 1 dB cut), this keeps the mix under full scale
+const RATE_SPREAD = 0.02;                                                       // playback rate varies by plus or minus 2 percent from shot to shot
 const ROCK = { x: 10.42, z: 4.32 };         // the sandstone boulder east of the doorway: its crown is the resting place (found again by raycast at build time)
 const NEAR_X = 7.3;                         // start building when the visitor is this far east (the doorway)
 const REACH = 2.4;                          // metres to pick up
@@ -105,16 +113,32 @@ export function synthShot(ac, chain, t, n = x => x) {
     const s = src(0, T0 + dt, 0.01, 0.6 + dt), b = filt('bandpass', f, 3), g = gain(0); env(g, T0 + dt, v, 0.012, 0.0005); s.connect(b); b.connect(g); g.connect(close);
   }
 }
-// the recorded shot: near at t (rate varied a little so repeats differ), far a little later, quieter and darker, as the echo off the mesa
-export function sampleShot(ac, chain, bufs, t, n = x => x, rate = 1) {
-  chain.mode(true);
-  const [near, far] = bufs;
-  const s = n(ac.createBufferSource()); s.buffer = near; s.playbackRate.value = rate; const g = n(ac.createGain()); g.gain.value = 0.9; s.connect(g); g.connect(chain.input); s.start(t);
-  if (far) {
-    const f = n(ac.createBufferSource()); f.buffer = far; f.playbackRate.value = rate;
-    const lp = n(ac.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.value = FAR_LOWPASS;
-    const fg = n(ac.createGain()); fg.gain.value = FAR_GAIN; f.connect(lp); lp.connect(fg); fg.connect(chain.input); f.start(t + FAR_DELAY);
-  }
+// which file: weighted at random, but never the same one three times running (`last` holds the previous names, newest last)
+export function pickShot(pool, last, rnd = Math.random) {
+  let list = pool;
+  if (last.length >= 2 && last[last.length - 1] === last[last.length - 2]) { const l = pool.filter(p => p[0] !== last[last.length - 1]); if (l.length) list = l; }
+  let r = rnd() * list.reduce((a, p) => a + p[1], 0);
+  for (const p of list) { r -= p[1]; if (r < 0) return p[0]; }
+  return list[list.length - 1][0];
+}
+// the recorded shot: the file at t, then (if ECHO) the same file again 0.42 s later at 26 percent through a 2.2 kHz low-pass and 0.95 s later at 11 percent through 1.2 kHz.
+// `out` is where it goes (the speakers' gain). Exported so an OfflineAudioContext can render the same mix to a file.
+export function recordedShot(ac, out, buf, t, { rate = 1, echo = ECHO, n = x => x } = {}) {
+  const play = (at, g, lp) => {
+    const s = n(ac.createBufferSource()); s.buffer = buf; s.playbackRate.value = rate;
+    let tail = s;
+    if (lp) { const f = n(ac.createBiquadFilter()); f.type = 'lowpass'; f.frequency.value = lp; tail.connect(f); tail = f; }
+    if (g !== 1) { const gg = n(ac.createGain()); gg.gain.value = g; tail.connect(gg); tail = gg; }
+    tail.connect(out); s.start(at);
+  };
+  play(t, 1, 0);
+  if (echo) for (const [d, g, lp] of ECHOES) play(t + d, g, lp);
+}
+// the hammer falling, a moment before the shot: a dry tick, close
+export function hammerClick(ac, out, noise, t, n = x => x) {
+  const s = n(ac.createBufferSource()); s.buffer = noise; const b = n(ac.createBiquadFilter()); b.type = 'bandpass'; b.frequency.value = 2600; b.Q.value = 2.5;
+  const g = n(ac.createGain()); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.0005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.009);
+  s.connect(b); b.connect(g); g.connect(out); s.start(t, 0.31, 0.012);
 }
 export function thud(ac, bus, t, v = 1, n = x => x) {                       // the gun landing
   const o = n(ac.createOscillator()); o.type = 'sine'; o.frequency.setValueAtTime(105, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1);
@@ -601,7 +625,7 @@ export default function (ctx) {
     glow.visible = false;
     rec.hammer = 1; rec.k = 0; rec.trig = 0;      // hammer cocked in hand
     say(touch ? 'Tap FIRE. DROP puts it down' : 'Click to fire. U drops it', 4200);
-    ensureChain();
+    ensureAudio();
     return true;
   }
 
@@ -730,34 +754,43 @@ export default function (ctx) {
     if (rcd) { S.lastHit = 'hole'; burst(rcd, rcd.kind === 0 && r.hit.point.y < 1.2 && Math.abs(rcd.ny) > 0.8); }
   }
 
-  // ---- sound: through the page's own AudioContext, compressor and M key
-  let chain = null, chainAc = null, raw = null, bufs = null, decoding = false;
-  function fetchFiles() {                                    // only when the gun is built (at the desert), only this design's two files, no audio context needed yet
-    raw = Promise.all(SFX[design].map(u => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(u + ' ' + r.status))));
+  // ---- sound. The recording goes to the speakers by its own gain (past the page's compressor); the synthesised fallback goes through the page's compressor as before.
+  let chain = null, chainAc = null, raw = null, bufs = null, outG = null, decoding = false;
+  const echoOn = ctx.arg('gunecho') === null ? ECHO : !/^(0|off|false|no)$/i.test(ctx.arg('gunecho'));
+  const recent = []; S.files = {}; S.sfxFiles = [];
+  function fetchFiles() {                                    // only when the gun is built (at the desert), only this design's files, no audio context needed yet
+    S.sfxFiles = SHOT_POOL[design].map(p => SFX_DIR + p[0] + '.mp3');
+    raw = Promise.all(S.sfxFiles.map(u => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(u + ' ' + r.status))));
     raw.catch(e => { S.sfxError = String(e); console.warn('[LAB.1] gun sound files not used, synthesised report instead', e); });
   }
-  function ensureChain() {
+  function ensureAudio() {
     if (!ctx.soundOn()) return null;
-    const ac = ctx.audio(), bus = ctx.bus(); if (!ac || !bus) return null;
-    if (!chain || chainAc !== ac) { chain = makeChain(ac, bus); chainAc = ac; bufs = null; decoding = false; }
+    const ac = ctx.audio(); if (!ac) return null;
+    if (chainAc !== ac) { chainAc = ac; chain = null; bufs = null; outG = null; decoding = false; }
+    if (!outG) { outG = ac.createGain(); outG.gain.value = SHOT_GAIN; outG.connect(ac.destination); }
     if (raw && !bufs && !decoding) {                         // decode once
       decoding = true;
-      raw.then(a => Promise.all(a.map(b => new Promise((res, rej) => ac.decodeAudioData(b.slice(0), res, rej))))).then(b => { bufs = b; S.sfxDecoded = b.length; }).catch(e => { S.sfxError = String(e && e.message || e); console.warn('[LAB.1] gun sound decode failed, synthesised report instead', e); });
+      raw.then(a => Promise.all(a.map(b => new Promise((res, rej) => ac.decodeAudioData(b.slice(0), res, rej))))).then(b => { bufs = {}; SHOT_POOL[design].forEach((p, i) => { bufs[p[0]] = b[i]; }); S.sfxDecoded = b.length; }).catch(e => { S.sfxError = String(e && e.message || e); console.warn('[LAB.1] gun sound decode failed, synthesised report instead', e); });
     }
-    return chain;
+    return ac;
   }
   function shot() {
     S.lastNodes = 0;
     if (!ctx.soundOn()) return;
-    const ch = ensureChain(); if (!ch) return;
+    const ac = ensureAudio(); if (!ac) return;
     const n = x => { S.lastNodes++; return x; };
-    const t = chainAc.currentTime + 0.005;
-    // the hammer falls first, close, then the report
+    const t = ac.currentTime + 0.005;
     if (bufs) {
-      { const s = n(chainAc.createBufferSource()); s.buffer = ch.noise; const b = n(chainAc.createBiquadFilter()); b.type = 'bandpass'; b.frequency.value = 2600; b.Q.value = 2.5;
-        const g = n(chainAc.createGain()); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.0005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.009); s.connect(b); b.connect(g); g.connect(ch.close); s.start(t, 0.31, 0.012); }
-      sampleShot(chainAc, ch, bufs, t + 0.035, n, 1 + (Math.random() * 2 - 1) * RATE_SPREAD); S.lastSound = 'recording';
-    } else { synthShot(chainAc, ch, t, n); S.lastSound = 'synth'; }
+      const name = pickShot(SHOT_POOL[design], recent); recent.push(name); if (recent.length > 4) recent.shift();
+      S.lastFile = name; S.files[name] = (S.files[name] || 0) + 1;
+      if (!chain) chain = { noise: noiseBuffer(ac) };
+      hammerClick(ac, outG, chain.noise, t, n);
+      recordedShot(ac, outG, bufs[name], t + 0.035, { rate: 1 + (Math.random() * 2 - 1) * RATE_SPREAD, echo: echoOn, n }); S.lastSound = 'recording';
+    } else {
+      const bus = ctx.bus(); if (!bus) return;
+      if (!chain || !chain.out) chain = makeChain(ac, bus);
+      synthShot(ac, chain, t, n); S.lastSound = 'synth';
+    }
   }
 
   // ---- input
@@ -785,7 +818,12 @@ export default function (ctx) {
       camera.getWorldPosition(cp);
       const d = Math.hypot(at.x - cp.x, at.z - cp.z);
       glow.visible = d < 22 && !ctx.inWhite() && !fall.on;
-      if (glow.visible) { glow.position.set(at.x, at.y + 0.07, at.z); glow.quaternion.copy(camera.quaternion); }
+      if (glow.visible) {
+        // the halo sits a little behind the gun (seen from the visitor), so the gun is a dark shape against it, never washed out by it; wider and a little brighter the farther away
+        const dx = at.x - cp.x, dz = at.z - cp.z, dl = Math.hypot(dx, dz) || 1, dd = Math.hypot(dl, at.y - cp.y);
+        glow.position.set(at.x + dx / dl * 0.1, at.y + 0.025, at.z + dz / dl * 0.1); glow.quaternion.copy(camera.quaternion);
+        const sc = Math.min(1.5, 0.5 + 0.11 * dd); glow.scale.set(sc, sc, 1); glow.material.opacity = Math.min(0.75, 0.28 + 0.14 * dd);
+      }
     }
     if (S.held) { if (bFire) { bFire.style.display = ctx.inWhite() ? 'none' : 'block'; bBack.style.display = bFire.style.display; } if (bPick) bPick.style.display = 'none'; return; }
     if (bFire) { bFire.style.display = 'none'; bBack.style.display = 'none'; }
