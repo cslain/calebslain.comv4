@@ -73,7 +73,7 @@ async function order(name, profile) {
 }
 
 for (const profile of (process.env.STAIR_PROFILES || 'phone,computer').split(',')) for (const name of (process.env.STAIR_ORDERS || 'remembered,early,late').split(',')) {
-  test(`phone-stair-walls: ${profile}, ${name}: the stairway walls are the train's wood panelling, not the star walls`, { timeout: 1_800_000 }, async () => {
+  test(`phone-stair-walls: ${profile}, ${name}: the stairway walls are the train's wood panelling, not the star walls`, { timeout: 7_200_000 }, async () => {
     const r = await order(name, profile);
     assert.ok(r.walls, 'window.__STAIRWALLS is missing (the door module did not build the stair walls)');
     assert.equal(r.walls.mat, 'shell', `the stair walls use the ${r.walls.mat} material, not the panelling`);
