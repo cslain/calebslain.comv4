@@ -52,6 +52,8 @@ if (targets.includes('phone')) jobs.push(['phone-memory', 'tests/phone-memory.te
 if (targets.includes('phone')) jobs.push(['phone-switches', 'tests/phone-switches.test.mjs', { PORT: String(basePort + 7) }]);
 // The seated piano keys and the piano sign, computer and phone (tests/piano.test.mjs). Lab only; runs with the lab target, one browser at a time.
 if (targets.includes('lab')) jobs.push(['piano', 'tests/piano.test.mjs', { PORT: String(basePort + 8) }]);
+// Jump (Space), crouch (C), Return or P for the portfolio view, Shift+P for the lab radio (docs/todo.md row 23; tests/jump-crouch.test.mjs). Lab only.
+if (targets.includes('lab')) jobs.push(['jump-crouch', 'tests/jump-crouch.test.mjs', { PORT: String(basePort + 17) }]);
 // The lock door and its stairs on a phone: the stairwell picture, the pad's Enter, the door's start (tests/phone-door.test.mjs, Dec 17 iPhone reports).
 if (targets.includes('phone')) jobs.push(['phone-door', 'tests/phone-door.test.mjs', { PORT: String(basePort + 15) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);

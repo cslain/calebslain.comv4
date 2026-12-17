@@ -205,3 +205,21 @@ test('lab1: the gun code loads only when its switch is on; the live page and lab
   assert.ok(/import\('\.\.\/props\/LAB1-Desert\.js'\)/.test(g) && !/^import /m.test(g), 'the model must be a dynamic import inside the build');
   assert.match(g, /ctx\.arg\('gun'\) === 'rifle'/);
 });
+
+// docs/todo.md row 23: Space hops, C crouches, Return or P open the portfolio view, Shift+P is the lab radio. Rendering check: tests/jump-crouch.test.mjs.
+test('lab keys: Space hops, C crouches, Return or P open the portfolio view, the radio is Shift+P, the hint bar says so', () => {
+  const s = read('lab/index.html');
+  assert.ok(!s.includes('(i.code==="KeyC"||i.code==="Space")&&gp()'), 'C or Space still open the portfolio view');
+  assert.ok(s.includes('i.code==="Space"&&!i.repeat&&__hop()'), 'Space does not start the hop');
+  assert.ok(s.includes('xs.has("KeyC")&&!mn?.5:0'), 'C does not drive the crouch');
+  assert.ok(/i\.code==="Enter"&&!__jcGuard\(i,1\)\|\|i\.code==="KeyP"&&!i\.shiftKey/.test(s), 'Return and P (without Shift) do not open the portfolio view');
+  assert.ok(s.includes('i.code==="Enter"&&!__jcGuard(i,1)&&i.preventDefault()'), 'Return is not kept from clicking the button the portfolio view focuses (it opened and closed at once)');
+  assert.ok(s.includes('i.code==="KeyP"&&i.shiftKey&&__LAB&&__radPanel()'), 'the lab radio panel is not on Shift+P');
+  assert.ok(s.includes('e.code==="KeyP"&&e.shiftKey&&__radPanel()'), 'the radio panel\'s own P key is not Shift+P');
+  assert.ok(!/KeyC"\|\|i\.code==="Space"\)&&Xh\(\)/.test(s), 'C or Space still close the portfolio view');
+  assert.ok(s.includes('+__jy-__ld-__cr}'), 'the eye height does not take the hop and crouch');
+  const bar = s.slice(s.indexOf('<div id="bar">'), s.indexOf('<button id="resume"'));
+  assert.ok(/<b>Space<\/b> hop/.test(bar) && /<b>C<\/b> crouch/.test(bar) && /<b>P<\/b> portfolio/.test(bar), 'the hint bar does not list Space, C and P');
+  assert.ok(!/id="catalogue"[^>]*\(Space\)/.test(s), 'the Portfolio view button still says Space');
+  assert.ok(read('lab1/features/gun.js').includes("'KeyU'"), 'the gun\'s put-down key moved off U');
+});

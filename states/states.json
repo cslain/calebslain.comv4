@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-1045-pre-carriage-memory",
-  "label": "pre carriage memory",
-  "note": "Lab before the phone piano change: recordings unpacked one note at a time on phones",
-  "date": "Dec 16, 10:45 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1216-1147-pre-clue-line",
   "label": "pre clue line",
   "note": "before shortening the pieces-left line",
@@ -92,6 +84,14 @@
   "label": "pre compile guard",
   "note": "before guarding the shader wait against a lost graphics context",
   "date": "Dec 17, 00:59 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1024-pre-jump-crouch",
+  "label": "pre jump crouch",
+  "note": "before jump, crouch and portfolio keys",
+  "date": "Dec 17, 10:24 Tokyo",
   "commit": "",
   "pin": false
  }
