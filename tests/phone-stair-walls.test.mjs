@@ -5,8 +5,9 @@
 // (cached), so nothing turned them off again. Fixed in lab/worx/doors.js (fitSpace sets them every time; the walls are placed again when the
 // panelling is found after the door opened).
 // Three orders of events, each its own browser, on the phone profile (iPhone 13 shape, touch) and the computer profile, lab page, standing on the stairs after the door is open:
-//   remembered: the door was left open on an earlier visit (localStorage), so it is open from the first frame
+//   remembered: the door was left open on an earlier visit (localStorage) and the address has ?keepdoor=1, so it is open from the first frame
 //   early:      the door is unlocked as soon as the module exists, before the staged start and warm-up have finished
+//   locked:     the old remembered flag is in storage but there is no ?keepdoor=1: the door starts locked, the pad works, then as late
 //   late:       the visitor waits for the staged start, then solves the pad (Enter, then the solved pad) and the door plays its opening
 // Each checks: the stair walls' material is the panelling (not the void's), the void and the neon lines are hidden, and a picture of the wall
 // is wood coloured (warm brown) rather than black and green. Headless Chromium with software rendering, not Safari or an iPhone.
@@ -24,13 +25,13 @@ fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SY = -21.15;
 // facing each stair wall from the middle of the stairs, 0.4 m away (yaw 0 and pi look along z)
-const VIEWS = { wallA: [3.2, SY, 0, -0.15], wallB: [3.2, SY, Math.PI, -0.15] };
+const VIEWS = { wallA: [3.2, SY, 0, -0.15], wallB: [3.2, SY, Math.PI, -0.15], doorface: [0, -19.2, -0.398, 0] };   // doorface: the opened door seen from the train
 
 async function order(name, profile) {
   const mobile = profile === 'phone';
   const srv = await startServer({ root, port: 0 });
-  const env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: 'lab/index.html?at=lockdoor&mute=1', mobile, dpr: +process.env.STAIR_DPR || 0, hook: true, films: false, label: `stair-walls-${profile}-${name}`,
-    onPage: name === 'remembered' ? p => p.addInitScript(() => { try { localStorage.setItem('slain-galleries-door-open', '1'); } catch { } }) : null });
+  const env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: 'lab/index.html?at=lockdoor&mute=1' + (name === 'remembered' ? '&keepdoor=1' : ''), mobile, dpr: +process.env.STAIR_DPR || 0, hook: true, films: false, label: `stair-walls-${profile}-${name}`,
+    onPage: name === 'remembered' || name === 'locked' ? p => p.addInitScript(() => { try { localStorage.setItem('slain-galleries-door-open', '1'); } catch { } }) : null });
   const { page, log } = env;
   const res = { name, profile, shots: {}, pageErrors: log.pageErrors };
   try {
@@ -42,7 +43,11 @@ async function order(name, profile) {
     if (name === 'early') { res.warmWhenUnlocked = await page.evaluate(() => typeof window.__wxWarmMs); await page.evaluate(() => window.__WXH.unlock()); }
     await page.waitForFunction(() => typeof window.__wxWarmMs === 'number', null, { timeout: 900_000, polling: 1000 });   // staged start finished
     await sleep(6000);
-    if (name === 'late') {
+    if (name === 'locked') {   // the flag is in storage but no ?keepdoor=1: the door starts locked and the pad works
+      res.openAtStart = await page.evaluate(() => window.__WXOPEN || 0);
+      assert.ok(res.openAtStart < 0.01, 'the door started open although only the old remembered flag was set (?keepdoor=1 is the only way to keep it)');
+    }
+    if (name === 'late' || name === 'locked') {
       await page.evaluate(() => window.__wxPad()); await sleep(3500);
       await page.evaluate(() => window.__padSolve()); await sleep(4500);
       await page.evaluate(() => document.querySelector('canvas[style*="object-fit"]').dispatchEvent(new PointerEvent('pointerdown', { clientX: 5, clientY: 5, bubbles: true })));
@@ -72,14 +77,14 @@ async function order(name, profile) {
   return res;
 }
 
-for (const profile of (process.env.STAIR_PROFILES || 'phone,computer').split(',')) for (const name of (process.env.STAIR_ORDERS || 'remembered,early,late').split(',')) {
+for (const profile of (process.env.STAIR_PROFILES || 'phone,computer').split(',')) for (const name of (process.env.STAIR_ORDERS || 'remembered,early,late,locked').split(',')) {
   test(`phone-stair-walls: ${profile}, ${name}: the stairway walls are the train's wood panelling, not the star walls`, { timeout: 7_200_000 }, async () => {
     const r = await order(name, profile);
     assert.ok(r.walls, 'window.__STAIRWALLS is missing (the door module did not build the stair walls)');
     assert.equal(r.walls.mat, 'shell', `the stair walls use the ${r.walls.mat} material, not the panelling`);
     assert.equal(r.walls.void, false, 'the star walls (void) are still showing');
     assert.deepEqual(r.walls.neon.filter(Boolean), [], 'green neon edge lines are still showing (' + r.walls.neon.filter(Boolean).length + ' of ' + r.walls.neon.length + ')');
-    for (const [k, s] of Object.entries(r.shots)) assert.ok(s.wood >= WOOD_MIN && s.neon <= NEON_MAX, `${k}: the picture of the wall is not wood coloured: ${JSON.stringify(s)}`);
+    for (const [k, s] of Object.entries(r.shots)) if (k === 'doorface') assert.ok(s.neon <= NEON_MAX, `${k}: green neon or star colours show on the open door: ${JSON.stringify(s)}`); else assert.ok(s.wood >= WOOD_MIN && s.neon <= NEON_MAX, `${k}: the picture of the wall is not wood coloured: ${JSON.stringify(s)}`);
     assert.deepEqual(r.pageErrors, []);
   });
 }
