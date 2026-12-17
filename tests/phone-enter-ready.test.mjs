@@ -59,7 +59,7 @@ test.before(async () => {
       const msg = () => { const m = document.getElementById('loadmsg'), p = document.getElementById('loadpct'); const s = ((m && m.textContent) || '') + ' ' + ((p && p.textContent) || ''); if (s !== (L.msg.length ? L.msg[L.msg.length - 1][1] : null)) L.msg.push([performance.now(), s]); };
       setInterval(msg, 100);
       // clock marks: each is a function with its own name (__m0, __m1, ...) that burns 12 ms, so the sampling profile can be lined up with the page's clock exactly
-      L.marks = []; setInterval(() => { const i = L.marks.length, f = { ['__m' + i]: function () { const t = performance.now(); L.marks.push(t); const e = t + 12; while (performance.now() < e); } }['__m' + i]; f(); }, 1000);
+      L.marks = []; setInterval(() => { const i = L.marks.length, f = new Function('L', 'return function __m' + i + '(){ const t = performance.now(); L.marks.push(t); const e = t + 12; while (performance.now() < e); }')(L); f(); }, 1000);
       document.addEventListener('DOMContentLoaded', () => {
         const b = document.getElementById('enter'), intro = document.getElementById('intro');
         if (!b || !intro) return;
