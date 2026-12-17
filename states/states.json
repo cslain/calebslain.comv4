@@ -24,22 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-2052-pre-gl-loss",
-  "label": "pre gl loss",
-  "note": "before the graphics-loss and app-switching fixes",
-  "date": "Dec 16, 20:52 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1217-0059-pre-compile-guard",
-  "label": "pre compile guard",
-  "note": "before guarding the shader wait against a lost graphics context",
-  "date": "Dec 17, 00:59 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1217-1024-pre-jump-crouch",
   "label": "pre jump crouch",
   "note": "before jump, crouch and portfolio keys",
@@ -100,6 +84,14 @@
   "label": "pre keepdoor",
   "note": "before the door stops being remembered open",
   "date": "Dec 17, 13:46 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1525-pre-phone-diet",
+  "label": "pre phone diet",
+  "note": "before the phone memory diet",
+  "date": "Dec 17, 15:25 Tokyo",
   "commit": "",
   "pin": false
  }
