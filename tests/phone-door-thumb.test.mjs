@@ -65,6 +65,11 @@ test('door still: stands in for the door until the live door is shown, then fade
     const state = await A.page.evaluate(() => { const m = window.__wxThumb.mesh; return { visible: m.visible, parent: !!m.parent, opacity: m.material.opacity, mips: m.material.map.generateMipmaps, minFilter: m.material.map.minFilter, aniso: m.material.map.anisotropy, w: m.material.map.image.width, h: m.material.map.image.height }; });
     console.log('NOTE [door-thumb] the still: ' + JSON.stringify(state));
     assert.ok(state.visible && state.parent && state.opacity === 1, 'the still is not standing in the door');
+    // the wooden stand-in must reach the top of the doorway too: a strip of the leaf's wood on top of it, its top at the tall door's top (2.131 m above the leaf's foot at .008)
+    const wood = await A.page.evaluate(() => { const m = window.__wxThumb.woodPatch; if (!m || typeof m === 'string') return m || 'none'; m.geometry.computeBoundingBox(); return { top: m.position.y + m.geometry.boundingBox.max.y, bottom: m.position.y + m.geometry.boundingBox.min.y, parent: !!m.parent }; });
+    console.log('NOTE [door-thumb] wooden stand-in top strip: ' + JSON.stringify(wood));
+    assert.ok(wood && typeof wood === 'object' && wood.parent, 'no strip of wood above the wooden stand-in door: ' + wood);
+    assert.ok(Math.abs(wood.top - (.008 + 1.962 + .1693)) < .01 && Math.abs(wood.bottom - (.008 + 1.962)) < .01, 'the wooden strip is not between the leaf top and the doorway top: ' + JSON.stringify(wood));
     assert.equal(state.mips, true); assert.equal(state.minFilter, 1008, 'the still is not filtered with mipmaps'); assert.ok(state.aniso >= 1);
   } finally { /* kept open for the comparison below */ }
   await A.browser.close();
@@ -76,6 +81,7 @@ test('door still: stands in for the door until the live door is shown, then fade
     await B.page.waitForFunction(() => window.__WX && window.__WX.cur && window.__wxThumb && window.__wxThumb.gone === true, null, { timeout: 900_000, polling: 1000 });
     const gone = await B.page.evaluate(() => !window.__wxThumb.mesh.parent);
     assert.equal(gone, true, 'the still is still in the scene after the live door is shown');
+    assert.equal(await B.page.evaluate(() => !window.__wxThumb.woodPatch.parent), true, 'the wooden strip is still on the door after the live door is shown');
     await sleep(4000);
     const rectsB = await takePoses(B.page, 'B-live');
     assert.deepEqual(B.log.pageErrors, []);

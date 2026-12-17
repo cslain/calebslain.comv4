@@ -12834,11 +12834,13 @@ let busy=0,tries=0;
 const PHONE='ontouchstart'in window&&navigator.maxTouchPoints>0&&!matchMedia('(pointer: fine)').matches,NEAR=16,PRE=24;
 let want=!PHONE,DP0=null;const LZ=window.__wxLazy={phone:PHONE,near:NEAR,asked:!PHONE,fetched:false};
 const doorDist=()=>{const G=window.__WXG,D=window.__WXD;if(!G||!D)return Infinity;DP0||(DP0=D.getWorldPosition(D.position.clone()));const e=G.eye();return Math.hypot(e.x-DP0.x,e.z-DP0.z)};
+/* Dec 17 (Slain: the door module started 15 s after Enter, a second before he reached the train): on a phone it also starts EARLY ms after Enter, while the visitor is still in the hall, in the small steps it already has, so it is ready before a straight walk to the train (about 12 s) */
+const EARLY=4000;let tIn=0;const early=()=>{if(!document.getElementById('intro')?.classList.contains('gone'))return false;tIn||(tIn=performance.now());return performance.now()-tIn>EARLY};
 let lvEarly=false;
 if(PHONE)window.__wxTick=()=>{if(want||!window.__WXG)return;const d=doorDist();
  if(!lvEarly){lvEarly=true;lvRead().then(L=>{if(window.__WX)return;let done='';try{done=localStorage.getItem(LVA)||''}catch{}lvWorld(L,!!L&&String(L.copied||'')!==done);LZ.levels=!!L}).catch(()=>{})}/* "applied" is written only when the door module has taken the whole block */
  if(d<PRE&&!LZ.fetched){LZ.fetched=true;const us=['./lab/worx/doors.js','./lab/worx/glyphs/glyphs.js','./lab/worx/vault.js'].map(__wxURL);try{us.push(import.meta.resolve('three'),import.meta.resolve('three/addons/utils/BufferGeometryUtils.js'))}catch{}for(const u of us)fetch(u).then(r=>r.arrayBuffer()).catch(()=>{})}
- if(d<NEAR){want=true;LZ.asked=true;LZ.askedAt=performance.now();window.__wxBoot()}};
+ if(d<NEAR||early()){want=true;LZ.asked=true;LZ.askedAt=performance.now();LZ.early=d>=NEAR;window.__wxBoot()}};
 /* An import that has not answered in 20 s counts as failed, so the start-up can try again instead of waiting for ever */
 const imp=(u,ms=2e4)=>Promise.race([import(u),new Promise((_,r)=>setTimeout(()=>setTimeout(()=>r(new Error('no answer in '+ms/1e3+' s')),3e3),ms))]);/* the second, 3 s wait: after a long stall of the page (shader building at the end of loading) the clock has run out but the answer may be waiting in the queue */
 
