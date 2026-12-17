@@ -25,7 +25,7 @@ export async function openPage({ root, base, url, mobile = false, out, allowHost
   const browser = await chromium.launch({ args: ARGS });
   const mem = new Meter(process.pid);   // the browser's processes are children of this one
   const ctx = await browser.newContext(mobile
-    ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }
+    ? { ...devices['iPhone 13'], viewport: { width: 390, height: 844 }, ...(process.env.TEST_MOBILE_DPR ? { deviceScaleFactor: +process.env.TEST_MOBILE_DPR } : {}) }
     : { viewport: VIEWPORT, ...(process.env.TEST_DPR ? { deviceScaleFactor: +process.env.TEST_DPR } : {}) });   // TEST_DPR=0.5: a quarter of the picture memory, for a crowded machine
   // lock: false answers requestPointerLock with a refusal, as a browser may; the page falls back to drag-to-look. Headless Chromium queues
   // mouse events faster than a software-drawn page takes them once the lock is held (+1.9 GB in 30 s measured Dec 16), see tests/README.md.
