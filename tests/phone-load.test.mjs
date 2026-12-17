@@ -35,7 +35,7 @@ test('lab/index.html: data first, films held (fix 1): the five edits are in, onc
   for (const f of ['lab/index.html', 'lab1/index.html']) {
     const lab = read(f), once = (s, why) => assert.equal(lab.split(s).length - 1, 1, `${f}: ${why}`);
     once('window.__filmGate=new Promise(function(r){window.__filmGateOpen=r;setTimeout(r,240000)});window.__dataP=window.__cfetch("data/gallery2.json");window.__dataP.catch(function(){});', 'the first script asks for the data and builds the gate (4 minute fallback; the early request is marked handled so a failure cannot trip the page\'s unhandledrejection stop)');
-    once('yd.set(i,window.__filmGate.then(()=>__cfetch(i)).then(e=>{if(!e.ok)', 'every film waits for the gate');
+    once('yd.set(i,(late&&Ma?window.__filmGate2:window.__filmGate).then(()=>__cfetch(i)).then(e=>{if(!e.ok)', 'every film waits for the gate (the white gallery\'s on a phone for the second gate, 6 s after Enter, ENTER ready Dec 17)');
     once('window.__dataP?(x=>(window.__dataP=null,x))(window.__dataP):__cfetch("data/gallery2.json")', 'the first try uses the early request, later tries ask again');
     once('window.__PAINT=await KM();window.__filmGateOpen();', 'the gate opens when the data is in');
     once('}catch(i){window.__filmGateOpen();De("loadmsg").textContent="The galleries could not be loaded ("', 'the gate opens when loading fails');

@@ -94,5 +94,13 @@
   "date": "Dec 17, 15:37 Tokyo",
   "commit": "",
   "pin": false
+ },
+ {
+  "dir": "1217-1527-pre-enter-ready",
+  "label": "pre enter ready",
+  "note": "before ENTER waits for a responsive page",
+  "date": "Dec 17, 15:27 Tokyo",
+  "commit": "",
+  "pin": false
  }
 ]
