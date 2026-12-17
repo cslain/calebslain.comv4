@@ -276,7 +276,7 @@ test('fork as shipped: the hall builds nothing; at the desert the revolver lies 
     const c = await ev(() => ({ shots: window.LAB1.gun.shots, modal: document.getElementById('modal').hidden, hit: window.LAB1.gun.lastHit, holes: window.LAB1.gunApi.allHoles() }));
     assert.ok(c.shots >= 47, 'a click while holding did not fire');
     assert.equal(c.modal, true, 'a click while holding opened the painting (title ' + title + ')');
-    assert.equal(c.hit, 'art'); assert.equal(c.holes, 0, 'a shot at a painting left a mark');
+    assert.equal(c.hit, 'hole on art'); assert.ok(c.holes >= 1, 'a shot at a painting left no mark (Slain, Dec 17: paintings take holes)');
     // DROP: away from the rock, U puts it on the floor at the visitor's feet; it stays; it can be picked up again
     await ev(() => window.__gallery.setPose(12.2, 9.4, -1.3, -0.1));
     await E.frames(4);
