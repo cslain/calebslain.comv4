@@ -235,3 +235,11 @@ T(`computer: pressing Enter adds under ${ENTER_STEP_MB} MB, the door module hold
   await pose(0, -20, 0); await pianoFetched();
   await page.waitForFunction(() => window.__gallery.pianoVoice.n() >= 30, null, { timeout: 120_000, polling: 500 });
 }, 1_500_000);
+
+// Dec 16: phones got a permanent walk joystick in the bottom left corner. A computer must never show it. Runs on the computer page
+// the test above left open, in the gallery (Enter pressed).
+T('computer: no walk joystick is shown', async () => {
+  const r = await page.evaluate(() => { const el = document.getElementById('stick'); return { has: !!el, display: el && getComputedStyle(el).display, touch: document.body.classList.contains('touch'), on: !!el && el.classList.contains('on') }; });
+  assert.ok(r.has, 'the page has no #stick element at all (the phone joystick is gone?)');
+  assert.ok(!r.touch && r.display === 'none' && !r.on, `a computer shows the phone joystick: ${JSON.stringify(r)}`);
+});

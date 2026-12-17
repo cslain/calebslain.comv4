@@ -24,66 +24,18 @@
   "pin": true
  },
  {
-  "dir": "1216-1210-pre-halo-fix",
-  "label": "pre halo fix",
-  "note": "before the 3D WORX halo fix (halos keep their size when the door opens)",
-  "date": "Dec 16, 12:10 Tokyo",
+  "dir": "1217-1156-pre-white-pictures",
+  "label": "pre white pictures",
+  "note": "before the white gallery pictures fix",
+  "date": "Dec 17, 11:56 Tokyo",
   "commit": "",
   "pin": false
  },
  {
-  "dir": "1216-1215-pre-door-lazy",
-  "label": "pre door lazy",
-  "note": "before starting the door near the train on phones",
-  "date": "Dec 16, 12:15 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1216-1738-pre-piano-seated",
-  "label": "pre piano seated",
-  "note": "before the seated piano keys change",
-  "date": "Dec 16, 17:38 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1216-1739-pre-door-phone-bugs",
-  "label": "pre door phone bugs",
-  "note": "before the stairs freeze, pad stall and door settings fixes",
-  "date": "Dec 16, 17:39 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1216-2052-pre-gl-loss",
-  "label": "pre gl loss",
-  "note": "before the graphics-loss and app-switching fixes",
-  "date": "Dec 16, 20:52 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1217-0059-pre-compile-guard",
-  "label": "pre compile guard",
-  "note": "before guarding the shader wait against a lost graphics context",
-  "date": "Dec 17, 00:59 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1217-1024-pre-jump-crouch",
-  "label": "pre jump crouch",
-  "note": "before jump, crouch and portfolio keys",
-  "date": "Dec 17, 10:24 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1217-1106-pre-pad-enter",
-  "label": "pre pad enter",
-  "note": "before the pad Enter fix",
-  "date": "Dec 17, 11:06 Tokyo",
+  "dir": "1217-1208-pre-stair-walls",
+  "label": "pre stair walls",
+  "note": "before the stair walls fix",
+  "date": "Dec 17, 12:08 Tokyo",
   "commit": "",
   "pin": false
  },
@@ -108,6 +60,38 @@
   "label": "pre data first",
   "note": "before data-first loading",
   "date": "Dec 17, 13:03 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1346-pre-keepdoor",
+  "label": "pre keepdoor",
+  "note": "before the door stops being remembered open",
+  "date": "Dec 17, 13:46 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1423-pre-phone-toggles",
+  "label": "pre phone toggles",
+  "note": "before phone toggles",
+  "date": "Dec 17, 14:23 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1528-pre-button-style",
+  "label": "pre button style",
+  "note": "before flat buttons and simpler joystick",
+  "date": "Dec 17, 15:28 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1535-pre-start-view",
+  "label": "pre start view",
+  "note": "before the new starting view",
+  "date": "Dec 17, 15:35 Tokyo",
   "commit": "",
   "pin": false
  }

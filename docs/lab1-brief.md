@@ -44,4 +44,4 @@ One job at a time on the test machine unless noted. Each step is shown to Slain 
 | H | Lantern (shares the gun's pick-up), truck, pie, headset | Lantern, truck, pie as a hunt piece, headset | E; the other GLBs |
 | I | Item 4, air that catches the light | Hall sunbeams, then projector cone, then desert | B; last because it is the costliest and off on phones |
 
-The gun's sound: no commercial audio in the repo. A report is synthesised in code or comes from a file Slain supplies.
+The gun's sound: no commercial audio in the repo. The report is a real CC0 recording (The Free Firearm Sound Library, `lab1/props/sfx/SOURCE.md`), played as it is, past the page's compressor. Revolver: a weighted random pick per shot from two .45 takes (40 percent each) and the .38 second microphone (20 percent), never the same file three times running (`SHOT_POOL` in `lab1/features/gun.js`); rifle: one Winchester file. The echo (0.42 s at 26 percent, 0.95 s at 11 percent, darker) is off by default; `?gunecho=1` turns it on. A synthesised shot is the fallback if the file does not load.
