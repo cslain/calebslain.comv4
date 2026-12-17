@@ -1,4 +1,4 @@
-// The first beat of the lock pad's solve (the moment ENTER is pressed with the right code), today's and three calmer alternatives.
+// The first beat of the lock pad's solve (the moment ENTER is pressed with the right code): today's, and calmer alternatives A to E.
 // Demo only. Nothing in lab/worx or lab/index.html is changed.
 //
 // THE PAD AND THE FALL ARE THE REAL ONES. loadRealPad() fetches lab/worx/doors.js as text, lifts openLockPad out of it (with the few
@@ -14,7 +14,37 @@
 //
 // HOW ONE GOES INTO lab/worx/doors.js LATER (after Slain picks): copy the chosen opening function and the helpers it uses into
 // openLockPad next to solvedFx, call it at the top of solvedFx as swap 2 does, and apply swaps 3 and 4. No new canvas, nothing kept
-// between frames.
+// between frames (D, D2 and E keep one small picture, the button's halo).
+//
+// PORT NOTES FOR E, "GLOWING RIPPLE" (to go on the real door behind a PAD_OPENING constant, with E the default).
+// What it is. ENTER blooms over 0.18 s and stays lit. A band of light in the button's colours leaves ENTER at 750 pad units a second
+//   (half of B) and lets the dial go behind it over 0.56 s. The four code glyphs turn white just ahead of the band. The fall starts at
+//   PRE = 0.56 s. ENTER then goes down as a fifth glyph of the fall: same start (T0 .06), same stagger (.035 a glyph, so .14 after the
+//   first), same length (D .72) and the fall's own eMove, 190 units, clipped by the card's inner frame. It is gone 0.6 s into the fall.
+// What to copy into openLockPad: ripple() with its soft branches (or a copy with soft fixed true), glowBand, bandGradient, bandAt, BAND_*,
+//   glowButton, HALO and prewarm, dial() (only its noBlur path is used), slot, kanji, rule, pill, pillPath, code, and cl, ss, EY, PALE, MINT.
+//   Inside openLockPad every name in K is already in scope (x, cv, Wc, Hc, rings, CXd, CYd, CG, CY0, cglyph, glowText, hk, eMove), and
+//   drawGlyph, CODE, TAU, G are the file's own, so K and R can go.
+// Where it hooks in: exactly as swaps 2, 3 and 4 in loadRealPad below. At the top of solvedFx:
+//     const __v = PAD_OPENING === 'E' ? glowRipple(s, t) : null; if (__v) { if (__v.hold) return; s = __v.s }
+//   and with __v set: hit = 0, no fRule / fPill / fSlot, fa = 0 (no rushing dial), no zooming lock character. Nothing else in the fall changes.
+//   Reduced motion: use reducedOpening in place of E.
+// Call prewarm() when the pad opens (it makes the halo picture once, 600 x 348 px); set HALO = null when the pad closes if memory matters.
+// Leave out: HOOK and the HOOK.probe line (the demo's measuring), HOOK.clock, HOOK.preset.
+// WHY E IS BUILT THIS WAY (do not undo these when porting): D2 looked low in frame rate because its frames were slow, not because the ring
+//   or the button moved in steps. Their positions come straight from the solve clock, in fractions of a pixel, on every animation frame.
+//   The slow part was the dial: eight ring lines, each stroked with a blurred shadow and a radial gradient, on every frame until 1.39 s,
+//   long after they had faded from view and right through the start of the fall. Measured in headless Chrome with software drawing on a
+//   phone-sized page (a busy machine, so read the ratio and not the figures): D2 took 52 to 70 ms a frame (middle value) and drew 13 to
+//   15 different ring positions a second over the first 1.5 s; E took 14 to 19 ms and drew 25 to 29. So in E:
+//   1. no blurred shadow on the ring lines (three plain strokes give the glow) and no gradient stroke (one gradient fill in the card's
+//      colour fades them, see dial); the lines are drawn only where they still show, and the dial stops being drawn once it has gone;
+//   2. the band is one gradient fill with soft edges, wider than the distance it moves in a frame, so frames overlap (D2's ring was a
+//      1 px line that jumped 12 units a frame);
+//   3. the only blur left is what the pad at rest already has: the four code glyphs until they turn white, the slot, the lock
+//      character and ENTER.
+//   The fade in dial() paints the card's colour, rgb(1,4,2) (the fill at the top of draw()). If the card's colour changes, change veil() too.
+// Not checked: Safari, an iPhone, or any real graphics card.
 import GMETA from '../../worx/glyphs/glyphs.js';
 
 export const HOOK = {preset: true, opening: () => null, clock: null};
@@ -54,8 +84,17 @@ const out3 = v => 1 - Math.pow(1 - cl(v), 3);
 function dial(K, o) {
   const {x, rings, CXd, CYd} = K, {drawGlyph, CODE, TAU, G} = R, sc = o.scale ?? 1;
   x.save(); x.translate(CXd, CYd); if (sc !== 1) x.scale(sc, sc);
+  // o.noBlur (E only). The pad at rest gives each of the eight ring lines a blurred shadow, and D and D2 also stroke them with a radial
+  // gradient to let them go behind the ring. Those large blurred strokes are most of the cost of a frame (see the port notes), so here:
+  // the lines' soft glow is three plain strokes of the whole set (two wide faint ones and the fine line), in flat green, drawn only where
+  // a line still shows (o.gone = how far from ENTER the dial has faded out completely); then ONE gradient fill of the card's own colour
+  // over the dial's disc, kept to what is already painted (source-atop), fades the lines out behind the ring. o.fade makes that gradient.
+  if (o.noBlur) { const D = EY - CYd, gone = Math.max(0, o.gone || 0), RO = rings[3].r + rings[3].w + 8; x.save(); x.strokeStyle = G; x.beginPath();
+    for (const g of rings) for (const r of [g.r, g.r + g.w]) { const c = (gone * gone - r * r - D * D) / (2 * r * D); if (c >= 1) continue; const h = c <= -1 ? Math.PI : Math.acos(c); x.moveTo(-Math.sin(h) * r, -Math.cos(h) * r); x.arc(0, 0, r, -Math.PI / 2 - h, -Math.PI / 2 + h); }
+    for (const [w, a] of [[11, .085], [5, .2], [1.4, 1]]) { x.lineWidth = w; x.globalAlpha = a; x.stroke(); }
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-atop'; x.fillStyle = o.fade; x.beginPath(); x.arc(0, 0, RO, 0, TAU); x.fill(); x.restore(); }
   rings.forEach((g, ri) => {
-    const ra = o.ringA(ri);
+    const ra = o.noBlur ? 0 : o.ringA(ri);
     if (ra > 0) { x.save(); x.globalAlpha = ra; x.strokeStyle = o.ringStyle || G; x.lineWidth = 1.4; x.shadowColor = G; x.shadowBlur = 10; x.beginPath(); x.arc(0, 0, g.r, 0, TAU); x.stroke(); x.beginPath(); x.arc(0, 0, g.r + g.w, 0, TAU); x.stroke(); x.restore(); }
     for (let q = 0; q < g.n; q++) {
       if (q === CODE[ri]) continue;
@@ -123,32 +162,47 @@ heldBreath.pre = .3;
 //    little as the ring passes through it and lets go behind it, so the dial clears from the bottom up. When the ring reaches the slot
 //    the four code glyphs turn white, and the fall starts as it leaves the top.
 const ripple = ({PRE, V, FADE, white, button, soft = false}) => function (s0, t, K) {
-  const {x, Wc, Hc, CXd, CYd, CG, CY0} = K, {G, TAU} = R, u = s0 - PRE, rad = s0 * V;
+  const {x, Wc, Hc, rings, CXd, CYd, CG, CY0} = K, {G, TAU} = R, u = s0 - PRE, rad = s0 * V;
   const tau = (px, py) => s0 - Math.hypot(px - CXd, py - EY) / V;                       // time since the ring passed this point
   const left = (px, py) => 1 - ss(0, FADE, tau(px, py));
   // a stroke style that is untouched ahead of the ring, pale on it, and fades out behind it; (ox, oy) = the pill's centre in the current drawing space
   const wash = (col, ox, oy) => { const r1 = rad + 1, r0 = Math.max(0, rad - FADE * V), g = x.createRadialGradient(ox, oy, r0, ox, oy, r1), span = r1 - r0, at = d => cl(1 - d / span);
     const rgb = col === PALE ? '200,255,228' : '30,234,140'; g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(at(120), `rgba(${rgb},.72)`); g.addColorStop(at(soft ? 70 : 14) , soft ? `rgba(${rgb},.9)` : 'rgba(200,255,228,1)'); if (soft) g.addColorStop(at(16), 'rgba(200,255,228,1)'); g.addColorStop(1, `rgba(${rgb},1)`); return g; };
-  if (rad - FADE * V < 620) {
-    dial(K, {ringA: () => 1, ringStyle: wash(G, 0, EY - CYd), glyphA: (ri, q, px, py) => .42 * left(px, py), lift: (ri, q, px, py) => { const w = tau(px, py); return soft ? (w > -.2 && w < .4 ? .55 * Math.exp(-((w * V / (w < 0 ? 34 : 80)) ** 2)) * left(px, py) : 0) : w > -.12 && w < .2 ? .5 * Math.exp(-((w / .055) ** 2)) * left(px, py) : 0; }});
+  // E: the card's own colour, clear ahead of the ring and solid FADE behind it (the same curve as `left`), for dial() to lay over the ring lines
+  const veil = (ox, oy) => { const r0 = Math.max(0, rad - FADE * V), g = x.createRadialGradient(ox, oy, r0, ox, oy, rad + 1); for (const q of [0, .2, .4, .6, .8, 1]) g.addColorStop(cl((r0 ? q : 1 - (1 - q) * FADE * V / (rad + 1))), `rgba(1,4,2,${(1 - q * q * (3 - 2 * q)).toFixed(3)})`); return g; };
+  // E stops drawing the dial as soon as the fade behind the ring has cleared its far edge (D and D2 kept drawing it, unseen, until 1.39 s)
+  if (rad - FADE * V < (soft ? EY - CYd + rings[3].r + rings[3].w + 16 : 620)) {
+    dial(K, {noBlur: soft, gone: rad - FADE * V, fade: soft && veil(0, EY - CYd), ringA: () => 1, ringStyle: soft ? null : wash(G, 0, EY - CYd), glyphA: (ri, q, px, py) => .42 * left(px, py), lift: (ri, q, px, py) => { const w = tau(px, py); return soft ? (w > -.2 && w < .4 ? .55 * Math.exp(-((w * V / (w < 0 ? 34 : 80)) ** 2)) * left(px, py) : 0) : w > -.12 && w < .2 ? .5 * Math.exp(-((w / .055) ** 2)) * left(px, py) : 0; }});
     slot(K, left(CXd, 78), wash(PALE, 0, EY - CYd)); kanji(K, left(CXd, CYd)); rule(K, .35, wash(G, CXd, EY));
   }
   const dy = button(s0, K, u) || 0; if (HOOK.probe) HOOK.probe.push({s0, rad, dy});
   // the ring itself: one fine line and a faint wide band, kept inside the card's inner frame, thinning out as it travels
-  if (soft) {
-    // E: the ring is a band of light in the button's own colours: a pale core, a green halo ahead of it and a longer one trailing behind.
-    // One gradient stroke a frame, no blur. The band is wider than the distance the ring travels in a frame, so frames overlap and it reads as one motion
-    const a = 1 - ss(400, 640, rad);
-    if (a > 0 && rad > 4) { const T = 84, L = 28, r0 = Math.max(0, rad - T), r1 = rad + L, c = (rad - r0) / (r1 - r0), g = x.createRadialGradient(CXd, EY, r0, CXd, EY, r1);
-      g.addColorStop(0, 'rgba(30,234,140,0)'); g.addColorStop(c * .5, 'rgba(30,234,140,.09)'); g.addColorStop(Math.max(0, c - .1), 'rgba(30,234,140,.4)'); g.addColorStop(c, 'rgba(200,255,228,.92)'); g.addColorStop(Math.min(1, c + .1), 'rgba(30,234,140,.4)'); g.addColorStop(1, 'rgba(30,234,140,0)');
-      x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = a; x.strokeStyle = g; x.lineWidth = r1 - r0; x.beginPath(); x.arc(CXd, EY, (r0 + r1) / 2, Math.PI - .3, TAU + .3); x.stroke(); x.restore(); }
-  }
+  if (soft) glowBand(K, rad);
   const ra = soft ? 0 : .5 * (1 - ss(120, 600, rad));
   if (ra > 0 && rad > 22) { x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.strokeStyle = PALE; x.beginPath(); x.arc(CXd, EY, rad, 0, TAU);
     x.globalAlpha = ra; x.lineWidth = 1; x.stroke(); x.globalAlpha = ra * .14; x.lineWidth = 12; x.stroke(); x.restore(); }
   if (u < 0) { code(K, t, i => ss(white[0], white[1], tau(CXd, CY0(i)))); return {hold: true}; }
   return {s: u};
 };
+
+// E's ring: a band of light in the button's own colours, a pale core inside a green glow, with a short lead and a longer trail.
+// It is one radial gradient filled once a frame with 'lighter' (no blur). The core is about as wide as the distance the ring travels in
+// one frame at 60 a second (12.5 units) and both its edges are soft, so one frame's ring overlaps the next and the eye reads one motion.
+const BAND_LEAD = 52, BAND_TRAIL = 120;
+const bandAt = d => { const core = .95 * Math.exp(-((d / (d < 0 ? 4 : 10)) ** 2)), e = d < 0 ? -d / BAND_LEAD : d / BAND_TRAIL, halo = .4 * Math.exp(-((e * 2.3) ** 2)) * (1 - e * e), a = core + halo * (1 - core), w = a > 0 ? core / (core + halo) : 0;
+  return `rgba(${Math.round(30 + 170 * w)},${Math.round(234 + 21 * w)},${Math.round(140 + 88 * w)},${a.toFixed(3)})`; };
+const BAND_D = [BAND_TRAIL, 84, 58, 38, 24, 15, 9, 4, 0, -3, -7, -13, -24, -38, -BAND_LEAD];
+function bandGradient(y, cx, cy, rad, colour) {   // colour(d): d = how far behind the ring's front, in pad units (negative = ahead of it)
+  const r0 = Math.max(0, rad - BAND_TRAIL), r1 = rad + BAND_LEAD, g = y.createRadialGradient(cx, cy, r0, cx, cy, r1);
+  for (const d of BAND_D) g.addColorStop(cl((rad - d - r0) / (r1 - r0)), colour(d));
+  return g;
+}
+function glowBand(K, rad) {
+  const {x, Wc, Hc, CXd} = K, a = 1 - ss(400, 640, rad); if (a <= 0 || rad < 2) return;
+  const r0 = Math.max(0, rad - BAND_TRAIL), r1 = rad + BAND_LEAD;   // only the band itself is filled (the circle of r1 less the circle of r0), inside the card's inner frame
+  x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = a; x.fillStyle = bandGradient(x, CXd, EY, rad, bandAt);
+  x.beginPath(); x.arc(CXd, EY, r1, 0, R.TAU); if (r0 > 0) { x.moveTo(CXd + r0, EY); x.arc(CXd, EY, r0, 0, R.TAU, true); } x.fill(); x.restore();
+}
 const softRipple = ripple({PRE: .36, V: 1500, FADE: .28, white: [-.08, .05],
   button: (s0, K) => pill(K, 1 - ss(.06, .34, s0), Math.max(K.hk * (1 - ss(.05, .3, s0)), Math.exp(-(((s0 - .05) / .07) ** 2))), Math.sin(Math.PI * cl(s0 / .26)))});
 softRipple.pre = .36;
@@ -180,7 +234,7 @@ const slowRipple = ripple({PRE: .56, V: 750, FADE: .56, white: [-.2, -.05], butt
 // E. GLOWING RIPPLE (Slain, Dec 17, on D2: "make the ripple that goes out also glowing like it matches the glowing button, and then make
 //    the glowing button move down out of frame as the letter slide down. Also, it looks a little bit low frame"). See the port notes at the top.
 const glowButton = (s0, K, u) => {
-  const {x, Wc, Hc} = K, g = ss(0, .18, s0), m = K.eMove((u - .06) / .72); if (m >= 1) return 190;   // the fall's own start (T0 = .06), length (D = .72) and easing
+  const {x, Wc, Hc} = K, g = ss(0, .18, s0), m = K.eMove((u - .06 - .035 * 4) / .72); if (m >= 1) return 190;   // the fall's own start (T0 = .06), stagger (.035 a glyph: ENTER goes as a fifth, after N), length (D = .72) and easing
   const dy = 190 * m;
   x.save(); x.beginPath(); x.rect(19, 19, Wc - 38, Hc - 38); x.clip(); x.translate(0, dy);
   if (HALO) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = g; x.drawImage(HALO.c, Wc / 2 - 86 - HP, 522 - HP, HALO.w, HALO.h); x.restore(); }

@@ -14,7 +14,7 @@
  button i{font-style:normal;opacity:.6;margin-right:7px}
  #note .how{opacity:.6}
  /* a phone: one row of short buttons (letters only; the chosen one's name is in the note above), so nothing sits on the pad */
- @media (max-width:640px){#ui{gap:5px;flex-wrap:nowrap;bottom:max(6px,env(safe-area-inset-bottom))} button{padding:7px 0;min-width:36px;flex:0 1 auto} button:first-child{padding:7px 9px} button span{display:none} button i{margin:0;opacity:1} #note{top:max(4px,env(safe-area-inset-top));line-height:1.35} #note .how{display:none}}
+ @media (max-width:640px){#ui{gap:5px;flex-wrap:nowrap;bottom:max(6px,env(safe-area-inset-bottom))} button{padding:10px 0;min-width:37px;flex:0 1 auto} button:first-child{padding:10px 9px} button span{display:none} button i{margin:0;opacity:1} #note{top:max(4px,env(safe-area-inset-top));line-height:1.35} #note .how{display:none}}
  body.clean #ui,body.clean #note{display:none}
 </style>
 </head>
@@ -30,7 +30,7 @@ if (q.has('clean')) document.body.classList.add('clean');
 const reduced = q.has('reduced') ? q.get('reduced') !== '0' : matchMedia('(prefers-reduced-motion: reduce)').matches;
 const {openLockPad} = await loadRealPad();
 const ui = document.getElementById('ui'), note = document.getElementById('note');
-let cur = Math.min(OPENINGS.length - 1, Math.max(0, (+q.get('v') || 2) - 1)), rate = 1, seekT = null, s0 = 0, solved = false, timer = 0, opens = 0, swapping = false;
+let cur = Math.min(OPENINGS.length - 1, Math.max(0, (+q.get('v') || 7) - 1)), rate = 1, seekT = null, s0 = 0, solved = false, timer = 0, opens = 0, swapping = false;
 HOOK.clock = real => { if (!solved) return real; s0 = seekT ?? real * rate; return s0; };
 HOOK.opening = (s, t, K) => { solved = true; const f = openingFor(cur, reduced); return f ? f(s, t, K) : null; };
 function open() { solved = false; s0 = 0; opens++; openLockPad('dial', () => { if (!swapping) open(); }); }
