@@ -218,7 +218,8 @@ export default function (ctx) {
     const tp = { id: null, x: 0, y: 0, t: 0 };
     const onUi = el => !!(el && el.closest && el.closest('button,#stick,#tgls,#modal,#about,#cat,#script,#radio,#keypad,#lockpad,#intro'));
     on(window, 'touchstart', e => {
-      if (!S.held || uiOpen() || tp.id !== null || e.touches.length > 1) { tp.id = null; return; }
+      if (!S.held || uiOpen()) { tp.id = null; return; }
+      if (tp.id !== null) return;                                              // already following one finger; another finger (the joystick thumb) may be down, that is fine: fire while walking
       const t = e.changedTouches[0], st = document.getElementById('stick');
       if (onUi(e.target)) return;
       if (st && st.classList.contains('on')) { const r = st.getBoundingClientRect(); if (Math.hypot(t.clientX - (r.left + r.width / 2), t.clientY - (r.top + r.height / 2)) < 80) return; }
@@ -236,9 +237,9 @@ export default function (ctx) {
         const r = firstSolid(rc.ray.origin.clone(), rc.ray.direction.clone(), 40);
         if (r && r.art && r.hit.distance < 6) return;                       // a painting within reach: the page opens it, as it always did
         S.tapShots = (S.tapShots || 0) + 1; S.lastTap = (e.target && (e.target.id || e.target.tagName)) + ' ' + Math.round(t.clientX) + ',' + Math.round(t.clientY);
-        if (fire()) { e.stopImmediatePropagation(); e.preventDefault(); }
+        fire();                                                              // the page still gets this touchend: swallowing it left the page thinking the finger was down, and the look stopped working (Slain, Dec 17)
       }
-    }, { capture: true });
+    }, { capture: true, passive: true });
   }
 
   // ---- what a ray may land on: the real, visible, solid things. Not the gun's own objects, not the page's light and sky shaders, not additive glows.
@@ -705,14 +706,14 @@ export default function (ctx) {
     const d = to.length();
     if (d > REACH) return false;
     camera.getWorldDirection(fw);
-    return to.normalize().dot(fw) > Math.cos(0.22 + 0.25 / Math.max(d, 0.5));   // a cone that widens when close
+    return to.normalize().dot(fw) > Math.cos((touch ? 0.32 : 0.22) + 0.25 / Math.max(d, 0.5));   // a cone that widens when close
   }
   function near() {
     const e = ctx.eye();
     return !S.dropping && Math.hypot(e.x - at.x, e.z - at.z) < REACH + 0.6;
   }
   function pickUp() {
-    if (S.state !== 'ready' || S.held || S.dropping || !(touch ? near() : aimed())) return false;
+    if (S.state !== 'ready' || S.held || S.dropping || !aimed()) return false;
     S.held = true; S.state = 'held'; S.where = 'hand';
     scene.remove(holder); gunScene.add(holder);
     holder.position.set(0, 0, 0); holder.quaternion.identity(); holder.scale.setScalar(1);
@@ -964,7 +965,7 @@ export default function (ctx) {
     }
     if (S.held) { if (bBack) bBack.style.display = ctx.inWhite() ? 'none' : ''; if (bPick) bPick.style.display = 'none'; return; }
     if (bBack) bBack.style.display = 'none';
-    const a = !uiOpen() && (touch ? near() : aimed());
+    const a = !uiOpen() && aimed();
     if (bPick) bPick.style.display = a ? 'block' : 'none';
     else if (a && !hintShown) { hintShown = true; say('Click to pick up', 1800); }
     else if (!a && hintShown && tipTxt === 'Click to pick up') { hintShown = false; tip.style.opacity = 0; }
