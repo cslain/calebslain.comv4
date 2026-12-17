@@ -24,30 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1216-1210-pre-halo-fix",
-  "label": "pre halo fix",
-  "note": "before the 3D WORX halo fix (halos keep their size when the door opens)",
-  "date": "Dec 16, 12:10 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1216-1215-pre-door-lazy",
-  "label": "pre door lazy",
-  "note": "before starting the door near the train on phones",
-  "date": "Dec 16, 12:15 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1216-1738-pre-piano-seated",
-  "label": "pre piano seated",
-  "note": "before the seated piano keys change",
-  "date": "Dec 16, 17:38 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1216-1739-pre-door-phone-bugs",
   "label": "pre door phone bugs",
   "note": "before the stairs freeze, pad stall and door settings fixes",
@@ -108,6 +84,14 @@
   "label": "pre data first",
   "note": "before data-first loading",
   "date": "Dec 17, 13:03 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1217-1423-pre-phone-toggles",
+  "label": "pre phone toggles",
+  "note": "before phone toggles",
+  "date": "Dec 17, 14:23 Tokyo",
   "commit": "",
   "pin": false
  }
