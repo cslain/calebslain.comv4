@@ -26,11 +26,15 @@ const OUT = path.resolve(process.env.PHONE_DIET_SHOTS || path.join(root, 'tests/
 fs.mkdirSync(OUT, { recursive: true });
 
 // MB of the estimate. Before the diet (dev cdb9b1d, Dec 17, tests/phone-ledger.mjs): 821, 821, 893, 1,081, and 1,013 back in the hall.
-// With it (Dec 17): 603, 603, 771, 981, 790. Each limit is the measured figure plus about 8%, so the page as it was before fails four of the five.
-const LIMIT_MB = { 'ENTER shown': 650, 'hall 30 s after Enter': 650, 'at the lock door': 830, 'white gallery': 1060, 'back in the hall': 850 };
+// With it (Dec 17 late, on dev b4dc41d, the lock door let go far from it): 579, 579, 759, 859, 668 back in the hall, 769 at the door built again, 668 after it is let go a second time.
+// Each limit is the measured figure plus about 7%.
+const LIMIT_MB = { 'ENTER shown': 620, 'hall 30 s after Enter': 620, 'at the lock door': 815, 'white gallery': 925, 'back in the hall': 720, 'at the lock door again': 830, 'hall after the second release': 720 };
 // Mean difference (0 to 255) between the hall picture with and without the diet. Two pictures of the same build differ by the film grain alone.
 // Measured Dec 17: 0.85 with against without, 0.83 between two pictures of the same page.
 const SAME_PICTURE = 2;
+// The lock door at its first start against the door built again after being let go (its rings turn and its film grain moves, so never 0).
+// Measured Dec 17: 3.8 and 8.9 in two runs; 21.8 when the wooden door stood there instead.
+const SAME_DOOR = 14;
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1';
 
 let srv, base, browser, page;
@@ -99,6 +103,12 @@ async function hallShot(name) {
   await page.waitForTimeout(4000); await frames(12);
   shots[name] = await page.screenshot({ path: path.join(OUT, name + '.png') });
 }
+const door = () => page.evaluate(() => { const l = window.__wxLazy || {}; return { released: !!l.released, releases: l.releases | 0, rebuilds: l.rebuilds | 0, rebuildMs: l.rebuildMs, cur: !!(window.__WX && window.__WX.cur), still: !!(window.__wxThumb && window.__wxThumb.shown && !window.__wxThumb.gone) }; });
+const toDoor = async () => {
+  const D = await page.evaluate(() => { const d = window.__WXD, p = d.getWorldPosition(d.position.clone()); return [p.x, p.z]; });
+  const h = await page.evaluate(() => window.__gallery.where());
+  for (let i = 1; i <= 16; i++) { const f = i / 16 * 0.92, x = h.x + (D[0] - h.x) * f, z = h.z + (D[1] - h.z) * f; await pose(x, z, Math.atan2(-(D[0] - x), -(D[1] - z))); }
+};
 const T = (name, fn, timeout = 2_400_000) => test(`phone-diet: ${name}`, { timeout }, fn);
 const under = name => assert.ok(spots[name].totalMB <= LIMIT_MB[name], `${name}: the lab holds ${spots[name].totalMB} MB on the phone profile, over the ${LIMIT_MB[name]} MB limit. Largest holders:\n  ${spots[name].top.join('\n  ')}`);
 
@@ -109,7 +119,7 @@ T('ENTER shown: under the limit, the hall shows the still and the white gallery\
   await page.waitForFunction(() => { const s = window.__dietState(); return s.on && s.sweeps >= 1; }, null, { timeout: 600_000, polling: 1000 });
   await page.waitForTimeout(8000);
   const s = await measure('ENTER shown');
-  assert.deepEqual(s.diet.cuts, { canvas: true, far: true, films: true }, 'the diet is not on for this phone profile');
+  assert.deepEqual(s.diet.cuts, { canvas: true, far: true, films: true, door: true }, 'the diet is not on for this phone profile');
   const b = await whiteBuffers(), f = await whiteFilms();
   assert.ok(b.w <= 2 && !b.shadow, `in the hall the white gallery still holds its picture buffers (${b.w} x ${b.h}, sun shadow ${b.shadow})`);
   assert.equal(f.withFile, 0, `${f.withFile} of ${f.n} white gallery films were handed to their players in the hall`);
@@ -131,11 +141,13 @@ T('at the lock door with the door module started: under the limit, and the white
   const b = await whiteBuffers();
   assert.ok(b.w > 2, 'past the train\'s entrance the white gallery\'s picture buffers did not come back');
   await page.waitForFunction(() => !!window.__WXD && !!window.__WX && window.__wxWarmMs != null, null, { timeout: 900_000, polling: 1000 });
-  const D = await page.evaluate(() => { const d = window.__WXD, p = d.getWorldPosition(d.position.clone()); return [p.x, p.z]; });
-  const h = await page.evaluate(() => window.__gallery.where());
-  for (let i = 1; i <= 16; i++) { const f = i / 16 * 0.92, x = h.x + (D[0] - h.x) * f, z = h.z + (D[1] - h.z) * f; await pose(x, z, Math.atan2(-(D[0] - x), -(D[1] - z))); }
+  await toDoor();
+  const t = await page.evaluate(() => window.__wxLazy.t);
+  console.log(`NOTE [phone-diet] the door's first start: ${JSON.stringify(t)}`);
+  assert.ok((await door()).cur, 'the live door is not shown at the lock door');
   await page.waitForTimeout(10_000);
   await measure('at the lock door');
+  shots.door1 = await page.screenshot({ path: path.join(OUT, 'door-first.png') });
   under('at the lock door');
 });
 
@@ -151,6 +163,8 @@ T('in the white gallery: under the limit, its nine wall films play', async () =>
   const s = await measure('white gallery');
   const f = await whiteFilms();
   assert.ok(f.withFile >= 18, `only ${f.withFile} of ${f.n} white gallery films have their file`);
+  const lz = await door();
+  assert.ok(lz.released && lz.cur === false, `in the white gallery the lock door was not let go: ${JSON.stringify(lz)}`);
   assert.equal(s.quality, 'Medium');
   under('white gallery');
 });
@@ -174,13 +188,40 @@ T('back in the hall: the white gallery is let go again, nothing emptied was aske
   assert.equal(Math.max(...Object.values(spots).map(x => x.lost)), 0, 'the graphics were reset (WebGL context lost)');
   assert.deepEqual(errors, [], 'page errors');
   under('back in the hall');
+  const lz = await door();
+  assert.ok(lz.released && !lz.cur, `back in the hall the lock door is still held: ${JSON.stringify(lz)}`);
+  assert.ok(lz.still, `the still of the green door did not come back while the live door is let go: ${JSON.stringify(lz)}`);
+});
+
+T('back at the lock door: the door is built again and looks as it did; let go a second time, nothing is left behind', async () => {
+  for (let z = 9; z >= -14; z -= 1) await pose(0, z, 0);
+  await toDoor();
+  await page.waitForFunction(() => window.__wxLazy.rebuilds >= 1 && !!window.__WX.cur && !window.__wxLazy.rebuilding, null, { timeout: 900_000, polling: 1000 });
+  await page.waitForTimeout(10_000);
+  const s = await measure('at the lock door again');
+  const lz = await door();
+  console.log(`NOTE [phone-diet] the door was built again in ${lz.rebuildMs} ms (software rendering)`);
+  shots.door2 = await page.screenshot({ path: path.join(OUT, 'door-again.png') });
+  const diff = await difference(page, shots.door1, shots.door2);
+  console.log(`NOTE [phone-diet] the door, first start against built again: mean difference ${diff} of 255 (limit ${SAME_DOOR}; its rings turn, so the two are never equal)`);
+  assert.ok(diff <= SAME_DOOR, `the door built again does not look like the first: mean difference ${diff} of 255, limit ${SAME_DOOR} (pictures in ${OUT})`);
+  assert.ok(s.totalMB <= spots['at the lock door'].totalMB + 15, `at the door the second time the page holds ${s.totalMB} MB, the first time ${spots['at the lock door'].totalMB}: the rebuild leaves something behind`);
+  under('at the lock door again');
+  for (let z = -14; z <= 9; z += 1.5) { await pose(0, z, Math.PI); await page.waitForTimeout(150); }
+  await pose(-1.6, 10.3, -0.16);
+  await page.waitForFunction(() => window.__dietState().on && window.__wxLazy.releases >= 2, null, { timeout: 300_000, polling: 1000 });
+  await page.waitForTimeout(15_000);
+  const e = await measure('hall after the second release');
+  assert.ok(e.totalMB <= spots['back in the hall'].totalMB + 15, `after the second release the hall holds ${e.totalMB} MB, after the first ${spots['back in the hall'].totalMB}`);
+  assert.equal(Math.max(...Object.values(spots).map(x => x.lost)), 0, 'the graphics were reset (WebGL context lost)');
+  assert.deepEqual(errors, [], 'page errors');
   await hallShot('hall-diet');
 });
 
 T('the hall looks the same with and without the diet (?diet=0)', async () => {
   await open('?diet=0');
   const d = await diet();
-  assert.deepEqual(d.cuts, { canvas: false, far: false, films: false }, '?diet=0 did not turn the diet off');
+  assert.deepEqual(d.cuts, { canvas: false, far: false, films: false, door: false }, '?diet=0 did not turn the diet off');
   await page.tap('#enter');
   await page.waitForFunction(() => document.getElementById('intro').classList.contains('gone'), null, { timeout: 120_000 });
   await page.waitForTimeout(20_000);

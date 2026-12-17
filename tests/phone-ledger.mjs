@@ -144,6 +144,9 @@ try {
   for (let z = -30; z <= 9; z += 1.5) { await pose(0, z, Math.PI); await page.waitForTimeout(150); }
   await pose(-1.6, 10.3, -0.16);
   await page.waitForTimeout(30_000);
+  // the lab's phone diet lets the white gallery and the lock door go a moment after the hall is reached: the picture is of the settled state
+  await page.waitForFunction(() => { const s = window.__dietState && window.__dietState(); return !s || !s.cuts.far || s.on; }, null, { timeout: 300_000, polling: 1000 }).catch(() => {});
+  await page.waitForTimeout(5000);
   await snap('back in the hall');
 } catch (e) { log('stopped: ' + String(e && e.stack || e).slice(0, 600)); }
 finally {
