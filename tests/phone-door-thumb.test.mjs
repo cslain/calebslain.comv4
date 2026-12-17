@@ -102,7 +102,7 @@ test('door still: stands in for the door until the live door is shown, then fade
     await cmp.close();
     for (const [name, r] of rows) {
       assert.ok(r.n > 20, `${name}: the door's rectangle is empty`);
-      assert.ok(r.a[1] > r.a[0] * 1.2 || r.a[1] < 12, `${name}: the still's colours are not green (${r.a.map(Math.round)}): the wooden door is showing`);
+      assert.ok(Math.abs(r.a[1] - r.b[1]) < 40 && Math.abs(r.a[0] - r.b[0]) < 40, `${name}: the still's colours (${r.a.map(Math.round)}) are far from the live door's (${r.b.map(Math.round)})`);
     }
     const far = rows.filter(([n]) => n === 'hall' || n === '12m' || n === '6m');
     for (const [name, r] of far) assert.ok(r.diff < 28, `${name}: the still differs from the live door by ${r.diff.toFixed(1)} of 255`);

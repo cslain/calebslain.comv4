@@ -2,15 +2,15 @@
 // Why: on a phone the live door builds only when the visitor is within 16 m of it, so from the hall he sees 4.0's plain wooden door first and the green door
 // snaps on as he walks in (Slain, Dec 17). The still is the real door at rest, drawn once ahead of time (tools/bake-door-thumb.md says how), 512 px tall.
 // It is a flat picture on one quad, unlit, with mipmaps and anisotropic filtering, 1.5 mm in front of the wooden leaf. When the live door is shown
-// (window.__WX.cur is set) the still fades out over 0.4 s and is removed and freed. Nothing here touches the door module; it only reads window.__WXG,
+// (window.__WX.cur is set) the still fades out over 0.6 s and is removed and freed. Nothing here touches the door module; it only reads window.__WXG,
 // window.__WXD (4.0's door group) and window.__WX. It asks for the picture when the train is built, not before, and loads three.js only then.
 // Skipped with ?worx=0 (that switch keeps the wooden door on purpose) and when the door was left open (the still is the closed door).
 const W = .76, HT = 1.962 + .1693, FACE = .015, FILE = 'lab/worx/door-thumb.webp', GAIN = 1;   // GAIN: brightness of the still against the live door (1 = as baked)
 const state = window.__wxThumb = { asked: false, shown: false, gone: false, loadedMs: null };
 (async () => {
   try { if (new URLSearchParams(location.search).get('worx') === '0') return; if (localStorage.getItem('slain-galleries-door-open') === '1') return; } catch {}
-  const t0 = performance.now();
   while (!(window.__WXG && window.__WXD)) { if (window.__WX && window.__WX.cur) return; await new Promise(r => setTimeout(r, 200)); }
+  const t0 = performance.now();   // the train is built: from here to the still standing in the door is what is timed
   if (window.__WX && window.__WX.cur) return;   // the live door got there first
   state.asked = true;
   const base = window.__wxURL ? window.__wxURL(FILE) : new URL(FILE, document.baseURI).href;
@@ -23,6 +23,6 @@ const state = window.__wxThumb = { asked: false, shown: false, gone: false, load
   const m = new THREE.Mesh(new THREE.PlaneGeometry(W, HT), mat); m.rotation.y = -Math.PI / 2; m.position.set(-(FACE + .0015), .989 + .1693 / 2, .38); m.name = 'door still'; m.frustumCulled = false;
   D.add(m); state.shown = true; state.loadedMs = Math.round(performance.now() - t0); state.mesh = m;
   while (!(window.__WX && window.__WX.cur)) await new Promise(r => setTimeout(r, 150));
-  const f0 = performance.now(); await new Promise(res => { const step = () => { const k = (performance.now() - f0) / 400; mat.opacity = Math.max(0, 1 - k); if (k >= 1) res(); else requestAnimationFrame(step); }; requestAnimationFrame(step); });
+  const f0 = performance.now(); await new Promise(res => { const step = () => { const k = (performance.now() - f0) / 600; mat.opacity = Math.max(0, 1 - k); if (k >= 1) res(); else requestAnimationFrame(step); }; requestAnimationFrame(step); });
   D.remove(m); m.geometry.dispose(); mat.dispose(); tx.dispose(); state.gone = true;
 })().catch(e => console.warn('door still', e));
