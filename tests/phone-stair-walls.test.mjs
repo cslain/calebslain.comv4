@@ -4,7 +4,7 @@
 // which turns the star walls (the "void") and the green neon lines back on; opening the door later found the walls already placed as wood
 // (cached), so nothing turned them off again. Fixed in lab/worx/doors.js (fitSpace sets them every time; the walls are placed again when the
 // panelling is found after the door opened).
-// Three orders of events, each its own browser, phone profile (iPhone 13 shape, touch), lab page, standing on the stairs after the door is open:
+// Three orders of events, each its own browser, on the phone profile (iPhone 13 shape, touch) and the computer profile, lab page, standing on the stairs after the door is open:
 //   remembered: the door was left open on an earlier visit (localStorage), so it is open from the first frame
 //   early:      the door is unlocked as soon as the module exists, before the staged start and warm-up have finished
 //   late:       the visitor waits for the staged start, then solves the pad (Enter, then the solved pad) and the door plays its opening
@@ -26,15 +26,16 @@ const SY = -21.15;
 // facing each stair wall from the middle of the stairs, 0.4 m away (yaw 0 and pi look along z)
 const VIEWS = { wallA: [3.2, SY, 0, -0.15], wallB: [3.2, SY, Math.PI, -0.15] };
 
-async function order(name) {
+async function order(name, profile) {
+  const mobile = profile === 'phone';
   const srv = await startServer({ root, port: 0 });
-  const env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: 'lab/index.html?at=lockdoor&mute=1', mobile: true, hook: true, films: false, label: 'stair-walls-' + name,
+  const env = await openPage({ root, base: `http://127.0.0.1:${srv.port}/`, url: 'lab/index.html?at=lockdoor&mute=1', mobile, dpr: +process.env.STAIR_DPR || 0, hook: true, films: false, label: `stair-walls-${profile}-${name}`,
     onPage: name === 'remembered' ? p => p.addInitScript(() => { try { localStorage.setItem('slain-galleries-door-open', '1'); } catch { } }) : null });
   const { page, log } = env;
-  const res = { name, shots: {}, pageErrors: log.pageErrors };
+  const res = { name, profile, shots: {}, pageErrors: log.pageErrors };
   try {
     await page.waitForFunction(() => window.__gallery && window.__gallery.ready === true, null, { timeout: 900_000, polling: 1000 });
-    await page.tap('#enter');
+    if (mobile) await page.tap('#enter'); else await page.click('#enter');
     await page.waitForFunction(() => document.getElementById('intro').classList.contains('gone'), null, { timeout: 120_000 });
     await page.evaluate(() => window.__gallery.setPose(0, -19.2, -0.398, 0));
     await page.waitForFunction(() => !!window.__WX && !!window.__WX.rt && !!window.__WXH, null, { timeout: 600_000, polling: 500 });
@@ -52,7 +53,7 @@ async function order(name) {
     for (const [k, v] of Object.entries(VIEWS)) {
       await page.evaluate(a => window.__gallery.setPose(...a), v); await sleep(7000);
       res.walls = await page.evaluate(() => window.__STAIRWALLS && window.__STAIRWALLS());
-      const png = await page.screenshot({ path: path.join(OUT, `${name}-${k}.png`) });
+      const png = await page.screenshot({ path: path.join(OUT, `${profile}-${name}-${k}.png`) });
       // sample: the middle 40% of the picture, in the page itself (decode the png in a canvas)
       const pg = await env.ctx.newPage();
       res.shots[k] = await pg.evaluate(async b64 => {
@@ -61,19 +62,19 @@ async function order(name) {
         const w = im.width, h = im.height, d = x.getImageData(Math.floor(w * .3), Math.floor(h * .3), Math.floor(w * .4), Math.floor(h * .4)).data;
         let n = 0, wood = 0, neon = 0, dark = 0, r = 0, g = 0, b = 0;
         for (let i = 0; i < d.length; i += 4) { n++; r += d[i]; g += d[i + 1]; b += d[i + 2]; const R = d[i], G = d[i + 1], B = d[i + 2];
-          if (R > 45 && R > G * 1.12 && G > B * 1.08) wood++; if (G > R * 1.3 && G > B * 1.05 && G > 90) neon++; if (R + G + B < 60) dark++; }
+          if (R > 18 && R > G * 1.25 && G > B * 1.1) wood++; if (G > R * 1.3 && G > B * 1.05 && G > 90) neon++; if (R + G + B < 60) dark++; }
         return { n, wood: +(wood / n).toFixed(3), neon: +(neon / n).toFixed(3), dark: +(dark / n).toFixed(3), mean: [r / n, g / n, b / n].map(Math.round) };
       }, png.toString('base64'));
       await pg.close();
       res['walls_' + k] = res.walls;
     }
-  } finally { fs.writeFileSync(path.join(OUT, name + '.json'), JSON.stringify(res)); await env.browser.close(); await srv.close(); }
+  } finally { fs.writeFileSync(path.join(OUT, profile + '-' + name + '.json'), JSON.stringify(res)); await env.browser.close(); await srv.close(); }
   return res;
 }
 
-for (const name of (process.env.STAIR_ORDERS || 'remembered,early,late').split(',')) {
-  test(`phone-stair-walls: ${name}: the stairway walls are the train's wood panelling, not the star walls`, { timeout: 1_800_000 }, async () => {
-    const r = await order(name);
+for (const profile of (process.env.STAIR_PROFILES || 'phone,computer').split(',')) for (const name of (process.env.STAIR_ORDERS || 'remembered,early,late').split(',')) {
+  test(`phone-stair-walls: ${profile}, ${name}: the stairway walls are the train's wood panelling, not the star walls`, { timeout: 1_800_000 }, async () => {
+    const r = await order(name, profile);
     assert.ok(r.walls, 'window.__STAIRWALLS is missing (the door module did not build the stair walls)');
     assert.equal(r.walls.mat, 'shell', `the stair walls use the ${r.walls.mat} material, not the panelling`);
     assert.equal(r.walls.void, false, 'the star walls (void) are still showing');
