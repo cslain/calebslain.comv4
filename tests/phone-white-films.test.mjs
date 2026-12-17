@@ -96,8 +96,12 @@ T('graphics lost and given back: one reload, back in the white gallery, the film
 // The saved place belongs to the one automatic reload only (Slain Dec 17: closed the tab, came back later, "it put me back at the door when it
 // should have started it over"). Each of these loads the page again and must stop at the intro card, at the spawn, with the place used up.
 async function startsOver(why, how) {
+  const t0 = await page.evaluate(() => performance.timeOrigin);
   await how();
+  // the old page can still answer for a moment after the new one commits, so wait for a new document before looking
+  await page.waitForFunction(t0 => performance.timeOrigin !== t0, t0, { timeout: 180_000, polling: 200 });
   await ready();
+  await page.waitForFunction(() => typeof window.__T === 'function', null, { timeout: 120_000, polling: 200 });
   assert.equal(await page.evaluate(() => document.getElementById('intro').classList.contains('gone')), false, `${why}: the intro card was skipped`);
   assert.equal(await page.evaluate(() => window.__T('__glPlace')), null, `${why}: a saved place was taken up`);
   assert.equal(await page.evaluate(() => sessionStorage.getItem('cs_gl_place')), null, `${why}: the saved place was left in storage`);
@@ -120,8 +124,11 @@ T('a plain reload with nothing saved: starts over at the intro card', async () =
 T('a crash mark ten minutes old is not a crash: the page starts at Medium', async () => {
   // the old page's pagehide clears the mark, so it is put back just before the load starts, as a restored tab would have it
   await page.addInitScript(() => { try { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); sessionStorage.setItem('slain-galleries-running', '1'); sessionStorage.setItem('slain-galleries-running-t', String(Date.now() - 11 * 60_000)); } } catch {} });
+  const t0 = await page.evaluate(() => performance.timeOrigin);
   await page.reload({ waitUntil: 'commit' });
+  await page.waitForFunction(t0 => performance.timeOrigin !== t0, t0, { timeout: 180_000, polling: 200 });
   await ready();
+  await page.waitForFunction(() => typeof window.__T === 'function', null, { timeout: 120_000, polling: 200 });
   assert.equal(await page.evaluate(() => window.__T('__LV0')), false, 'a ten minute old crash mark was taken for a crash');
   assert.equal(await quality(), 'Medium');
 });
