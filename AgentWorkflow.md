@@ -64,3 +64,11 @@ When a job has a routine part and a hard part, split it: the cheaper model does 
 - A job that will run past ten minutes is announced before it starts.
 - After each merge: one line on what changed, and the test result once the background run finishes.
 - Failures, held work and anything unverified go near the top.
+
+## 5a. Every publish comes with its links (Slain, Dec 17)
+
+Each time a build is published, the report lists the links that changed (lab, LAB.1, demo pages) and says plainly that a new build is on the public lab links. No publish goes unannounced.
+
+## 5b. Keep the queue moving (Slain, Dec 17)
+
+Start every queued job; do not wait on small design choices. Apply a sensible default, keep the alternative one switch away, and refine finicky design as a side job.
