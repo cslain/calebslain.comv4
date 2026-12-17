@@ -112,23 +112,9 @@ T('RUN doubles the speed over the same drag; a second tap turns it off', async (
   await tapAt(bx, by); await frames(2);   // leave it on for the pictures
 });
 
-T('LIGHT turns the flashlight (night mode) on and off, and costs', async () => {
-  const [bx, by] = await centre(1);
-  const f0 = await page.evaluate(() => new Promise(r => { const t = performance.now(); let n = 0; const f = () => { if (++n >= 3) r((performance.now() - t) / 3); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
-  let st = await state(); assert.equal(st.night, false); assert.ok(st.light < .01);
-  const t0 = Date.now(); await tapAt(bx, by);
-  const f1 = await page.evaluate(() => new Promise(r => { const t = performance.now(); let n = 0; const f = () => { if (++n >= 3) r((performance.now() - t) / 3); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
-  await frames(6);
-  st = await state();
-  console.log(`NOTE [phone-toggles] LIGHT on: night ${st.night}, flashlight intensity ${st.light.toFixed(1)}; frame ms before ${f0.toFixed(0)}, three frames right after the tap ${f1.toFixed(0)} (software drawing)`);
-  assert.equal(st.night, true, 'the tap did not turn night mode on'); assert.ok(st.light > 5, 'the flashlight is not lit'); assert.equal(st.pressed[1], 'true');
-  const lights = await page.evaluate(() => window.__T('(()=>{let n=0;sn.traverse(o=>{o.isLight&&n++});return n})()')).catch(() => null);
-  console.log(`NOTE [phone-toggles] lights in the scene while on: ${lights}`);
-  await shot('portrait-on');
-  await page.setViewportSize({ width: 844, height: 390 }); await frames(4); await shot('landscape-on');
-  await page.setViewportSize({ width: 390, height: 844 }); await frames(3);
-  await tapAt(bx, by); await frames(8);
-  st = await state(); assert.equal(st.night, false, 'a second tap did not turn it off'); assert.ok(st.light < 1, 'the flashlight stayed lit'); assert.equal(st.pressed[1], 'false');
+T('there is no night button (Slain, Dec 17: not needed): the row holds RUN only', async () => {
+  const labels = await page.evaluate(() => [...document.querySelectorAll('#tgls button')].map(b => b.textContent.trim().toUpperCase()));
+  assert.deepEqual(labels, ['RUN']);
 });
 
 T('a tap on a button reaches nothing behind it; a drag from a button does not turn the view', async () => {
