@@ -65,6 +65,8 @@ if (targets.includes('phone')) jobs.push(['phone-white-films', 'tests/phone-whit
 if (targets.includes('phone')) jobs.push(['phone-white-walk', 'tests/phone-white-walk.test.mjs', { PORT: String(basePort + 34) }]);
 // Back from another app with a dark picture, the page's own reload (never a crash, back where he was, a line saying why), Low Power Mode's 30 a second (tests/phone-return.test.mjs).
 if (targets.includes('phone')) jobs.push(['phone-return', 'tests/phone-return.test.mjs', { PORT: String(basePort + 36) }]);
+// The phone diet: what the lab holds on a phone at four moments, each under its limit, and the hall picture unchanged (tests/phone-diet.test.mjs, docs/phone-memory-ledger.md).
+if (targets.includes('phone')) jobs.push(['phone-diet', 'tests/phone-diet.test.mjs', { PORT: String(basePort + 37) }]);
 if (targets.includes('phone')) jobs.push(['phone-low-start', 'tests/phone-low-start.test.mjs', { PORT: String(basePort + 35) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);
 if (targets.includes('phone')) jobs.push(['phone-stair-walls', 'tests/phone-stair-walls.test.mjs', { PORT: String(basePort + 32) }]);   // the stairway's side walls are the wood panelling (Dec 17)

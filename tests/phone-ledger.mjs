@@ -101,7 +101,7 @@ async function snap(name) {
       dpr: window.devicePixelRatio, pr: R && R.getPixelRatio ? R.getPixelRatio() : null, quality: safe('Rc[vs].name'), where: window.__gallery.where ? window.__gallery.where() : null,
       heap: performance.memory ? { used: performance.memory.usedJSHeapSize, total: performance.memory.totalJSHeapSize } : null,
       info: R ? { geometries: R.info.memory.geometries, textures: R.info.memory.textures, programs: R.info.programs ? R.info.programs.length : null } : null,
-      diet: window.__pdState ? window.__pdState() : null, line: window.__LEDGER_LINE || null, door: { wx: !!window.__WX, warm: window.__wxWarmMs != null, lazy: window.__wxLazy || null }, t: performance.now() };
+      diet: window.__dietState ? window.__dietState() : null, line: window.__LEDGER_LINE || null, door: { wx: !!window.__WX, warm: window.__wxWarmMs != null, lazy: window.__wxLazy || null }, t: performance.now() };
   });
   r.name = name; r.errors = errors.slice();
   const slug = String(moments.length + 1) + '-' + name.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
