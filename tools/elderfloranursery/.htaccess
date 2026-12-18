@@ -1,0 +1,7 @@
+# Elderflora Nursery: everything in this folder is fetched live from the Glasshouse, except the share picture.
+DirectoryIndex proxy.php
+Options -Indexes
+RewriteEngine On
+RewriteRule ^share\.jpg$ - [L]
+RewriteRule ^proxy\.php$ - [L]
+RewriteRule ^ proxy.php [L,QSA]
