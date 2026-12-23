@@ -1573,14 +1573,14 @@ float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.0
   await Promise.all(ps)};
  const sendTextures=async(ren,next,list,budget)=>{let b=0;for(const t of list){const pr=ren.properties.get(t);if(pr&&pr.__webglTexture)continue;const im=t.image;ren.initTexture(t);b+=im&&im.width?im.width*im.height*5.3:0;if(b>=budget){b=0;await next()}}};
  const doorObjs=()=>[...D.children.filter(o=>!leafBefore.has(o)),...(D.parent?D.parent.children.filter(o=>!parentBefore.has(o)):[]),...Object.values(pads).map(p=>p.g)];
- const warm=async(ren,cam,scene,next,budget=3e6)=>{
+ const warm=async(ren,cam,scene,next,budget=3e6,out=null)=>{
   await sendTextures(ren,next,MADE,budget);await next();
   for(const d of Object.values(built)){const ds=d.g.userData.deepScene;if(ds)await stepCompile(ren,cam,next,ds,ds,d.rt,'inner')}
-  for(const o of doorObjs())await stepCompile(ren,cam,next,o,scene,null,'door')};
+  for(const o of doorObjs())await stepCompile(ren,cam,next,o,scene,out,'door')};
  /* prime(): the same for what only the opening door uses: the stairwell's walls, ceiling window and frame take other materials (the train's own panelling, the door's neon) the moment the door starts to open, so they are put in their open state once while the door is still hidden, their textures and shaders sent, and put back */
- const prime=async(ren,cam,scene,next,budget=3e6)=>{if(!fitSpace)return;const keep=cur;cur=Object.values(built)[0];if(!cur?.tall){cur=keep;return}const t1=performance.now();fitSpace(0);WL.push(['prime','place',0,Math.round(performance.now()-t1)]);
+ const prime=async(ren,cam,scene,next,budget=3e6,out=null)=>{if(!fitSpace)return;const keep=cur;cur=Object.values(built)[0];if(!cur?.tall){cur=keep;return}const t1=performance.now();fitSpace(0);WL.push(['prime','place',0,Math.round(performance.now()-t1)]);
   const objs=doorObjs(),tl=new Set();for(const o of objs)o.traverse(m=>{for(const mt of [].concat(m.material||[]))for(const k of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap'])if(mt[k]&&mt[k].isTexture)tl.add(mt[k])});
-  await sendTextures(ren,next,[...tl],budget);for(const o of objs)await stepCompile(ren,cam,next,o,scene,null,'prime');
+  await sendTextures(ren,next,[...tl],budget);for(const o of objs)await stepCompile(ren,cam,next,o,scene,out,'prime');
   fitSpace(-1);cur=keep};
  return {chakra:CHAKRA,warm,prime,get rt(){return cur?.rt},get cur(){return cur},get spaceU(){return spaceU},get stairWalls(){return window.__STWOOD===false?'void':'wood'},set stairWalls(v){window.__STWOOD=v!=='void';fitSpace?.(openK)},openPad:(k,cb,open)=>openLockPad(k,cb,()=>{UNLOCK.t0=-1;UNLOCK.cb=open}),relock(){UNLOCK.k=0;UNLOCK.t0=null;UNLOCK.cb=null;UNLOCK.tEnd=null},playOpening(open){UNLOCK.k=0;UNLOCK.t0=-1;UNLOCK.cb=open;UNLOCK.tEnd=null},get unlocking(){return UNLOCK.t0!=null},hover(on){hoverOn=on},set hoverStyle(s){hoverStyle=s;hm.material=s==='rainbow'?rainbow:white},get hoverStyle(){return hoverStyle},names:Object.keys(make),
   show(n){cur=built[n]||null;flow?.(cur);const pk=padFor(n);pad=pads[pk]||null;for(const o of kpOrig)o.visible=!pad;for(const [k,p] of Object.entries(pads))p.g.visible=k===pk;for(const o of original)o.visible=!cur;for(const [k,d] of Object.entries(built))d.g.visible=k===n},
