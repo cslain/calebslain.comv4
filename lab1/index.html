@@ -12823,8 +12823,8 @@ function __prNext(){return document.hidden?new Promise(i=>setTimeout(i,30)):Jd()
 async function __prFence(){let g=Rn.getContext(),f=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0),t=performance.now();g.flush();for(;;){await __prNext();if(!f||g.isContextLost())return;let q=g.clientWaitSync(f,0,0);if(q!==g.TIMEOUT_EXPIRED||performance.now()-t>4e3){g.deleteSync(f);return}}}
 function __prKey(m,q){return q.uuid+(m.isInstancedMesh?"i":"")+(m.instanceColor?"c":"")+(m.isPoints?"p":m.isLine?"l":"")+(m.geometry&&m.geometry.attributes.color?"v":"")}
 function __prep(scene,cam,targets,tag,onStep,flip){let j=__PR.q.then(()=>__prepRun(scene,cam,targets,tag,onStep,flip));__PR.q=j.catch(()=>{});return j}
-async function __prepRun(scene,cam,targets,tag,onStep,flip){if(!__PR.on||Ma)return;/* flip: a lamp whose shadow the Low level switches (every lit material then takes a second shader). Its other state is set for the length of each step only */let fl2=f=>{if(!flip)return f();let c=flip.castShadow;flip.castShadow=!c;try{f()}finally{flip.castShadow=c}};let t0=performance.now(),big=()=>!Ki,items=[],mats=new Map,L={tag,meshes:0,mats:0,worst:0,ms:0};
- let step=(f)=>{let t=performance.now();fl2(f);L.worst=Math.max(L.worst,performance.now()-t)};
+async function __prepRun(scene,cam,targets,tag,onStep,flip){if(!__PR.on||Ma)return;/* flip: a lamp whose shadow the Low level switches (every lit material then takes a second shader). Its other state is set for the length of each step only. The room is stood in for by an object that reads through to it, and each material's own record is put back after: otherwise three.js takes the room's lamps for changed and goes through every material again on the next frame (Slain's Mac: 0.2 to 0.7 s a time) */let room=flip?Object.create(scene):scene,fl2=(f,ms)=>{if(!flip)return f();let c=flip.castShadow,sv=[...new Set(ms)].filter(Boolean).map(q=>{let p=Rn.properties.get(q);return[p,{...p}]});flip.castShadow=!c;try{f()}finally{flip.castShadow=c;for(let[p,v]of sv)v.currentProgram&&Object.assign(p,v)}};let t0=performance.now(),big=()=>!Ki,items=[],mats=new Map,L={tag,meshes:0,mats:0,worst:0,ms:0};
+ let step=(f,ms=[])=>{let t=performance.now();fl2(f,ms);L.worst=Math.max(L.worst,performance.now()-t)};
  scene.traverse(m=>{if(!(m.isMesh||m.isPoints||m.isLine||m.isSprite)||!m.material)return;items.push(m)});
  targets=targets.map(__prRT);let sfx=flip?flip.castShadow?"-":"+":"";
  for(let rt of targets){let done=__PR.seen.get(scene)||new Map;__PR.seen.set(scene,done);let d=done.get(rt.__k+sfx);d||(d={mesh:new WeakSet,mat:new Set},done.set(rt.__k+sfx,d));
@@ -12832,7 +12832,7 @@ async function __prepRun(scene,cam,targets,tag,onStep,flip){if(!__PR.on||Ma)retu
   /* 1. shaders */
   let tf=performance.now(),wait=[];mats.clear();
   for(let m of todo)for(let q of[].concat(m.material)){if(!q)continue;let k=__prKey(m,q);if(d.mat.has(k)||mats.has(k))continue;mats.set(k,q);
-   step(()=>{let b=Rn.getRenderTarget();Rn.setRenderTarget(rt);try{Rn.compile({traverse:f=>f(m),traverseVisible(){}},cam,scene)}finally{Rn.setRenderTarget(b)}});wait.push(q);
+   step(()=>{let b=Rn.getRenderTarget();Rn.setRenderTarget(rt);try{Rn.compile({traverse:f=>f(m),traverseVisible(){}},cam,room)}finally{Rn.setRenderTarget(b)}},[q]);wait.push(q);
    if(performance.now()-tf>(big()?40:5)){await __prNext();tf=performance.now()}}
   let tw=performance.now(),n0=wait.length;while(wait.length&&performance.now()-tw<6e4){wait=wait.filter(q=>{let ps=Rn.properties.get(q).programs;if(!ps)return!1;for(let p of ps.values())if(!p.isReady())return!0;return!1});onStep&&onStep(n0?.5*(1-wait.length/n0):.5);wait.length&&await __prNext()}
   /* 2. pictures */
@@ -12841,13 +12841,13 @@ async function __prepRun(scene,cam,targets,tag,onStep,flip){if(!__PR.on||Ma)retu
   /* 3. first draws */
   let pc=__PR.cam||(__PR.cam=new In(62,1,.08,320));pc.position.set(0,1.6,0);pc.layers.set(30);pc.updateMatrixWorld();
   for(let i=0;i<todo.length;){let ch=[],nm=0,by=0,cap=big()?10:2;for(;i<todo.length&&ch.length<(big()?60:12)&&nm<cap&&by<(big()?6e6:6e5);i++){let m=todo[i];ch.push(m);for(let q of[].concat(m.material)){let k=q&&__prKey(m,q);k&&!d.mat.has(k)&&(d.mat.add(k),nm++)}d.mesh.has(m)||(d.mesh.add(m),first&&m.geometry&&Object.values(m.geometry.attributes).forEach(a=>{by+=a.array?a.array.byteLength:0}))}
-   step(()=>__prDraw(scene,pc,rt,ch));L.meshes+=ch.length;L.mats+=nm;onStep&&onStep(.5+.5*i/todo.length);await __prFence()}}
+   step(()=>__prDraw(scene,pc,rt,ch,room),ch.flatMap(m=>m.material));L.meshes+=ch.length;L.mats+=nm;onStep&&onStep(.5+.5*i/todo.length);await __prFence()}}
  L.ms=Math.round(performance.now()-t0);L.worst=Math.round(L.worst);__PR.log.push(L)}
 /* one off-screen draw of a few things, with the room's own lights. Only things on layer 30 are drawn; whatever is hidden is shown for the length of this call and put back */
-function __prDraw(scene,pc,rt,ch){let undo=[],lit=[];scene.traverseVisible(l=>{l.isLight&&!l.layers.isEnabled(30)&&(l.layers.enable(30),lit.push(l))});
+function __prDraw(scene,pc,rt,ch,room){let undo=[],lit=[];scene.traverseVisible(l=>{l.isLight&&!l.layers.isEnabled(30)&&(l.layers.enable(30),lit.push(l))});
  for(let m of ch){let fc=m.frustumCulled,ob=m.onBeforeRender;m.layers.enable(30);m.frustumCulled=!1;m.onBeforeRender=()=>{};undo.push(()=>{m.layers.disable(30);m.frustumCulled=fc;m.onBeforeRender=ob});for(let p=m;p&&p!==scene;p=p.parent)p.visible||(p.visible=!0,undo.push(()=>{p.visible=!1}))}
- let b=Rn.getRenderTarget(),au=Rn.shadowMap.autoUpdate,nu=Rn.shadowMap.needsUpdate,bg=scene.background;Rn.shadowMap.autoUpdate=Rn.shadowMap.needsUpdate=!1;scene.background=null;Rn.setRenderTarget(rt);
- try{Rn.render(scene,pc)}catch(e){console.warn("prep draw",e)}finally{Rn.setRenderTarget(b);Rn.shadowMap.autoUpdate=au;Rn.shadowMap.needsUpdate=nu;scene.background=bg;for(let f of undo.reverse())f();for(let l of lit)l.layers.disable(30)}}
+ let b=Rn.getRenderTarget(),au=Rn.shadowMap.autoUpdate,nu=Rn.shadowMap.needsUpdate,bg=scene.background;room=room||scene;Rn.shadowMap.autoUpdate=Rn.shadowMap.needsUpdate=!1;scene.background=null;Rn.setRenderTarget(rt);
+ try{Rn.render(room,pc)}catch(e){console.warn("prep draw",e)}finally{Rn.setRenderTarget(b);Rn.shadowMap.autoUpdate=au;Rn.shadowMap.needsUpdate=nu;scene.background=bg;for(let f of undo.reverse())f();for(let l of lit)l.layers.disable(30)}}
 var __prGreen=()=>{let t=Ft.prepRT(),o=t.clone();o.samples=t.samples?0:4;t.depthTexture&&(o.depthTexture=new po(8,8));return[t,o]},__prWhite=()=>[yi.beautyRenderTarget,yl.prepRT];
 /* the last of it: the picture chains themselves (glow, shading in corners, the doorway pictures, the floor mirror), by drawing the real views once each behind the loading bar. No film starts and nothing the visitor has is changed */
 async function __prRehearse(){if(!__PR.on||Ma)return;let k={x:et.x,z:et.z,yaw:et.yaw,pitch:et.pitch},c=_c,w=0;__PR.rehearse=!0;try{for(let[x,z,y]of[[0,2,0],[0,-10,0],[0,-22,0],[0,-29,0],[0,-29,3.14],[0,-36,3.14],[0,-36,0],[0,-50,0],[0,-58,0],[0,-72,0]]){Object.assign(et,{x,z,yaw:y,pitch:0});let t=performance.now();bp();w=Math.max(w,performance.now()-t);await __prFence()}}finally{Object.assign(et,k);_c=c;__PR.rehearse=!1;bp()}__PR.log.push({tag:"rehearse",worst:Math.round(w)})}
