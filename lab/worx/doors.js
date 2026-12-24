@@ -1115,7 +1115,7 @@ export function openLockPad(kind,onClose,onOpen){
  const P=e=>{const r=cv.getBoundingClientRect(),k=Math.min(r.width/Wc,r.height/Hc),ox=r.left+(r.width-Wc*k)/2,oy=r.top+(r.height-Hc*k)/2;return [(e.clientX-ox)/k,(e.clientY-oy)/k]};
  const glowText=(s,px,py,size,col='#8dffc6',blur=14)=>{x.save();x.font=`600 ${size}px ${JFONT}`;x.textAlign='center';x.textBaseline='middle';x.shadowColor='#1eea8c';x.shadowBlur=blur;x.fillStyle=col;x.fillText(s,px,py);x.restore()};
  const frame=()=>{x.strokeStyle='#1eea8c';x.lineWidth=2;x.shadowColor='#1eea8c';x.shadowBlur=16;x.strokeRect(10,10,Wc-20,Hc-20);x.shadowBlur=0;x.globalAlpha=.4;x.lineWidth=1;x.strokeRect(18,18,Wc-36,Hc-36);x.globalAlpha=1};
- const verdict=ok=>{result=ok;resT=performance.now();if(!ok)shake=1;};
+ const verdict=ok=>{result=ok;resT=performance.now();if(!ok){shake=1;pushy=(window.__kpWrong=(window.__kpWrong||0)+1)%5===0}};let pushy=false;   /* every fifth wrong code in a visit says "pushy pushy…" (Slain, Dec 24); the count is shared with the old number pad */
  /* THE HINT (Slain, Dec 17: "the symbols shouldn't be highlighted until all of the clues are found ... set that permanently for outside users"). Before: the four right glyphs (one per ring) were
     always drawn large and breathing, with a dashed green ring and four turning brackets round each, and every other glyph dimmed to 42%. Now that guide shows only once every piece is found, which
     the page announces by un-hiding #codeis ("Door code ####", in the pieces chip). Before that all glyphs are drawn alike, and the right code still opens the door. */
@@ -1192,7 +1192,7 @@ export function openLockPad(kind,onClose,onOpen){
    const su=(s-1.02)/.42;if(su>0){const e=eSoft(su),ka=eSoft((s-1.14)/.45),pu=Math.exp(-(((s-1.44)/.14)**2));x.save();x.translate(CXd,536);x.strokeStyle=PALE;x.lineWidth=1.2;x.shadowColor=G;x.shadowBlur=10+14*pu+3*br;x.setLineDash([92*e,400]);x.beginPath();x.moveTo(-23,-23);x.lineTo(23,-23);x.lineTo(23,23);x.stroke();x.beginPath();x.moveTo(-23,-23);x.lineTo(-23,23);x.lineTo(23,23);x.stroke();x.setLineDash([]);x.globalAlpha=ka;x.scale(1.08-.08*ka,1.08-.08*ka);glowText('開',0,1,27,'#ffffff',10+8*pu+3*br);x.restore()}}}
  (function draw(){if(!open)return;requestAnimationFrame(draw);if(result!==true)hintOn=allFound();const t=(performance.now()-t0)/1000,since=(performance.now()-resT)/1000;
   x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,Wc,Hc);x.fillStyle='rgba(1,4,2,.94)';x.fillRect(0,0,Wc,Hc);shake*=.9;x.save();x.translate(Math.sin(t*70)*shake*9,0);frame();if(result!==true)closeMark();
-  const ok=result===true,bad=result===false&&since<1.4,hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
+  const ok=result===true,bad=result===false&&since<(pushy?2.6:1.4),hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
   if(kind==='dial'&&ok)solvedFx(since,t);else if(kind==='dial'){for(const g of rings){if(g.target!=null&&!drag){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}
     x.save();x.translate(CXd,CYd);x.strokeStyle=hi;x.lineWidth=1.4;x.shadowColor=hi;x.shadowBlur=10;x.beginPath();x.arc(0,0,g.r,0,TAU);x.stroke();x.beginPath();x.arc(0,0,g.r+g.w,0,TAU);x.stroke();x.shadowBlur=0;x.rotate(g.a);
     for(let i=0;i<g.n;i++){x.save();x.rotate(i/g.n*TAU);const under=Math.abs(wrap(g.a+i/g.n*TAU))<TAU/g.n/2;x.globalCompositeOperation='lighter';const isCode=codeOnWheels&&i===CODE[rings.indexOf(g)],pulse=isCode?.5+.5*Math.sin(t*3+rings.indexOf(g)):0;
@@ -1213,6 +1213,7 @@ export function openLockPad(kind,onClose,onOpen){
    /* Slain 16:01: the change to the solved screen is a slow dissolve: the lock character shrinks and fades, 開 swells in, the ENTER pill fades away and the four scripts rise in one after another */
    if(ok){const a0=1-sm(0,.35,since),a1=sm(.18,.75,since),e1=a1*a1*(3-2*a1);if(a0>0){x.save();x.globalAlpha=a0;x.translate(CXd,CYd+1);x.scale(1-.2*(1-a0),1-.2*(1-a0));glowText('錠',0,0,30,'#8dffc6',14);x.restore()}
     if(a1>0){x.save();x.globalAlpha=a1;x.translate(CXd,CYd+2);const sc=.82+.18*e1;x.scale(sc,sc);glowText('開',0,0,38,'#ffffff',10+16*e1);x.restore()}}
+   else if(bad&&pushy){glowText('pushy',CXd,CYd-9,17,'#ff6a5a',14);glowText('pushy…',CXd,CYd+11,17,'#ff6a5a',14)}
    else glowText(bad?'拒否':'錠',CXd,CYd+1,bad?22:30,bad?'#ff6a5a':'#8dffc6',14);
    // bottom: the word and its four scripts once it opens, the Enter button before
    x.save();x.strokeStyle='#1eea8c';x.globalAlpha=.35+(ok?.45*Math.sin(Math.PI*Math.min(1,since/1.2)):0);x.lineWidth=1;x.beginPath();x.moveTo(44,496);x.lineTo(Wc-44,496);x.stroke();x.restore();
@@ -1233,7 +1234,7 @@ export function openLockPad(kind,onClose,onOpen){
     x.globalAlpha=.5;for(let k=0;k<40;k++){x.rotate(TAU/40);x.beginPath();x.moveTo(0,-DR);x.lineTo(0,-DR-(k%4===3?8:4));x.stroke()}x.globalAlpha=1;x.restore();
     x.fillStyle=ok?'#fff':'#c8ffe4';x.beginPath();x.moveTo(g.cx,g.cy-DR-6);x.lineTo(g.cx-7,g.cy-DR-18);x.lineTo(g.cx+7,g.cy-DR-18);x.fill();
     glowText(KNUM[v],g.cx,g.cy+2,40,ok?'#ffffff':bad?'#ff6a5a':'#8dffc6',ok?28:16)});
-   if(bad)glowText('拒否',Wc/2,515,26,'#ff6a5a');if(ok)glowText('開',Wc/2,515,40,'#fff',26);
+   if(bad)glowText(pushy?'pushy pushy…':'拒否',Wc/2,515,26,'#ff6a5a');if(ok)glowText('開',Wc/2,515,40,'#fff',26);
    x.strokeStyle=hi;x.lineWidth=1.5;x.strokeRect(Wc/2-90,540,180,56);glowText('ENTER  入',Wc/2,569,20)}
   if(kind==='seeds'){x.strokeStyle='#1eea8c';x.globalAlpha=.3;x.setLineDash([3,6]);x.beginPath();x.moveTo(Wc/2,60);x.lineTo(Wc/2,Hc-60);x.stroke();x.setLineDash([]);x.globalAlpha=1;
    seeds.forEach((s,i)=>{const sx=Wc/2,sy=86+i*62,right=s.i===i;s.spin*=.85;x.save();x.translate(sx,sy);x.rotate(s.spin*TAU/8);

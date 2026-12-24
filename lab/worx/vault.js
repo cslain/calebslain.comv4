@@ -58,8 +58,6 @@ export function vault(G){const S=window.__STAIR;if(!S)return null;const lit=G.li
  // the boxes on the floor between the vault and the room (its swing and the walk up to it) are cut, and their blocks taken out of the walking test
  {const C={x0:CI-1.6,x1:CI-.03,y0:At+.004,y1:At+1.4,z0:VZ-1.0,z1:VZ+.85};cutBox(C);/* Slain 18:40: thin pale lines on the floor here were the bottom 4 mm of the cut boxes, left standing as outlines 2 mm above the floor. A second cut takes everything from below the floor up to there, sparing only the floor itself (found by looking straight down) */{scene.updateMatrixWorld(true);const fl=new THREE.Raycaster(new THREE.Vector3(CI-.8,At+1,VZ),new THREE.Vector3(0,-1,0),0,1.3).intersectObjects(scene.children,true).map(h=>h.object).find(o=>{const b=new THREE.Box3().setFromObject(o);return b.max.x-b.min.x>3&&b.max.z-b.min.z>3});fl&&cutBox({...C,y0:At-.05,y1:At+.0045},fl)}const B=window.__WXBLK;if(B)for(let i=B.length-1;i>=0;i--){const b=B[i];if(b.x1>C.x0&&b.x0<C.x1&&b.z1>C.z0&&b.z0<C.z1)B.splice(i,1)}}
  // the PIN pad: four digits, 3116. No instruction line (Slain 13:17, on the lock pads)
- // every fifth wrong code in a visit gets "pushy pushy…" (Slain, Dec 24)
- let wrong=0;
  const pin=onOpen=>{if(document.getElementById('vpin'))return;const PIN='3116';let v='',state='';window.__WXH?.modal?.(true);
   const ov=document.createElement('div');ov.id='vpin';ov.innerHTML=`<style>#vpin{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,5,3,.74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);font:12px ui-monospace,monospace;color:#8dffc6}
   #vpin .p{width:300px;padding:30px 30px 30px;border:1.5px solid #1eea8c;box-shadow:0 0 22px rgba(30,234,140,.45),inset 0 0 18px rgba(30,234,140,.12);background:rgba(1,6,3,.92);text-align:center}
@@ -75,7 +73,7 @@ export function vault(G){const S=window.__STAIR;if(!S)return null;const lit=G.li
   const show=()=>slots.forEach((s,i)=>{s.textContent=v[i]?'•':'';s.classList.toggle('on',i===v.length)});show();
   const close=()=>{ov.remove();removeEventListener('keydown',key,true);window.__WXH?.modal?.(false)};
   const enter=()=>{if(state||v.length<4)return;if(v===PIN){state='ok';ov.classList.add('ok');slots.forEach((s,i)=>s.textContent=PIN[i]);kk.textContent='開';setTimeout(()=>{close();onOpen()},900)}
-   else{state='bad';ov.classList.add('bad');const pushy=++wrong%5===0;kk.textContent=pushy?'pushy pushy…':'拒否';setTimeout(()=>{state='';v='';ov.classList.remove('bad');kk.textContent='錠';show()},pushy?2200:700)}};
+   else{state='bad';ov.classList.add('bad');kk.textContent='拒否';setTimeout(()=>{state='';v='';ov.classList.remove('bad');kk.textContent='錠';show()},700)}};
   const press=k=>{if(state)return;if(k==='x')v=v.slice(0,-1);else if(k==='e')return enter();else if(v.length<4)v+=k;show();if(v.length===4)setTimeout(enter,180)};
   const key=e=>{e.stopImmediatePropagation();if(e.key==='Escape')return close();if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('x');else if(e.key==='Enter')press('e')};addEventListener('keydown',key,true);
   ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});ov.querySelectorAll('button').forEach(b=>b.onclick=()=>press(b.dataset.k))};
