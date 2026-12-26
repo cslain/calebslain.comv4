@@ -1115,7 +1115,7 @@ export function openLockPad(kind,onClose,onOpen){
  const P=e=>{const r=cv.getBoundingClientRect(),k=Math.min(r.width/Wc,r.height/Hc),ox=r.left+(r.width-Wc*k)/2,oy=r.top+(r.height-Hc*k)/2;return [(e.clientX-ox)/k,(e.clientY-oy)/k]};
  const glowText=(s,px,py,size,col='#8dffc6',blur=14)=>{x.save();x.font=`600 ${size}px ${JFONT}`;x.textAlign='center';x.textBaseline='middle';x.shadowColor='#1eea8c';x.shadowBlur=blur;x.fillStyle=col;x.fillText(s,px,py);x.restore()};
  const frame=()=>{x.strokeStyle='#1eea8c';x.lineWidth=2;x.shadowColor='#1eea8c';x.shadowBlur=16;x.strokeRect(10,10,Wc-20,Hc-20);x.shadowBlur=0;x.globalAlpha=.4;x.lineWidth=1;x.strokeRect(18,18,Wc-36,Hc-36);x.globalAlpha=1};
- const verdict=ok=>{result=ok;resT=performance.now();if(!ok)shake=1;};
+ const verdict=ok=>{result=ok;resT=performance.now();if(!ok){shake=1;pushy=(window.__kpWrong=(window.__kpWrong||0)+1)%5===0}};let pushy=false;   /* every fifth wrong code in a visit says "pushy pushy…" (Slain, Dec 24); the count is shared with the old number pad */
  /* THE HINT (Slain, Dec 17: "the symbols shouldn't be highlighted until all of the clues are found ... set that permanently for outside users"). Before: the four right glyphs (one per ring) were
     always drawn large and breathing, with a dashed green ring and four turning brackets round each, and every other glyph dimmed to 42%. Now that guide shows only once every piece is found, which
     the page announces by un-hiding #codeis ("Door code ####", in the pieces chip). Before that all glyphs are drawn alike, and the right code still opens the door. */
@@ -1192,7 +1192,7 @@ export function openLockPad(kind,onClose,onOpen){
    const su=(s-1.02)/.42;if(su>0){const e=eSoft(su),ka=eSoft((s-1.14)/.45),pu=Math.exp(-(((s-1.44)/.14)**2));x.save();x.translate(CXd,536);x.strokeStyle=PALE;x.lineWidth=1.2;x.shadowColor=G;x.shadowBlur=10+14*pu+3*br;x.setLineDash([92*e,400]);x.beginPath();x.moveTo(-23,-23);x.lineTo(23,-23);x.lineTo(23,23);x.stroke();x.beginPath();x.moveTo(-23,-23);x.lineTo(-23,23);x.lineTo(23,23);x.stroke();x.setLineDash([]);x.globalAlpha=ka;x.scale(1.08-.08*ka,1.08-.08*ka);glowText('開',0,1,27,'#ffffff',10+8*pu+3*br);x.restore()}}}
  (function draw(){if(!open)return;requestAnimationFrame(draw);if(result!==true)hintOn=allFound();const t=(performance.now()-t0)/1000,since=(performance.now()-resT)/1000;
   x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,Wc,Hc);x.fillStyle='rgba(1,4,2,.94)';x.fillRect(0,0,Wc,Hc);shake*=.9;x.save();x.translate(Math.sin(t*70)*shake*9,0);frame();if(result!==true)closeMark();
-  const ok=result===true,bad=result===false&&since<1.4,hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
+  const ok=result===true,bad=result===false&&since<(pushy?2.6:1.4),hi=ok?'#ffffff':bad?'#ff4a3a':'#1eea8c';
   if(kind==='dial'&&ok)solvedFx(since,t);else if(kind==='dial'){for(const g of rings){if(g.target!=null&&!drag){g.a+=(g.target-g.a)*.25;if(Math.abs(g.target-g.a)<1e-3){g.a=g.target;g.target=null}}
     x.save();x.translate(CXd,CYd);x.strokeStyle=hi;x.lineWidth=1.4;x.shadowColor=hi;x.shadowBlur=10;x.beginPath();x.arc(0,0,g.r,0,TAU);x.stroke();x.beginPath();x.arc(0,0,g.r+g.w,0,TAU);x.stroke();x.shadowBlur=0;x.rotate(g.a);
     for(let i=0;i<g.n;i++){x.save();x.rotate(i/g.n*TAU);const under=Math.abs(wrap(g.a+i/g.n*TAU))<TAU/g.n/2;x.globalCompositeOperation='lighter';const isCode=codeOnWheels&&i===CODE[rings.indexOf(g)],pulse=isCode?.5+.5*Math.sin(t*3+rings.indexOf(g)):0;
@@ -1213,6 +1213,7 @@ export function openLockPad(kind,onClose,onOpen){
    /* Slain 16:01: the change to the solved screen is a slow dissolve: the lock character shrinks and fades, 開 swells in, the ENTER pill fades away and the four scripts rise in one after another */
    if(ok){const a0=1-sm(0,.35,since),a1=sm(.18,.75,since),e1=a1*a1*(3-2*a1);if(a0>0){x.save();x.globalAlpha=a0;x.translate(CXd,CYd+1);x.scale(1-.2*(1-a0),1-.2*(1-a0));glowText('錠',0,0,30,'#8dffc6',14);x.restore()}
     if(a1>0){x.save();x.globalAlpha=a1;x.translate(CXd,CYd+2);const sc=.82+.18*e1;x.scale(sc,sc);glowText('開',0,0,38,'#ffffff',10+16*e1);x.restore()}}
+   else if(bad&&pushy){glowText('pushy',CXd,CYd-9,17,'#ff6a5a',14);glowText('pushy…',CXd,CYd+11,17,'#ff6a5a',14)}
    else glowText(bad?'拒否':'錠',CXd,CYd+1,bad?22:30,bad?'#ff6a5a':'#8dffc6',14);
    // bottom: the word and its four scripts once it opens, the Enter button before
    x.save();x.strokeStyle='#1eea8c';x.globalAlpha=.35+(ok?.45*Math.sin(Math.PI*Math.min(1,since/1.2)):0);x.lineWidth=1;x.beginPath();x.moveTo(44,496);x.lineTo(Wc-44,496);x.stroke();x.restore();
@@ -1233,7 +1234,7 @@ export function openLockPad(kind,onClose,onOpen){
     x.globalAlpha=.5;for(let k=0;k<40;k++){x.rotate(TAU/40);x.beginPath();x.moveTo(0,-DR);x.lineTo(0,-DR-(k%4===3?8:4));x.stroke()}x.globalAlpha=1;x.restore();
     x.fillStyle=ok?'#fff':'#c8ffe4';x.beginPath();x.moveTo(g.cx,g.cy-DR-6);x.lineTo(g.cx-7,g.cy-DR-18);x.lineTo(g.cx+7,g.cy-DR-18);x.fill();
     glowText(KNUM[v],g.cx,g.cy+2,40,ok?'#ffffff':bad?'#ff6a5a':'#8dffc6',ok?28:16)});
-   if(bad)glowText('拒否',Wc/2,515,26,'#ff6a5a');if(ok)glowText('開',Wc/2,515,40,'#fff',26);
+   if(bad)glowText(pushy?'pushy pushy…':'拒否',Wc/2,515,26,'#ff6a5a');if(ok)glowText('開',Wc/2,515,40,'#fff',26);
    x.strokeStyle=hi;x.lineWidth=1.5;x.strokeRect(Wc/2-90,540,180,56);glowText('ENTER  入',Wc/2,569,20)}
   if(kind==='seeds'){x.strokeStyle='#1eea8c';x.globalAlpha=.3;x.setLineDash([3,6]);x.beginPath();x.moveTo(Wc/2,60);x.lineTo(Wc/2,Hc-60);x.stroke();x.setLineDash([]);x.globalAlpha=1;
    seeds.forEach((s,i)=>{const sx=Wc/2,sy=86+i*62,right=s.i===i;s.spin*=.85;x.save();x.translate(sx,sy);x.rotate(s.spin*TAU/8);
@@ -1296,16 +1297,19 @@ export function* doorsSteps(lit){
  const padFor=n=>n==='Green neon (3.5)'?'latin':n.startsWith('Neon: Blade')?'kanji':n.startsWith('Cipher')||n.startsWith('Rotor')||n.startsWith('Halos')?'cipher':n.startsWith('Hum')?'hum':null;
  let pad=null;
  const built={};
- for(const [k,f] of Object.entries(make)){yield;const d=yield* run(f(lit));yield;d.tall=!!d.g.userData.tall;d.tubes=[];d.g.traverse(o=>{if(o.userData?.tubeBase&&!k.startsWith('Hum'))d.tubes.push(o)});d.g.rotation.y=-Math.PI/2;d.g.position.set(0,.989+(d.g.userData.tall?DH/2:0),.38);d.g.visible=false;
+ /* Dec 17 (phone memory): one style's build is a function of its own, so a phone can let the door's pictures go while the visitor is far away and build it again on the way back (release and rebuild at the end of this function) */
+ const buildOne=function*(k,f){yield;const d=yield* run(f(lit));yield;d.tall=!!d.g.userData.tall;d.tubes=[];d.g.traverse(o=>{if(o.userData?.tubeBase&&!k.startsWith('Hum'))d.tubes.push(o)});d.g.rotation.y=-Math.PI/2;d.g.position.set(0,.989+(d.g.userData.tall?DH/2:0),.38);d.g.visible=false;
   d.g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});D.add(d.g);built[k]=d;
   // Slain 10:28: on a tall door the frame's top and sides stay lit when it lies open (they meet the ceiling's seams); the bottom bar is its own
   // piece and dissolves while the door lifts, so the open ceiling has no line across it
   d.bottoms=[];const FW=.003,FD=.016;if(d.tall)for(const t of d.tubes){const bb=new THREE.Box3().setFromBufferAttribute(t.geometry.attributes.position),e=bb.max.z-bb.min.z,zc=(bb.max.z+bb.min.z)/2;let hw=bb.max.x-e/2,hh=bb.max.y-e/2;
    // Slain 11:38: the neon has depth, not width: a fin 3 mm across the face and 16 mm deep
    {const hwE=W/2-FW/2-.001,dd=hwE-hw;hw=hwE;hh+=dd}t.geometry.dispose();t.geometry=mergeGeometries([new THREE.BoxGeometry(2*hw+FW,FW,FD).translate(0,hh,zc),new THREE.BoxGeometry(FW,2*hh,FD).translate(hw,0,zc),new THREE.BoxGeometry(FW,2*hh,FD).translate(-hw,0,zc)]);
-   const bm=new THREE.Mesh(new THREE.BoxGeometry(2*hw+FW,FW,FD).translate(0,-hh,zc),t.material.clone());bm.userData.base=t.userData.tubeBase.clone();t.add(bm);d.bottoms.push(bm);widenFrame(d,t,bm,hw,hh,FW)}}
+   const bm=new THREE.Mesh(new THREE.BoxGeometry(2*hw+FW,FW,FD).translate(0,-hh,zc),t.material.clone());bm.userData.base=t.userData.tubeBase.clone();t.add(bm);d.bottoms.push(bm);widenFrame(d,t,bm,hw,hh,FW)}};
+ for(const [k,f] of Object.entries(make))yield* buildOne(k,f);
  // a dark plate just behind the leaf so no light shows through the gap round the door
- for(const d of Object.values(built)){const b=new THREE.Mesh(d.tall?new THREE.PlaneGeometry(W-.004,H+DH-.004):new THREE.PlaneGeometry(W+.08,H+.045),new THREE.MeshBasicMaterial({color:0x010201,side:THREE.DoubleSide}));b.position.z=-.022;d.g.add(b)}
+ const plate=d=>{const b=new THREE.Mesh(d.tall?new THREE.PlaneGeometry(W-.004,H+DH-.004):new THREE.PlaneGeometry(W+.08,H+.045),new THREE.MeshBasicMaterial({color:0x010201,side:THREE.DoubleSide}));b.position.z=-.022;d.g.add(b)};
+ for(const d of Object.values(built))plate(d);let REL=false;
  // the hover glow: a bright outline round the door when you look at it, white or rainbow so it stands apart from the green
  const hov=new THREE.Group();hov.rotation.y=-Math.PI/2;hov.position.set(0,.989+DH/2,.38);D.add(hov);const hw=W/2-.013,hh=(H+DH)/2-.013,e=.009;
  const hgeo=mergeGeometries([new THREE.BoxGeometry(2*hw+e,e,e).translate(0,hh,.034),new THREE.BoxGeometry(2*hw+e,e,e).translate(0,-hh,.034),new THREE.BoxGeometry(e,2*hh,e).translate(hw,0,.034),new THREE.BoxGeometry(e,2*hh,e).translate(-hw,0,.034)]);
@@ -1573,16 +1577,31 @@ float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.0
   await Promise.all(ps)};
  const sendTextures=async(ren,next,list,budget)=>{let b=0;for(const t of list){const pr=ren.properties.get(t);if(pr&&pr.__webglTexture)continue;const im=t.image;ren.initTexture(t);b+=im&&im.width?im.width*im.height*5.3:0;if(b>=budget){b=0;await next()}}};
  const doorObjs=()=>[...D.children.filter(o=>!leafBefore.has(o)),...(D.parent?D.parent.children.filter(o=>!parentBefore.has(o)):[]),...Object.values(pads).map(p=>p.g)];
- const warm=async(ren,cam,scene,next,budget=3e6)=>{
+ const warm=async(ren,cam,scene,next,budget=3e6,out=null)=>{
   await sendTextures(ren,next,MADE,budget);await next();
   for(const d of Object.values(built)){const ds=d.g.userData.deepScene;if(ds)await stepCompile(ren,cam,next,ds,ds,d.rt,'inner')}
-  for(const o of doorObjs())await stepCompile(ren,cam,next,o,scene,null,'door')};
+  for(const o of doorObjs())await stepCompile(ren,cam,next,o,scene,out,'door')};
  /* prime(): the same for what only the opening door uses: the stairwell's walls, ceiling window and frame take other materials (the train's own panelling, the door's neon) the moment the door starts to open, so they are put in their open state once while the door is still hidden, their textures and shaders sent, and put back */
- const prime=async(ren,cam,scene,next,budget=3e6)=>{if(!fitSpace)return;const keep=cur;cur=Object.values(built)[0];if(!cur?.tall){cur=keep;return}const t1=performance.now();fitSpace(0);WL.push(['prime','place',0,Math.round(performance.now()-t1)]);
+ const prime=async(ren,cam,scene,next,budget=3e6,out=null)=>{if(!fitSpace)return;const keep=cur;cur=Object.values(built)[0];if(!cur?.tall){cur=keep;return}const t1=performance.now();fitSpace(0);WL.push(['prime','place',0,Math.round(performance.now()-t1)]);
   const objs=doorObjs(),tl=new Set();for(const o of objs)o.traverse(m=>{for(const mt of [].concat(m.material||[]))for(const k of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap'])if(mt[k]&&mt[k].isTexture)tl.add(mt[k])});
-  await sendTextures(ren,next,[...tl],budget);for(const o of objs)await stepCompile(ren,cam,next,o,scene,null,'prime');
+  await sendTextures(ren,next,[...tl],budget);for(const o of objs)await stepCompile(ren,cam,next,o,scene,out,'prime');
   fitSpace(-1);cur=keep};
  return {chakra:CHAKRA,warm,prime,get rt(){return cur?.rt},get cur(){return cur},get spaceU(){return spaceU},get stairWalls(){return window.__STWOOD===false?'void':'wood'},set stairWalls(v){window.__STWOOD=v!=='void';fitSpace?.(openK)},openPad:(k,cb,open)=>openLockPad(k,cb,()=>{UNLOCK.t0=-1;UNLOCK.cb=open}),relock(){UNLOCK.k=0;UNLOCK.t0=null;UNLOCK.cb=null;UNLOCK.tEnd=null},playOpening(open){UNLOCK.k=0;UNLOCK.t0=-1;UNLOCK.cb=open;UNLOCK.tEnd=null},get unlocking(){return UNLOCK.t0!=null},hover(on){hoverOn=on},set hoverStyle(s){hoverStyle=s;hm.material=s==='rainbow'?rainbow:white},get hoverStyle(){return hoverStyle},names:Object.keys(make),
+  /* Phone memory (lab/index.html, __DIET.door): release() takes the door style out of the scene and frees its pictures, its geometry and its own inner picture; 4.0's wooden door stands in its place, as before the
+     first start. The painted canvases were already emptied after their first upload, so the pictures cannot simply be sent again: rebuild() paints the style afresh, in the same small steps as the first build
+     (the caller then runs warm() and prime() and shows it). Materials are not disposed, so their shaders stay built and the second start builds none. Only textures this file made are freed (the glyph sheet is kept: it is shared). */
+  get released(){return REL},
+  release(){if(REL||UNLOCK.t0!=null&&UNLOCK.tEnd==null/* the opening is playing */)return false;this.show('');const made=new Set(MADE);for(const k of Object.keys(built)){const d=built[k],tx=new Set();
+    const eat=o=>{o.geometry?.dispose?.();if(o.isInstancedMesh)o.dispose();for(const m of [].concat(o.material||[])){for(const v of Object.values(m))if(v&&v.isTexture)tx.add(v);if(m.uniforms)for(const u of Object.values(m.uniforms)){const v=u&&u.value;if(v&&v.isTexture)tx.add(v)}}};
+    d.g.traverse(eat);d.g.userData.deepScene?.traverse(eat);D.remove(d.g);
+    for(const t of tx){if(t===ATLAS_TEX||!made.has(t))continue;t.dispose();{const c=t.image;if(c&&c.getContext&&c.width>1)c.width=c.height=1}/* a canvas painted for a rebuild that was called off before its upload */let i=MADE.indexOf(t);if(i>=0)MADE.splice(i,1);i=FREE.indexOf(t);if(i>=0)FREE.splice(i,1)}
+    d.rt?.dispose();delete built[k]}
+   this.cells();REL=true;return true},
+  *rebuild(){if(!REL)return;for(const [k,f] of Object.entries(make))yield* buildOne(k,f);for(const d of Object.values(built))plate(d);REL=false},
+  /* the tinted glyph cells (96 px canvases, one per glyph and colour, about 19 MB once the door is painted) are only a cache for painting: emptied, each is made again when next drawn */
+  /* painted canvases whose picture the graphics card has are emptied in the style's own update, which only runs near the door; this does it from outside */
+  free(ren){freeUploaded(ren)},
+  cells(){for(const k in GCELL){GCELL[k].width=GCELL[k].height=0;delete GCELL[k]}},
   show(n){cur=built[n]||null;flow?.(cur);const pk=padFor(n);pad=pads[pk]||null;for(const o of kpOrig)o.visible=!pad;for(const [k,p] of Object.entries(pads))p.g.visible=k===pk;for(const o of original)o.visible=!cur;for(const [k,d] of Object.entries(built))d.g.visible=k===n},
   update(t,cam,ren){if(UNLOCK.t0===-1)UNLOCK.t0=t;if(UNLOCK.t0!=null){UNLOCK.k=Math.min(1,(t-UNLOCK.t0)/2.8);if(UNLOCK.k>=.82&&UNLOCK.cb){const f=UNLOCK.cb;UNLOCK.cb=null;f()}if(UNLOCK.k>=1&&UNLOCK.tEnd==null)UNLOCK.tEnd=t}hoverA+=((hoverOn&&hoverStyle!=='off'?1:0)-hoverA)*.15;hov.visible=hoverA>.01;white.color.setScalar(2.4*hoverA);rainbow.uniforms.uA.value=hoverA;rainbow.uniforms.uT.value=t;HUM.target=0;cur?.update?.(t,cam,ren);cur?.widen?.(cam,ren);if(cur){for(const o of cur.tubes)o.material.color.copy(o.userData.tubeBase).multiplyScalar(CHAKRA.frame);const fb=(q=>q*q)(1-sm(.03,.8,openK));/* Slain 12:17: a long, eased fade over the swing, gone before the bar reaches the ceiling */for(const o of cur.bottoms){o.material.color.copy(o.userData.base).multiplyScalar(CHAKRA.frame*fb);o.visible=fb>.002}}T0??=t;if(ceilArt)ceilArt.material.uniforms.uT.value=t-T0+(window.__UTOFF||0);if(voidMat)voidMat.uniforms.uT.value=t-T0;if(spaceU)spaceU.uT.value=t-T0+(window.__UTOFF||0);if(spaceU&&cur?.face){const F=cur.face.material.uniforms,S=spaceU;S.uMap.value=cur.rt.texture;S.uRes.value.copy(F.res.value);S.uGrain.value=F.uGrain.value;S.uHal.value=F.uHal.value;S.uWeave.value=0;S.uFlick.value=F.uFlick.value;S.uT.value=F.uT.value;const lf=1-sm(.6,1,openK);F.uVig.value*=lf;F.uCA.value*=lf;F.uWeave.value*=lf/* Slain 12:06: the film weave rocked the depth while standing still; it lets go as the door opens */}HUM.apply();pad?.update(t,KP.light.color)}};
 }

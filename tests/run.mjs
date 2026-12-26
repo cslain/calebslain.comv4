@@ -44,6 +44,7 @@ function runSuite(label, file, env) {
 for (const f of fs.readdirSync(OUT)) if (/^memory-.*\.json$/.test(f)) fs.rmSync(path.join(OUT, f));
 const jobs = [['static', 'tests/static.test.mjs', {}]];
 jobs.push(['pad-round2', 'tests/pad-round2.test.mjs', {}]);   // the real pad on a blank page: tap off, guide, opening; seconds
+jobs.push(['minute', 'tests/minute.test.mjs', {}]);   // the loading minute, no browser (Dec 27)
 jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a few seconds; part of the fast tier
 jobs.push(['split-gallery', 'tests/split-gallery.test.mjs', {}]);   // tools/split-gallery.py, no browser (Dec 17)
 jobs.push(['phone-load', 'tests/phone-load.test.mjs', {}]);   // phone-load measuring tools and their patch plan, no browser (Dec 17)
@@ -67,6 +68,8 @@ if (targets.includes('phone')) jobs.push(['phone-white-films', 'tests/phone-whit
 if (targets.includes('phone')) jobs.push(['phone-white-walk', 'tests/phone-white-walk.test.mjs', { PORT: String(basePort + 34) }]);
 // Back from another app with a dark picture, the page's own reload (never a crash, back where he was, a line saying why), Low Power Mode's 30 a second (tests/phone-return.test.mjs).
 if (targets.includes('phone')) jobs.push(['phone-return', 'tests/phone-return.test.mjs', { PORT: String(basePort + 36) }]);
+// The phone diet: what the lab holds on a phone at four moments, each under its limit, and the hall picture unchanged (tests/phone-diet.test.mjs, docs/phone-memory-ledger.md).
+if (targets.includes('phone')) jobs.push(['phone-diet', 'tests/phone-diet.test.mjs', { PORT: String(basePort + 37) }]);
 if (targets.includes('phone')) jobs.push(['phone-low-start', 'tests/phone-low-start.test.mjs', { PORT: String(basePort + 35) }]);
 if (targets.includes('phone')) jobs.push(['phone-door-start', 'tests/phone-door-start.test.mjs', { PORT: String(basePort + 16) }]);
 if (targets.includes('phone')) jobs.push(['phone-stair-walls', 'tests/phone-stair-walls.test.mjs', { PORT: String(basePort + 32) }]);   // the stairway's side walls are the wood panelling (Dec 17)

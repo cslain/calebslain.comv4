@@ -78,7 +78,7 @@ async function open(profile) {
     route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) });
   });
   await page.route(u => !u.href.startsWith(base) && !/cdn\.jsdelivr\.net\/npm\/three@/.test(u.href) && !u.protocol.startsWith('data') && !u.protocol.startsWith('blob'), r => r.abort('blockedbyclient'));
-  await page.goto(base + 'lab/index.html', { waitUntil: 'commit', timeout: 120_000 });
+  await page.goto(base + 'lab/index.html?minute=0', { waitUntil: 'commit', timeout: 120_000 });
 }
 
 test.before(async () => {

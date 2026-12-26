@@ -230,7 +230,7 @@ test('lab keys: Space hops, C crouches, Return or P open the portfolio view, the
   assert.ok(!/KeyC"\|\|i\.code==="Space"\)&&Xh\(\)/.test(s), 'C or Space still close the portfolio view');
   assert.ok(s.includes('+__jy-__ld-__cr}'), 'the eye height does not take the hop and crouch');
   const bar = s.slice(s.indexOf('<div id="bar">'), s.indexOf('<button id="resume"'));
-  assert.ok(/<b>Space<\/b> hop/.test(bar) && /<b>C<\/b> crouch/.test(bar) && /<b>P<\/b> portfolio/.test(bar), 'the hint bar does not list Space, C and P');
+  assert.ok(/<b>Space<\/b>(?: |&nbsp;)hop/.test(bar) && /<b>C<\/b>(?: |&nbsp;)crouch/.test(bar) && /<b>P<\/b>(?: |&nbsp;)portfolio/.test(bar), 'the hint bar does not list Space, C and P');
   assert.ok(!/id="catalogue"[^>]*\(Space\)/.test(s), 'the Portfolio view button still says Space');
   assert.ok(read('lab1/features/gun.js').includes("'KeyU'"), 'the gun\'s put-down key moved off U');
 });
