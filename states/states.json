@@ -24,22 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1217-1208-pre-stair-walls",
-  "label": "pre stair walls",
-  "note": "before the stair walls fix",
-  "date": "Dec 17, 12:08 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
-  "dir": "1217-1211-pre-pad-round2",
-  "label": "pre pad round2",
-  "note": "before pad tap-off, highlights and opening",
-  "date": "Dec 17, 12:11 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1217-1251-pre-white-films",
   "label": "pre white films",
   "note": "before the white gallery film start fix",
@@ -72,6 +56,14 @@
   "pin": false
  },
  {
+  "dir": "1217-1527-pre-enter-ready",
+  "label": "pre enter ready",
+  "note": "before ENTER waits for a responsive page",
+  "date": "Dec 17, 15:27 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
   "dir": "1217-1528-pre-button-style",
   "label": "pre button style",
   "note": "before flat buttons and simpler joystick",
@@ -96,10 +88,10 @@
   "pin": false
  },
  {
-  "dir": "1217-1527-pre-enter-ready",
-  "label": "pre enter ready",
-  "note": "before ENTER waits for a responsive page",
-  "date": "Dec 17, 15:27 Tokyo",
+  "dir": "1227-0400-before loading minute",
+  "label": "before loading minute",
+  "note": "Lab as published Dec 17, before the loading minute, no-freeze and phone diet",
+  "date": "Dec 27, 04:00 Tokyo",
   "commit": "",
   "pin": false
  }
