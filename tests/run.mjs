@@ -44,6 +44,7 @@ function runSuite(label, file, env) {
 for (const f of fs.readdirSync(OUT)) if (/^memory-.*\.json$/.test(f)) fs.rmSync(path.join(OUT, f));
 const jobs = [['static', 'tests/static.test.mjs', {}]];
 jobs.push(['pad-round2', 'tests/pad-round2.test.mjs', {}]);   // the real pad on a blank page: tap off, guide, opening; seconds
+jobs.push(['minute', 'tests/minute.test.mjs', {}]);   // the loading minute, no browser (Dec 27)
 jobs.push(['cipher-demo', 'tests/cipher-demo.test.mjs', {}]);   // light page, a few seconds; part of the fast tier
 jobs.push(['split-gallery', 'tests/split-gallery.test.mjs', {}]);   // tools/split-gallery.py, no browser (Dec 17)
 jobs.push(['phone-load', 'tests/phone-load.test.mjs', {}]);   // phone-load measuring tools and their patch plan, no browser (Dec 17)
