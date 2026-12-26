@@ -1297,16 +1297,19 @@ export function* doorsSteps(lit){
  const padFor=n=>n==='Green neon (3.5)'?'latin':n.startsWith('Neon: Blade')?'kanji':n.startsWith('Cipher')||n.startsWith('Rotor')||n.startsWith('Halos')?'cipher':n.startsWith('Hum')?'hum':null;
  let pad=null;
  const built={};
- for(const [k,f] of Object.entries(make)){yield;const d=yield* run(f(lit));yield;d.tall=!!d.g.userData.tall;d.tubes=[];d.g.traverse(o=>{if(o.userData?.tubeBase&&!k.startsWith('Hum'))d.tubes.push(o)});d.g.rotation.y=-Math.PI/2;d.g.position.set(0,.989+(d.g.userData.tall?DH/2:0),.38);d.g.visible=false;
+ /* Dec 17 (phone memory): one style's build is a function of its own, so a phone can let the door's pictures go while the visitor is far away and build it again on the way back (release and rebuild at the end of this function) */
+ const buildOne=function*(k,f){yield;const d=yield* run(f(lit));yield;d.tall=!!d.g.userData.tall;d.tubes=[];d.g.traverse(o=>{if(o.userData?.tubeBase&&!k.startsWith('Hum'))d.tubes.push(o)});d.g.rotation.y=-Math.PI/2;d.g.position.set(0,.989+(d.g.userData.tall?DH/2:0),.38);d.g.visible=false;
   d.g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});D.add(d.g);built[k]=d;
   // Slain 10:28: on a tall door the frame's top and sides stay lit when it lies open (they meet the ceiling's seams); the bottom bar is its own
   // piece and dissolves while the door lifts, so the open ceiling has no line across it
   d.bottoms=[];const FW=.003,FD=.016;if(d.tall)for(const t of d.tubes){const bb=new THREE.Box3().setFromBufferAttribute(t.geometry.attributes.position),e=bb.max.z-bb.min.z,zc=(bb.max.z+bb.min.z)/2;let hw=bb.max.x-e/2,hh=bb.max.y-e/2;
    // Slain 11:38: the neon has depth, not width: a fin 3 mm across the face and 16 mm deep
    {const hwE=W/2-FW/2-.001,dd=hwE-hw;hw=hwE;hh+=dd}t.geometry.dispose();t.geometry=mergeGeometries([new THREE.BoxGeometry(2*hw+FW,FW,FD).translate(0,hh,zc),new THREE.BoxGeometry(FW,2*hh,FD).translate(hw,0,zc),new THREE.BoxGeometry(FW,2*hh,FD).translate(-hw,0,zc)]);
-   const bm=new THREE.Mesh(new THREE.BoxGeometry(2*hw+FW,FW,FD).translate(0,-hh,zc),t.material.clone());bm.userData.base=t.userData.tubeBase.clone();t.add(bm);d.bottoms.push(bm);widenFrame(d,t,bm,hw,hh,FW)}}
+   const bm=new THREE.Mesh(new THREE.BoxGeometry(2*hw+FW,FW,FD).translate(0,-hh,zc),t.material.clone());bm.userData.base=t.userData.tubeBase.clone();t.add(bm);d.bottoms.push(bm);widenFrame(d,t,bm,hw,hh,FW)}};
+ for(const [k,f] of Object.entries(make))yield* buildOne(k,f);
  // a dark plate just behind the leaf so no light shows through the gap round the door
- for(const d of Object.values(built)){const b=new THREE.Mesh(d.tall?new THREE.PlaneGeometry(W-.004,H+DH-.004):new THREE.PlaneGeometry(W+.08,H+.045),new THREE.MeshBasicMaterial({color:0x010201,side:THREE.DoubleSide}));b.position.z=-.022;d.g.add(b)}
+ const plate=d=>{const b=new THREE.Mesh(d.tall?new THREE.PlaneGeometry(W-.004,H+DH-.004):new THREE.PlaneGeometry(W+.08,H+.045),new THREE.MeshBasicMaterial({color:0x010201,side:THREE.DoubleSide}));b.position.z=-.022;d.g.add(b)};
+ for(const d of Object.values(built))plate(d);let REL=false;
  // the hover glow: a bright outline round the door when you look at it, white or rainbow so it stands apart from the green
  const hov=new THREE.Group();hov.rotation.y=-Math.PI/2;hov.position.set(0,.989+DH/2,.38);D.add(hov);const hw=W/2-.013,hh=(H+DH)/2-.013,e=.009;
  const hgeo=mergeGeometries([new THREE.BoxGeometry(2*hw+e,e,e).translate(0,hh,.034),new THREE.BoxGeometry(2*hw+e,e,e).translate(0,-hh,.034),new THREE.BoxGeometry(e,2*hh,e).translate(hw,0,.034),new THREE.BoxGeometry(e,2*hh,e).translate(-hw,0,.034)]);
@@ -1584,6 +1587,21 @@ float u0=vP.z-uO.z,ds=min(min(uPE-abs(u0),s0-uS0),uSE-s0),seam=(1.-smoothstep(.0
   await sendTextures(ren,next,[...tl],budget);for(const o of objs)await stepCompile(ren,cam,next,o,scene,out,'prime');
   fitSpace(-1);cur=keep};
  return {chakra:CHAKRA,warm,prime,get rt(){return cur?.rt},get cur(){return cur},get spaceU(){return spaceU},get stairWalls(){return window.__STWOOD===false?'void':'wood'},set stairWalls(v){window.__STWOOD=v!=='void';fitSpace?.(openK)},openPad:(k,cb,open)=>openLockPad(k,cb,()=>{UNLOCK.t0=-1;UNLOCK.cb=open}),relock(){UNLOCK.k=0;UNLOCK.t0=null;UNLOCK.cb=null;UNLOCK.tEnd=null},playOpening(open){UNLOCK.k=0;UNLOCK.t0=-1;UNLOCK.cb=open;UNLOCK.tEnd=null},get unlocking(){return UNLOCK.t0!=null},hover(on){hoverOn=on},set hoverStyle(s){hoverStyle=s;hm.material=s==='rainbow'?rainbow:white},get hoverStyle(){return hoverStyle},names:Object.keys(make),
+  /* Phone memory (lab/index.html, __DIET.door): release() takes the door style out of the scene and frees its pictures, its geometry and its own inner picture; 4.0's wooden door stands in its place, as before the
+     first start. The painted canvases were already emptied after their first upload, so the pictures cannot simply be sent again: rebuild() paints the style afresh, in the same small steps as the first build
+     (the caller then runs warm() and prime() and shows it). Materials are not disposed, so their shaders stay built and the second start builds none. Only textures this file made are freed (the glyph sheet is kept: it is shared). */
+  get released(){return REL},
+  release(){if(REL||UNLOCK.t0!=null&&UNLOCK.tEnd==null/* the opening is playing */)return false;this.show('');const made=new Set(MADE);for(const k of Object.keys(built)){const d=built[k],tx=new Set();
+    const eat=o=>{o.geometry?.dispose?.();if(o.isInstancedMesh)o.dispose();for(const m of [].concat(o.material||[])){for(const v of Object.values(m))if(v&&v.isTexture)tx.add(v);if(m.uniforms)for(const u of Object.values(m.uniforms)){const v=u&&u.value;if(v&&v.isTexture)tx.add(v)}}};
+    d.g.traverse(eat);d.g.userData.deepScene?.traverse(eat);D.remove(d.g);
+    for(const t of tx){if(t===ATLAS_TEX||!made.has(t))continue;t.dispose();{const c=t.image;if(c&&c.getContext&&c.width>1)c.width=c.height=1}/* a canvas painted for a rebuild that was called off before its upload */let i=MADE.indexOf(t);if(i>=0)MADE.splice(i,1);i=FREE.indexOf(t);if(i>=0)FREE.splice(i,1)}
+    d.rt?.dispose();delete built[k]}
+   this.cells();REL=true;return true},
+  *rebuild(){if(!REL)return;for(const [k,f] of Object.entries(make))yield* buildOne(k,f);for(const d of Object.values(built))plate(d);REL=false},
+  /* the tinted glyph cells (96 px canvases, one per glyph and colour, about 19 MB once the door is painted) are only a cache for painting: emptied, each is made again when next drawn */
+  /* painted canvases whose picture the graphics card has are emptied in the style's own update, which only runs near the door; this does it from outside */
+  free(ren){freeUploaded(ren)},
+  cells(){for(const k in GCELL){GCELL[k].width=GCELL[k].height=0;delete GCELL[k]}},
   show(n){cur=built[n]||null;flow?.(cur);const pk=padFor(n);pad=pads[pk]||null;for(const o of kpOrig)o.visible=!pad;for(const [k,p] of Object.entries(pads))p.g.visible=k===pk;for(const o of original)o.visible=!cur;for(const [k,d] of Object.entries(built))d.g.visible=k===n},
   update(t,cam,ren){if(UNLOCK.t0===-1)UNLOCK.t0=t;if(UNLOCK.t0!=null){UNLOCK.k=Math.min(1,(t-UNLOCK.t0)/2.8);if(UNLOCK.k>=.82&&UNLOCK.cb){const f=UNLOCK.cb;UNLOCK.cb=null;f()}if(UNLOCK.k>=1&&UNLOCK.tEnd==null)UNLOCK.tEnd=t}hoverA+=((hoverOn&&hoverStyle!=='off'?1:0)-hoverA)*.15;hov.visible=hoverA>.01;white.color.setScalar(2.4*hoverA);rainbow.uniforms.uA.value=hoverA;rainbow.uniforms.uT.value=t;HUM.target=0;cur?.update?.(t,cam,ren);cur?.widen?.(cam,ren);if(cur){for(const o of cur.tubes)o.material.color.copy(o.userData.tubeBase).multiplyScalar(CHAKRA.frame);const fb=(q=>q*q)(1-sm(.03,.8,openK));/* Slain 12:17: a long, eased fade over the swing, gone before the bar reaches the ceiling */for(const o of cur.bottoms){o.material.color.copy(o.userData.base).multiplyScalar(CHAKRA.frame*fb);o.visible=fb>.002}}T0??=t;if(ceilArt)ceilArt.material.uniforms.uT.value=t-T0+(window.__UTOFF||0);if(voidMat)voidMat.uniforms.uT.value=t-T0;if(spaceU)spaceU.uT.value=t-T0+(window.__UTOFF||0);if(spaceU&&cur?.face){const F=cur.face.material.uniforms,S=spaceU;S.uMap.value=cur.rt.texture;S.uRes.value.copy(F.res.value);S.uGrain.value=F.uGrain.value;S.uHal.value=F.uHal.value;S.uWeave.value=0;S.uFlick.value=F.uFlick.value;S.uT.value=F.uT.value;const lf=1-sm(.6,1,openK);F.uVig.value*=lf;F.uCA.value*=lf;F.uWeave.value*=lf/* Slain 12:06: the film weave rocked the depth while standing still; it lets go as the door opens */}HUM.apply();pad?.update(t,KP.light.color)}};
 }
