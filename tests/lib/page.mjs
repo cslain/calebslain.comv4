@@ -21,6 +21,7 @@ export const VIEWPORT = (() => { const [w, h] = (process.env.TEST_VIEWPORT || '9
 // films: false answers every film request with a refusal, so no video is decoded (most checks are not about films).
 export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false, trackMedia = false, hold = null, films = true, label = '', dpr = 0, lock = process.env.TEST_POINTER_LOCK !== '0' ? true : false }) {
   const { chromium, devices } = require('playwright');
+  if (/^lab1?\//.test(url) && !/[?&]minute=/.test(url)) url += (url.includes('?') ? '&' : '?') + 'minute=0';   // the plain bar: the loading minute holds for its last line and covers the card (tests/minute.test.mjs)
   await waitForMemory({ label: label || url });   // never start a browser while the machine's memory limit is nearly used up
   const browser = await chromium.launch({ args: ARGS });
   const mem = new Meter(process.pid);   // the browser's processes are children of this one
@@ -57,7 +58,7 @@ export async function openPage({ root, base, url, mobile = false, out, allowHost
   if (onPage) onPage(page);
   // hook: hand the tests the page's inner scope as window.__T(code) (one added statement next to
   // window.__gallery), for checks that need the real scene. Used by the lab's curtain test.
-  if (hook) await page.route(base + url, async route => {
+  if (hook) await page.route(u => u.href === base + url, async route => {
     const r = await route.fetch();
     const k = 'window.__gallery={ready:!0,';
     let body = await r.text();

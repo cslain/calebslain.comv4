@@ -25,7 +25,7 @@ const CORE = GROUP === 'core', FILMS = GROUP === 'films';
 const LABEL = TARGET + (FILMS ? ' films' : '');
 // TEST_LAB_REF=<commit>: serve the lab as it was at that commit. Checks for lab features added since are then skipped (and said so).
 const LAB_REF = LAB ? labFromRef(root, process.env.TEST_LAB_REF) : null;
-const URL_PATH = TARGET === 'lab' ? 'lab/index.html' : 'index.html';
+const URL_PATH = (TARGET === 'lab' ? 'lab/index.html' : 'index.html') + (process.env.TEST_QUERY || '');   // TEST_QUERY='?prep=0': the lab without the warm-up, which needs about 2 GB less at Enter in software rendering
 const OUT = path.join(root, 'tests/.out', TARGET + (FILMS ? '-films' : ''));
 const SLOW = 300_000;          // lab frames are slow in software rendering
 const READY_TIMEOUT = 600_000;

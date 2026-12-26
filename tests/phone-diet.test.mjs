@@ -69,7 +69,7 @@ async function open(query = '') {
     if (body.includes(k)) body = body.replace(k, 'window.__T=c=>eval(c);' + k);
     await route.fulfill({ status: r.status(), headers: { ...r.headers(), 'content-length': String(Buffer.byteLength(body)) }, body });
   });
-  await page.goto(base + 'lab/index.html' + query, { waitUntil: 'commit', timeout: 120_000 });
+  await page.goto(base + 'lab/index.html' + (query ? query + '&' : '?') + 'minute=0', { waitUntil: 'commit', timeout: 120_000 });
   await page.waitForFunction(() => window.__gallery && window.__gallery.ready === true && !document.getElementById('enter').disabled, null, { timeout: 1_500_000, polling: 1000 });
 }
 
