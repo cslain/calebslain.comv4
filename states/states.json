@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1217-1251-pre-white-films",
-  "label": "pre white films",
-  "note": "before the white gallery film start fix",
-  "date": "Dec 17, 12:51 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1217-1303-pre-data-first",
   "label": "pre data first",
   "note": "before data-first loading",
@@ -92,6 +84,14 @@
   "label": "before loading minute",
   "note": "Lab as published Dec 17, before the loading minute, no-freeze and phone diet",
   "date": "Dec 27, 04:00 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1227-1501-before Cloudflare films",
+  "label": "before Cloudflare films",
+  "note": "Lab as of e0f0a52, films from GitHub",
+  "date": "Dec 27, 15:01 Tokyo",
   "commit": "",
   "pin": false
  }
