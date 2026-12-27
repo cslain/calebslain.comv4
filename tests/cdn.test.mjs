@@ -1,4 +1,4 @@
-// Lab with its heavy files on the Cloudflare bucket (?cdn=1), and with the switch at its default (off).
+// Lab with its heavy files on the Cloudflare bucket (the default), and with the switch off (?cdn=0).
 // One page at a time. Needs the network to reach the bucket; every other test keeps outside hosts blocked.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { openPage } from './lib/page.mjs';
 import { analyse, looksDrawn } from './lib/pixels.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BUCKET = 'pub-edccac2d7c5b4bec9e3274722ef98c63.r2.dev';
+const BUCKET = 'media.slainfilms.com';
 const OUT = path.join(root, 'tests/.out/cdn');
 const READY_TIMEOUT = 600_000;
 fs.mkdirSync(OUT, { recursive: true });
@@ -33,11 +33,11 @@ async function load(srv, qs) {
   return { ...env, rec };
 }
 
-test('lab with ?cdn=1: heavy files come from the bucket', { timeout: READY_TIMEOUT * 2 }, async t => {
+test('lab by default: heavy files come from the bucket', { timeout: READY_TIMEOUT * 2 }, async t => {
   const srv = await startServer({ root, port: +process.env.PORT || 0 });
   let env;
   try {
-    env = await load(srv, '?cdn=1');
+    env = await load(srv, '');
     const { page, log, rec } = env;
     const frames = n => page.evaluate(n => new Promise(r => { let i = 0; const f = () => ++i >= n ? r() : requestAnimationFrame(f); requestAnimationFrame(f); }), n);
 
@@ -87,11 +87,11 @@ test('lab with ?cdn=1: heavy files come from the bucket', { timeout: READY_TIMEO
   }
 });
 
-test('lab with no ?cdn (the default is off): nothing is asked of the bucket', { timeout: READY_TIMEOUT * 2 }, async () => {
+test('lab with ?cdn=0: nothing is asked of the bucket', { timeout: READY_TIMEOUT * 2 }, async () => {
   const srv = await startServer({ root, port: (+process.env.PORT || 0) ? +process.env.PORT + 1 : 0 });
   let env;
   try {
-    env = await load(srv, '');
+    env = await load(srv, '?cdn=0');
     await env.page.waitForTimeout(5000);
     assert.deepEqual(env.rec.bucket, [], 'requests went to the bucket with the switch off');
     assert.ok(env.rec.local.some(r => r.path === 'data/gallery2.json' && r.status === 200), 'gallery data not served locally');

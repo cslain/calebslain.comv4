@@ -22,6 +22,7 @@ export const VIEWPORT = (() => { const [w, h] = (process.env.TEST_VIEWPORT || '9
 export async function openPage({ root, base, url, mobile = false, out, allowHosts = [], onPage = null, hook = false, trackMedia = false, hold = null, films = true, label = '', dpr = 0, lock = process.env.TEST_POINTER_LOCK !== '0' ? true : false }) {
   const { chromium, devices } = require('playwright');
   if (/^lab1?\//.test(url) && !/[?&]minute=/.test(url)) url += (url.includes('?') ? '&' : '?') + 'minute=0';   // the plain bar: the loading minute holds for its last line and covers the card (tests/minute.test.mjs)
+  if (/^lab1?\//.test(url) && !allowHosts.length && !/[?&]cdn=/.test(url)) url += (url.includes('?') ? '&' : '?') + 'cdn=0';   // the films come from this server, not from media.slainfilms.com
   await waitForMemory({ label: label || url });   // never start a browser while the machine's memory limit is nearly used up
   const browser = await chromium.launch({ args: ARGS });
   const mem = new Meter(process.pid);   // the browser's processes are children of this one
