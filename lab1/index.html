@@ -468,7 +468,7 @@ var __oa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(
 /* The loading minute (Slain, Dec 24 to 27): lab/minute/index.html, in a frame of its own over the plain loading bar, so its styles and the gallery's never meet.
    The bar underneath still runs and shows through if the minute can't: ?minute=0, a load that stops or says something long, a reload after lost graphics, ?go and ?at.
    __minute.done(card) is called when the gallery can be entered: the minute finishes its lines, its pupil opens on the hall, and card() brings the intro card up. */
-(()=>{let own=!1,back=!1;try{own=Date.now()-(+sessionStorage.getItem("cs_gl_own")||0)<2e4||!!sessionStorage.getItem("cs_gl_place")}catch{}try{back=!!localStorage.getItem("cs_minute")}catch{}
+(()=>{let own=!1,back=!1;try{own=Date.now()-(+sessionStorage.getItem("cs_gl_own")||0)<2e4||!!sessionStorage.getItem("cs_gl_place")}catch{}try{back=!!localStorage.getItem("cs_minute")&&!/[?&]minute=full/.test(location.search)}catch{}
 if(own||/[?&](minute=0|go|at)\b/.test(location.search))return;
 const f=document.createElement("iframe"),say=document.getElementById("loadmsg");f.id="minute";f.title="Loading, about one minute";f.src="lab/minute/index.html"+(back?"?back":"");
 f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;background:none;z-index:7;visibility:hidden";
