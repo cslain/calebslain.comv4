@@ -84,11 +84,11 @@ html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none;touch-actio
 <main id="m"></main><button id="skip" type="button">SKIP</button>
 <script>
 /* One minute, v3. All movement is handed to the browser's compositor when the page opens (opacity and transform only), so it runs on while loading blocks the page's own code. */
-const LINES=[[1.2, "This part takes about a minute to load..."], [6.7, "A minute of film is 1,440 frames."], [12.2, "A day is 1,440 minutes."], [16.7, "Did you know some minutes have 61 seconds?"], [22.2, "No, really: the Moon is slowing down the Earth’s spin, so some minutes contain an extra second. These are called leap seconds, and there have only been twenty-seven of them since 1972, which is fewer than the movies directed by Steven Spielberg."], [36.5, "3.3 million years from now,|every day will be one minute longer."], [42.8, "What's the most productive minute you ever had?"], [48.3, "Probably not this one."], [52.8, "About 250 people were born|during this minute."], [58.5, "It was a very productive minute for them."]];
+const LINES=[[1.2, "This part takes about a minute to load..."], [7.8, "A minute of film is 1,440 frames."], [14.2, "A day is 1,440 minutes."], [20.1, "Some minutes have 61 seconds."], [26.5, "3.3 million years from now,|every day will be one minute longer."], [34.2, "What's the most productive minute you ever had?"], [41.0, "Probably not this one."], [46.9, "About 250 people were born|during this minute."], [53.9, "It was a very productive minute for them."]];
 /* a first visit never ends before the last line has had its say; the loader spends the wait bringing in more of the gallery */
 /* set only on the bench page */
 const LAB=null;
-let HOLD=63.9,holding=0;
+let HOLD=60.1,holding=0;
 /* a first visit's minute runs long so every line can be read: the hand and the clock both turn SL times slower, and the last words own up to it */
 const LONG=HOLD/57.2;let SL=1;
 const AUD=[];
@@ -414,15 +414,29 @@ const M=(()=>{const root=document.getElementById('m');let TM=[],A=[],Lp=[],cur=[
   const T=aud?AUD:ret?BACK:LINES;L.forEach(([t,x],i)=>{const two=(T[i]||0)[2]?1:(T[i+1]||0)[2]?0:null,a=two==1?i-1:i,b=two==null?i:a+1,p=line(two==null?x:L[a][1]+'\n'+L[b][1],t*1e3+500,Math.min(20,(L[b+1]||[HD-.5])[0]-t+.5)*1e3,0,two);if(!ret&&!aud)p.style.opacity=p._o=(.6+.4*Math.min(1,L[a][0]/T[T.length-1][0])).toFixed(3)});
   if(M.hk!=null)hold1(M.hk);
   /* in: the beams fire, the eye dilates, then you fall through the pupil */
-  N.go.onclick=()=>{if(!N.go.classList.contains('on')||N.gone)return;N.gone=1;N.go.onpointerleave=N.go.onblur=null;root.classList.add('gone');
+  N.go.onclick=()=>{if(!N.go.classList.contains('on')||N.gone)return;N.gone=1;N.go.onpointerleave=N.go.onblur=null;root.classList.add('gone');if(PHONE)try{flatten()}catch(e){console.warn('flatten',e)}
    N.disc.animate([{transform:'scale(1)',easing:'cubic-bezier(.3,0,.5,1)'},{transform:'scale(.965)',offset:.2,easing:'cubic-bezier(.75,0,.85,.55)'},{transform:'scale(9)'}],{duration:2100,fill:'forwards'});
    const r0=G.d-2*Math.round(G.d*.214)>>2,t1=performance.now(),far=Math.hypot(Math.max(G.cx,innerWidth-G.cx),Math.max(G.cy,innerHeight-G.cy))+40,ez=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};let said=0;M.open&&M.open();
    const lens=()=>{const n=performance.now()-t1,k=new DOMMatrix(getComputedStyle(N.disc).transform).a||1,r=r0*k*.992,a=1-ez(n,150,1250),g=`radial-gradient(circle at ${G.cx}px ${G.cy}px,rgba(0,0,0,${a.toFixed(3)}) ${(r*.90).toFixed(1)}px,rgba(0,0,0,${(a+(1-a)*.35).toFixed(3)}) ${(r*.975).toFixed(1)}px,#000 ${(r+1).toFixed(1)}px)`;
     root.style.webkitMaskImage=root.style.maskImage=g;if(!said&&n>1100){said=1;M.landed&&M.landed()}
     if(r>far||n>2300){N.off=1;root.style.visibility='hidden';F.send({stop:1});M.done&&M.done();return}requestAnimationFrame(lens)};requestAnimationFrame(lens);}}
+ /* A phone (Dec 28: Safari on Slain's iPhone ended the page as the pupil opened). The eye is about twenty layers, and a layer blown up nine times may be painted again at that size, just as the gallery wakes.
+    So on a phone the eye is drawn once into one small canvas as it stands, its layers are thrown away, and that canvas and the live ring are all that is blown up. After SKIP, mid-minute, the eye is left out: only the ring flies past */
+ const PHONE='ontouchstart'in window&&navigator.maxTouchPoints>0&&!matchMedia('(pointer: fine)').matches,pics={};
+ const eye=()=>[...N.disc.querySelectorAll('.im,.in,.a1,.a2,.fd')],url=e=>(/url\("?([^")]+)/.exec(getComputedStyle(e).backgroundImage)||[])[1];
+ function fetchEye(){if(PHONE)for(const e of eye()){const u=url(e);if(u&&!pics[u]){const i=pics[u]=new Image;i.src=u;i.decode&&i.decode().catch(()=>{})}}}
+ function flatten(){const d=N.disc,W=d.offsetWidth*2,c=E('flat',null,'canvas'),x=c.getContext('2d'),S=c.width=c.height=1024,k=S/W;
+  if(N.struck)for(const e of eye()){let m=new DOMMatrix,o=1;for(let p=e;p!==d;p=p.parentNode){const g=getComputedStyle(p);if(g.transform!='none')m=new DOMMatrix(g.transform).multiply(m);o*=+g.opacity}
+    const w=e.offsetWidth,u=url(e),i=u&&pics[u];if(o<.004||u&&!(i&&i.complete&&i.naturalWidth))continue;x.setTransform(k*m.a,k*m.b,k*m.c,k*m.d,S/2,S/2);x.globalAlpha=o;
+    if(i)x.drawImage(i,-w/2,-w/2,w,w);else if(x.createConicGradient){const g=x.createConicGradient(-Math.PI/2,0,0);for(const[a,b]of[[0,.5],[38,0],[80,0],[118,.42],[165,0],[200,.3],[236,.6],[280,0],[318,0],[360,.5]])g.addColorStop(a/360,`rgba(0,0,0,${b})`);x.fillStyle=g;x.beginPath();x.arc(0,0,w/2,0,7);x.fill()}}
+  x.globalAlpha=1;x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(0,0,0,.07)';x.fillRect(0,0,S,S);x.globalCompositeOperation='source-over';/* what the film grain, now gone, took off the whites */
+  x.setTransform(k,0,0,k,S/2,S/2);const R=N.pu.offsetWidth/2,g=x.createRadialGradient(0,0,0,0,0,R);g.addColorStop(.494,'#000');g.addColorStop(.515,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(-R,-R,2*R,2*R);
+  c.style.cssText='position:absolute;inset:auto;left:-50%;top:-50%;width:200%;height:200%';d.prepend(c);
+  for(const e of[...d.children])if(e!==c&&!e.contains(F.el)&&!(e===N.pu&&!F.lit))e.remove();if(F.lit)for(const e of[N.bm,N.hd,F.wv])e.remove();for(const e of[...N.disc.parentNode.children])if(e!==d)e.remove();document.getElementById('grain')?.remove();N.say.remove();for(const a of[...A,...Lp,...cur])if(!a.effect.target.isConnected)a.cancel()}
  function ready(){if(done)return;const rl=(performance.now()-t0)/1e3,el=rl/SL+off,HK=HOLD/SL;if(!N.ret&&!N.end&&!N.aud&&el<HK){holding=1;clearTimeout(M.t);M.t=setTimeout(ready,(HK-el)*SL*1e3+20);return}clearTimeout(M.t);holding=0;window.__min&&__min.hide();done=1;
   const me=N,early=el<60,el0=N.lab?46.9:Math.min(el,60);let at=(t,f)=>TM.push(setTimeout(()=>N===me&&f(),t));
   if(N.ret||N.end||N.aud||!HOLD||el>HK+.4)for(const a of cur){const e=a.effect.target,c=getComputedStyle(e).opacity;a.cancel();+c>.01?e.animate([{opacity:c},{opacity:0}],{duration:1100,easing:'ease-in-out',fill:'both'}):0}cur=[];
+  me.struck=1;fetchEye();
   /* twelve is the finish line. The hand speeds up into it from its own pace, and breaks there: its root gives way where it lands, while the rest
      swings on past with the speed it had, slackens, and pours down into the ring at twelve. Then the energy goes right round the ring, both ways */
   const lab=N.lab,go=60-el0,TR=early?Math.max(300,Math.min(3600,1400+go*130,go*336)):300,T0=lab?1500:TR,v0=early?TR/1e3/go/SL:0,V1=lab&&LAB.runup||(go<6.8?2.8:2.4),
@@ -445,7 +459,7 @@ const M=(()=>{const root=document.getElementById('m');let TM=[],A=[],Lp=[],cur=[
    for(const n of[N.left,N.over])n.animate([{opacity:getComputedStyle(n).opacity},{opacity:0}],{duration:900,fill:'forwards'})});
   at(T0+5200,()=>F.send({q:N.q=.2}));
   at(D+300,()=>N.go.classList.add('on'));
-  const say1=lab||!N.ret;/* the true count, start to strike */const joke=`That minute had ${lab?65:Math.round(rl+T0/1e3)} seconds.`;let t1=D;if(say1){face();line(joke,t1,5700);t1+=5200}
+  const say1=lab||!N.ret;/* the true count, start to strike */const joke=`That minute had ${lab?61:Math.round(rl+T0/1e3)} seconds.`;let t1=D;if(say1){face();line(joke,t1,5700);t1+=5200}
   if(!lab&&eb!=1)at(say1?t1:T0+3600,()=>N.go.onclick());else{const t=say1?t1:D+900,T=t+1900,w=E('ew',N.go,'span'),q=E('eb',w,'span');E('',q,'b').textContent='START';N.go.setAttribute('aria-label','Start');const sh='inset(-60px 50%)',op='inset(-60px -60px)',z='cubic-bezier(.45,0,.2,1)';an(w,[{opacity:0,clipPath:sh,offset:0},{opacity:0,clipPath:sh,offset:t/T,easing:z},{opacity:1,clipPath:op,offset:1}],{duration:T},cur,0);an(q.firstChild.parentNode,[{color:'rgba(70,243,165,0)',offset:0},{color:'rgba(70,243,165,0)',offset:(t+500)/T,easing:'ease-in-out'},{color:'#46f3a5',offset:1}],{duration:T,fill:'backwards'},cur,0)}if(lab){for(const a of cur)a.pause();return{T0,frame:ms=>{frame(ms);for(const a of cur)a.currentTime=ms}}}}
  /* hold one line still, fully up, while its glow is dialled in */
  const hold1=k=>{const t=(LINES[k][0]+3.2)*1e3;for(const a of cur){a.pause();a.currentTime=t}};

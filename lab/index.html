@@ -482,7 +482,7 @@ let up=null;const M=window.__minute={on:!0,still:!1,
  off(){if(!M.on)return;M.on=M.still=!1;watch.disconnect();box.style.visibility="";f.remove();up&&up();up=null},
  done(card){if(!M.on)return card();up=card;M.still=!0;let n=0;
   const go=()=>{const m=f.contentWindow&&f.contentWindow.__min;if(!m){if(!live&&performance.now()-t0>2e4||++n>30)return M.off();return setTimeout(go,100)}
-   const land=()=>{up&&up();up=null;try{localStorage.setItem("cs_minute","1")}catch{}};m.ready(()=>M.off(),land,()=>M.still=!1)};go();
+   /* on a phone the gallery stays at a slow trickle until the pupil has opened: its first full pictures and the eye flying past were too much at once */const slow='ontouchstart'in window&&!matchMedia('(pointer: fine)').matches,land=()=>{M.still=!1;up&&up();up=null;try{localStorage.setItem("cs_minute","1")}catch{}};m.ready(()=>M.off(),land,()=>{slow||(M.still=!1)})};go();
   setTimeout(()=>M.off(),9e4)}};wake()})();
 </script>
 
