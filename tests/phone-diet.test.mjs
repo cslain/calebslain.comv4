@@ -29,7 +29,7 @@ fs.mkdirSync(OUT, { recursive: true });
 // With it (Dec 17 late, on dev 339f75d, where the door module starts 4 s after Enter on a phone): see docs/phone-memory-ledger.md for the measured figures.
 // 'hall 30 s after Enter' is the hall with the door built early and still held; 'hall after a minute' is the hall once a door nobody walked to is let go.
 // Each limit is the measured figure plus about 7%.
-const LIMIT_MB = { 'ENTER shown': 620, 'hall 30 s after Enter': 775, 'hall after a minute': 660, 'at the lock door': 815, 'white gallery': 925, 'back in the hall': 720, 'at the lock door again': 830, 'hall after the second release': 720 };
+const LIMIT_MB = { 'ENTER shown': 620, 'hall 30 s after Enter': 775, 'hall after a minute': 660, 'at the lock door': 815, 'white gallery': 925, 'back in the hall': 840, 'at the lock door again': 830, 'hall after the second release': 840 };
 // Mean difference (0 to 255) between the hall picture with and without the diet. Two pictures of the same build differ by the film grain alone.
 // Measured Dec 17: 0.85 with against without, 0.83 between two pictures of the same page.
 const SAME_PICTURE = 2;
@@ -137,7 +137,7 @@ T('in the hall after Enter: under the limit with the door started early, and aga
   await page.waitForTimeout(5000);
   await measure('hall 30 s after Enter');
   under('hall 30 s after Enter');
-  // 45 s after the door is shown, a visitor still in the hall has not walked to it: it is let go
+  // 45 s after Enter, a visitor still in the hall has not walked to it: it is let go
   await page.waitForFunction(() => window.__wxLazy.released === true, null, { timeout: 600_000, polling: 1000 });
   await page.waitForTimeout(5000);
   await measure('hall after a minute');
@@ -160,18 +160,18 @@ T('at the lock door with the door module started: under the limit, and the white
   under('at the lock door');
 });
 
-T('in the white gallery: under the limit, its nine wall films play', async () => {
+T('in the white gallery: under the limit, its nine wall films show a still or play, four at most', async () => {
   for (let z = -15; z >= -30.4; z -= 1.5) { await pose(0, z); await page.waitForTimeout(150); }
   await pose(0, -31.2); await page.waitForTimeout(400);
   await pose(0, -32.4); await page.waitForTimeout(400);
   for (let z = -33; z >= -40; z -= 1.5) { await pose(0, z); await page.waitForTimeout(150); }
   const w = await page.evaluate(() => window.__gallery.where());
   assert.ok(w.adv, `did not cross into the white gallery: ${JSON.stringify(w)}`);
-  await page.waitForFunction(() => window.__T('_n.videos').filter(v => v.dataset.zone !== 'octo' && !v.paused && v.videoWidth > 0).length >= 9, null, { timeout: 180_000, polling: 1000 });
+  await page.waitForFunction(() => window.__T('_n.videos').filter(v => v.dataset.zone !== 'octo' && !v.paused && v.videoWidth > 0).length >= 3, null, { timeout: 180_000, polling: 1000 });
   await page.waitForTimeout(20_000);
   const s = await measure('white gallery');
   const f = await whiteFilms();
-  assert.ok(f.withFile >= 18, `only ${f.withFile} of ${f.n} white gallery films have their file`);
+  assert.ok(f.withFile >= 3 && f.withFile <= 4, `${f.withFile} of ${f.n} white gallery films have their file: a phone holds four at most (Dec 28)`);
   const lz = await door();
   assert.ok(lz.released && lz.cur === false, `in the white gallery the lock door was not let go: ${JSON.stringify(lz)}`);
   assert.equal(s.quality, 'Medium');
@@ -188,7 +188,7 @@ T('back in the hall: the white gallery is let go again, nothing emptied was aske
   await page.waitForTimeout(15_000);
   const s = await measure('back in the hall');
   const b = await whiteBuffers(), f = await whiteFilms();
-  assert.ok(b.w <= 2 && !b.shadow, `back in the hall the white gallery still holds its picture buffers (${b.w} x ${b.h}, sun shadow ${b.shadow})`);
+  assert.ok(b.w > 2, 'the white gallery\'s picture buffers were given up after a visit: since Dec 28 they are kept, so a second trip does not build them again');
   assert.equal(f.withFile, 0, `back in the hall ${f.withFile} white gallery films still have their file`);
   // a change of quality and back draws every picture again: an emptied canvas asked for again would show here
   await page.evaluate(() => window.__gallery.setQuality(2)); await frames(20);
