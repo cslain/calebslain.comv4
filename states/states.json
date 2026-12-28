@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1217-1537-pre-recorder-films",
-  "label": "pre recorder films",
-  "note": "before the recorder and film restart fixes",
-  "date": "Dec 17, 15:37 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1227-0400-before loading minute",
   "label": "before loading minute",
   "note": "Lab as published Dec 17, before the loading minute, no-freeze and phone diet",
@@ -92,6 +84,14 @@
   "label": "before LOD round 3",
   "note": "waterfall noise from a texture, nothing under a pixel is drawn",
   "date": "Dec 29, 01:29 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1229-0229-Before the train speed-up",
+  "label": "Before the train speed up",
+  "note": "Dec 29: before unused lights are skipped and the 4x smoothing is kept to the scene",
+  "date": "Dec 29, 02:29 Tokyo",
   "commit": "",
   "pin": false
  }
