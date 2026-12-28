@@ -88,7 +88,7 @@ const LINES=[[1.2, "This part takes about a minute to load..."], [7.8, "A minute
 /* a first visit never ends before the last line has had its say; the loader spends the wait bringing in more of the gallery */
 /* set only on the bench page */
 const LAB=null;
-let HOLD=60.1,holding=0;
+let HOLD=61.1,holding=0;
 /* a first visit's minute runs long so every line can be read: the hand and the clock both turn SL times slower, and the last words own up to it */
 const LONG=HOLD/57.2;let SL=1;
 const AUD=[];
@@ -459,7 +459,7 @@ const M=(()=>{const root=document.getElementById('m');let TM=[],A=[],Lp=[],cur=[
    for(const n of[N.left,N.over])n.animate([{opacity:getComputedStyle(n).opacity},{opacity:0}],{duration:900,fill:'forwards'})});
   at(T0+5200,()=>F.send({q:N.q=.2}));
   at(D+300,()=>N.go.classList.add('on'));
-  const say1=lab||!N.ret;/* the true count, start to strike */const joke=`That minute had ${lab?61:Math.round(rl+T0/1e3)} seconds.`;let t1=D;if(say1){face();line(joke,t1,5700);t1+=5200}
+  const say1=lab||!N.ret;/* 62 (Slain), which is what it takes from start to strike; a load that really ran long says its own number */const real=Math.round(rl+T0/1e3),joke=`That minute had ${lab||real<65?62:real} seconds.`;let t1=D;if(say1){face();line(joke,t1,5700);t1+=5200}
   if(!lab&&eb!=1)at(say1?t1:T0+3600,()=>N.go.onclick());else{const t=say1?t1:D+900,T=t+1900,w=E('ew',N.go,'span'),q=E('eb',w,'span');E('',q,'b').textContent='START';N.go.setAttribute('aria-label','Start');const sh='inset(-60px 50%)',op='inset(-60px -60px)',z='cubic-bezier(.45,0,.2,1)';an(w,[{opacity:0,clipPath:sh,offset:0},{opacity:0,clipPath:sh,offset:t/T,easing:z},{opacity:1,clipPath:op,offset:1}],{duration:T},cur,0);an(q.firstChild.parentNode,[{color:'rgba(70,243,165,0)',offset:0},{color:'rgba(70,243,165,0)',offset:(t+500)/T,easing:'ease-in-out'},{color:'#46f3a5',offset:1}],{duration:T,fill:'backwards'},cur,0)}if(lab){for(const a of cur)a.pause();return{T0,frame:ms=>{frame(ms);for(const a of cur)a.currentTime=ms}}}}
  /* hold one line still, fully up, while its glow is dialled in */
  const hold1=k=>{const t=(LINES[k][0]+3.2)*1e3;for(const a of cur){a.pause();a.currentTime=t}};
