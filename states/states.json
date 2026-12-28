@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1217-1527-pre-enter-ready",
-  "label": "pre enter ready",
-  "note": "before ENTER waits for a responsive page",
-  "date": "Dec 17, 15:27 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1217-1528-pre-button-style",
   "label": "pre button style",
   "note": "before flat buttons and simpler joystick",
@@ -92,6 +84,14 @@
   "label": "before compressed door and car",
   "note": "Dec 28: before the tests of ?astc=1 and ?car=1",
   "date": "Dec 28, 13:26 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1228-1455-before train-built gangway",
+  "label": "before train built gangway",
+  "note": "connecting car rebuilt from the train's own parts; door smoothing nearer the door",
+  "date": "Dec 28, 14:55 Tokyo",
   "commit": "",
   "pin": false
  }
