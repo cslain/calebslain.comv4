@@ -8,7 +8,7 @@ import GMETA from './glyphs/glyphs.js';
 // The alien glyph atlas (glyphs/atlas.webp): white glyphs on clear, tinted once per colour on first use
 const GLY=await new Promise(res=>{const i=new Image();i.onload=()=>res({img:i,meta:GMETA,tints:{}});i.onerror=()=>{console.warn('glyph atlas failed to load');res(null)};i.src='lab/worx/glyphs/atlas.webp'});
 function glyphTint(col){if(!GLY)return null;if(!GLY.tints[col]){const c=document.createElement('canvas');c.width=GLY.img.width;c.height=GLY.img.height;const x=c.getContext('2d');x.drawImage(GLY.img,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);GLY.tints[col]=c}return GLY.tints[col]}
-function drawGlyph(x,set,i,cx,cy,size,col='#1eea8c'){const s=GLY?.meta.sets[set];if(!s)return;const j=s.start+((i%s.count)+s.count)%s.count,C=GLY.meta.cell,cols=GLY.meta.cols;x.drawImage(glyphCell(col,j),cx-size/2,cy-size/2,size,size)}
+function drawGlyph(x,set,i,cx,cy,size,col='#1eea8c'){if(x===NOOP)return;const s=GLY?.meta.sets[set];if(!s)return;const j=s.start+((i%s.count)+s.count)%s.count,C=GLY.meta.cell,cols=GLY.meta.cols;x.drawImage(glyphCell(col,j),cx-size/2,cy-size/2,size,size)}
 /* Dec 16 (phone crash): one glyph cell tinted at a time and kept (96 px, 36 KB each). glyphTint made a 3072 x 4032 canvas (50 MB) per colour and kept it for the visit */
 const GCELL={};function glyphCell(col,j){const k=col+'|'+j;let c=GCELL[k];if(!c){const C=GLY.meta.cell,cols=GLY.meta.cols;c=document.createElement('canvas');c.width=c.height=C;const x=c.getContext('2d');x.drawImage(GLY.img,(j%cols)*C,Math.floor(j/cols)*C,C,C,0,0,C,C);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,C,C);GCELL[k]=c}return c}
 
@@ -16,10 +16,19 @@ const W=.76,H=1.962,T=.03,DH=.1693;   // TALL DOOR build: the portal doors are D
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
 /* Dec 17: every texture this file makes is listed in MADE, so the phone start-up can send them to the graphics card a few at a time (warmSteps) instead of all on the first draw */
 const MADE=[];
-const tex=(c,srgb=true)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;MADE.push(t);return t};
+const tex=(c,srgb=true)=>{if(c.pk!=null)return packTex(c);const t=new THREE.CanvasTexture(c);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;MADE.push(t);return t};
 /* Dec 16 (phone crash): a painted canvas drawn once is not needed once the graphics card has it. freeUploaded() shrinks each registered canvas to 1 px after the texture's first upload (no version bump, so nothing is sent again) */
 const FREE=[];const freeAfterUpload=t=>(FREE.push(t),t);
 function freeUploaded(ren){for(let i=FREE.length;i--;){const t=FREE[i],p=ren.properties.has(t)?ren.properties.get(t):null;if(p&&t.version>0&&p.__version===t.version){FREE.splice(i,1);const c=t.image;if(c&&c.width>1){c.width=c.height=1}}}}
+/* Test (Dec 28, ?astc=1, phones): the door's still pictures come ready made from lab/worx/baked/door.bin (made by tools/bake-door.py) in the graphics chip's own compressed form (ASTC, about a ninth of the memory), and are not painted at all.
+   While the door is built (PK.on) a canvas for a still picture is a stand-in: it takes every drawing call and does nothing, and tex() hands out the ready picture. They are asked for in the same order on every build, so the order is their name.
+   The one picture redrawn every frame (the belts) and what is drawn into it stay real canvases. window.__BAKE (the baking tool only) keeps the real canvases and collects them */
+const PK={on:false,n:0,pack:null,bake:window.__BAKE},NOOP=new Proxy(()=>{},{get:(t,k)=>k==='measureText'?()=>({width:0}):k===Symbol.toPrimitive?()=>0:NOOP,set:()=>true,apply:()=>NOOP});
+export const usePack=p=>{PK.pack=p;if(!p)for(const t of MADE)if(t.isCompressedTexture)for(const m of t.mipmaps)m.data=null/* the graphics card has them */};
+const pcanvas=(w,h)=>{if(!PK.on||!(PK.pack||PK.bake))return canvas(w,h);if(PK.bake){const r=canvas(w,h);r[0].pk=-1;return r}return [{pk:-1,width:w,height:h},NOOP]};
+function packTex(c){const n=PK.n++;if(PK.bake){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;MADE.push(t);PK.bake.push([n,c.width,c.height,c.toDataURL()]);return t}return packed(n,c.width,c.height)}
+function packed(n,w,h){const e=PK.pack.list[n];if(!e||e.w!==w||e.h!==h)throw new Error('door pack: picture '+n+' is '+(e?e.w+'x'+e.h:'missing')+', the door wants '+w+'x'+h);
+ const t=new THREE.CompressedTexture(e.mips.map(m=>({data:PK.pack.data.subarray(m[0],m[0]+m[1]),width:m[2],height:m[3]})),w,h,THREE[e.fmt],THREE.UnsignedByteType);t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=8;t.needsUpdate=true;MADE.push(t);return t}
 let seed=7;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
 
 // a carving layer drawn twice: once as colour, once as a height map (white high, black cut)
@@ -282,7 +291,7 @@ const LAT='ABCDEFGHIJKLMNOPQRSTUVWXYZ',KATA='アイウエオカキクケコサ�
 function glyph(x,id,sz){seed=id*7919+13;const P=[[-.5,-.5],[0,-.5],[.5,-.5],[-.5,0],[0,0],[.5,0],[-.5,.5],[0,.5],[.5,.5]];x.beginPath();x.moveTo(0,-.5*sz);x.lineTo(0,.5*sz);
  const k=1+(rnd()*3|0);for(let i=0;i<k;i++){const a=P[rnd()*9|0],b=P[rnd()*9|0];x.moveTo(a[0]*sz*.8,a[1]*sz);x.lineTo(b[0]*sz*.8,b[1]*sz)}x.stroke()}
 // A ring is drawn once to its own canvas, then only rotated each frame
-function ringSprite(sp){const RS=sp.res||S,R=sp.r+sp.w,size=Math.ceil((2*R+4)*RS),[c,x]=canvas(size,size);x.setTransform(RS,0,0,RS,size/2,size/2);
+function ringSprite(sp){const RS=sp.res||S,R=sp.r+sp.w,size=Math.ceil((2*R+4)*RS),[c,x]=(sp.kind==='text'?canvas:pcanvas)(size,size);x.setTransform(RS,0,0,RS,size/2,size/2);
  x.strokeStyle=sp.col||G;x.fillStyle=sp.col||G;x.lineWidth=.8;
  if(sp.edge!==false){const g0=sp.gap?Math.PI/2+sp.gap/2:0,g1=sp.gap?Math.PI/2-sp.gap/2+TAU:TAU;x.beginPath();x.arc(0,0,sp.r,g0,g1);x.stroke();x.beginPath();x.arc(0,0,R,g0,g1);x.stroke();if(sp.gap)for(const a of [g0,g1]){x.beginPath();x.moveTo(Math.cos(a)*sp.r,Math.sin(a)*sp.r);x.lineTo(Math.cos(a)*R,Math.sin(a)*R);x.stroke()}}
  const n=sp.n,mid=sp.r+sp.w/2;
@@ -665,8 +674,8 @@ const KANJI=[...'苦しみは神の言葉'];
 const addMat=(map,col=0xffffff)=>new THREE.MeshBasicMaterial({map,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 function plane(c,uw,uh=uw){const tx=freeAfterUpload(tex(c));tx.anisotropy=8;return new THREE.Mesh(new THREE.PlaneGeometry(uw*UPM,uh*UPM),addMat(tx))}
 const place=(o,ux,uy,dz)=>{o.position.set((ux-128)*UPM,(331-uy)*UPM+DH/2,FACE-dz);o.userData.dz=dz;return o};
-function canvasU(uw,uh=uw,res=RES){const w=Math.ceil(uw*res),h=Math.ceil(uh*res),[c,x]=canvas(w,h);x.setTransform(res,0,0,res,w/2,h/2);return {c,x,uw:w/res,uh:h/res}}
-let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{/* Dec 16: tinted straight at the largest size the renderer takes (2048 on phones, where three.js shrank the 3072 x 4032 sheet itself through one more canvas) */const mx=window.__WXG?.rn?.capabilities?.maxTextureSize||16384,k=Math.min(1,mx/Math.max(GLY.img.width,GLY.img.height)),c=document.createElement('canvas');c.width=Math.floor(GLY.img.width*k);c.height=Math.floor(GLY.img.height*k);{const x=c.getContext('2d');x.drawImage(GLY.img,0,0,c.width,c.height);x.globalCompositeOperation='source-in';x.fillStyle=G;x.fillRect(0,0,c.width,c.height)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;MADE.push(t);return freeAfterUpload(t)})());
+function canvasU(uw,uh=uw,res=RES){const w=Math.ceil(uw*res),h=Math.ceil(uh*res),[c,x]=pcanvas(w,h);x.setTransform(res,0,0,res,w/2,h/2);return {c,x,uw:w/res,uh:h/res}}
+let ATLAS_TEX=null;const atlasTex=()=>ATLAS_TEX||(ATLAS_TEX=(()=>{/* Dec 16: tinted straight at the largest size the renderer takes (2048 on phones, where three.js shrank the 3072 x 4032 sheet itself through one more canvas) */const mx=window.__WXG?.rn?.capabilities?.maxTextureSize||16384,k=Math.min(1,mx/Math.max(GLY.img.width,GLY.img.height));if(PK.pack&&mx===2048)return packed('atlas',Math.floor(GLY.img.width*k),Math.floor(GLY.img.height*k));const c=document.createElement('canvas');c.width=Math.floor(GLY.img.width*k);c.height=Math.floor(GLY.img.height*k);{const x=c.getContext('2d');x.drawImage(GLY.img,0,0,c.width,c.height);x.globalCompositeOperation='source-in';x.fillStyle=G;x.fillRect(0,0,c.width,c.height)}if(PK.bake)PK.bake.push(['atlas',c.width,c.height,c.toDataURL()]);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;MADE.push(t);return freeAfterUpload(t)})());
 function glyphRing(r,w,set,n,noOuter,gk=.86,gm=.5){const s=GLY.meta.sets[set],C=GLY.meta.cell,cols=GLY.meta.cols,W0=GLY.img.width,H0=GLY.img.height,geo=new THREE.PlaneGeometry(1,1),off=new Float32Array(n*2);
  const mat=new THREE.MeshBasicMaterial({map:atlasTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
  mat.onBeforeCompile=sh=>{sh.uniforms.uCell={value:new THREE.Vector2(C/W0,C/H0)};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 uvOff;uniform vec2 uCell;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=uv*uCell+uvOff;')};mat.customProgramCacheKey=()=>'wxGlyphRing';
@@ -689,7 +698,7 @@ function rimPlane(n,HT,pulley){const {c,x,uw}=canvasU(2*n.r+4);x.strokeStyle=G;x
  if(!n.rings.length&&!n.main){x.globalAlpha=.75;x.beginPath();x.arc(0,0,3.2,0,TAU);x.stroke();x.beginPath();for(let k=0;k<3;k++){const a=k/3*TAU+.5;x.moveTo(Math.cos(a)*3.2,Math.sin(a)*3.2);x.lineTo(Math.cos(a)*(n.r-HT-1.4),Math.sin(a)*(n.r-HT-1.4))}x.stroke()}
  x.globalAlpha=1;x.fillStyle=PALE;x.beginPath();x.arc(0,0,1.2,0,TAU);x.fill();return plane(c,uw)}
 // a glowing kanji: a soft green halo under a bright green core, never white
-function kanjiSprite(ch,size,res=RES){const {c,x,uw}=canvasU(size*1.5,size*1.5,res);x.textAlign='center';x.textBaseline='middle';x.font=`600 ${size}px ${JFONT}`;
+function kanjiSprite(ch,size,res=RES){const pk0=PK.on;PK.on=false;/* letters are drawn with the visitor's own font, so they stay painted here */const {c,x,uw}=canvasU(size*1.5,size*1.5,res);PK.on=pk0;x.textAlign='center';x.textBaseline='middle';x.font=`600 ${size}px ${JFONT}`;
  x.shadowColor='#1eea8c';x.shadowBlur=size*.35;x.fillStyle='rgba(30,234,140,.9)';x.fillText(ch,0,size*.04);x.shadowBlur=size*.12;x.fillStyle='#8dffc6';x.fillText(ch,0,size*.04);return {c,uw}}
 const kanjiPlane=(ch,size)=>{const k=kanjiSprite(ch,size);return plane(k.c,k.uw)};
 // the main stack, inner rings deepest
@@ -773,7 +782,7 @@ function* chakraDoorG(lit,cfg){
   const {c,x,uw,uh}=canvasU(256,662,3);x.translate(-128,-331);x.strokeStyle=G;x.lineJoin='round';
   for(const b of belts)for(const [w,a] of [[3,.07],[.6,.5]]){x.lineWidth=w;x.globalAlpha=a;x.beginPath();b.pts.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));x.closePath();x.stroke()}
   put(plane(c,uw,uh),128,331,.008);
-  const ks=KANJI.map(ch=>kanjiSprite(ch,6,4)),{c:bc,x:bx,uw:bw,uh:bh}=canvasU(256,662,3);const bp=put(plane(bc,bw,bh),128,331,.007);FREE.splice(FREE.indexOf(bp.material.map),1);/* redrawn every frame: keep */
+  const pk0=PK.on;PK.on=false;const ks=KANJI.map(ch=>kanjiSprite(ch,6,4)),{c:bc,x:bx,uw:bw,uh:bh}=canvasU(256,662,3);const bp=put(plane(bc,bw,bh),128,331,.007);PK.on=pk0;FREE.splice(FREE.indexOf(bp.material.map),1);/* redrawn every frame: keep */
   belts.draw=(s,alpha)=>{bx.setTransform(3,0,0,3,0,0);bx.clearRect(0,0,256,662);bx.globalAlpha=.75*alpha;
    for(const b of belts){const step=8.5,n=Math.floor(b.L/step);let j=0;for(let k=0;k<n;k++){let q=((k*b.L/n+s)%b.L+b.L)%b.L;while(j>0&&b.cum[j]>q)j--;while(j<b.cum.length-2&&b.cum[j+1]<q)j++;
      const [x0,y0]=b.pts[j],[x1,y1]=b.pts[j+1],f=(q-b.cum[j])/((b.cum[j+1]-b.cum[j])||1),px=x0+(x1-x0)*f,py=y0+(y1-y0)*f,an=Math.atan2(y1-y0,x1-x0);
@@ -1298,7 +1307,7 @@ export function* doorsSteps(lit){
  let pad=null;
  const built={};
  /* Dec 17 (phone memory): one style's build is a function of its own, so a phone can let the door's pictures go while the visitor is far away and build it again on the way back (release and rebuild at the end of this function) */
- const buildOne=function*(k,f){yield;const d=yield* run(f(lit));yield;d.tall=!!d.g.userData.tall;d.tubes=[];d.g.traverse(o=>{if(o.userData?.tubeBase&&!k.startsWith('Hum'))d.tubes.push(o)});d.g.rotation.y=-Math.PI/2;d.g.position.set(0,.989+(d.g.userData.tall?DH/2:0),.38);d.g.visible=false;
+ const buildOne=function*(k,f){yield;PK.on=true;PK.n=0;let d;try{d=yield* run(f(lit))}finally{PK.on=false}yield;d.tall=!!d.g.userData.tall;d.tubes=[];d.g.traverse(o=>{if(o.userData?.tubeBase&&!k.startsWith('Hum'))d.tubes.push(o)});d.g.rotation.y=-Math.PI/2;d.g.position.set(0,.989+(d.g.userData.tall?DH/2:0),.38);d.g.visible=false;
   d.g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});D.add(d.g);built[k]=d;
   // Slain 10:28: on a tall door the frame's top and sides stay lit when it lies open (they meet the ceiling's seams); the bottom bar is its own
   // piece and dissolves while the door lifts, so the open ceiling has no line across it

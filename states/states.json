@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1217-1423-pre-phone-toggles",
-  "label": "pre phone toggles",
-  "note": "before phone toggles",
-  "date": "Dec 17, 14:23 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1217-1527-pre-enter-ready",
   "label": "pre enter ready",
   "note": "before ENTER waits for a responsive page",
@@ -92,6 +84,14 @@
   "label": "before phone film manager",
   "note": "Dec 28: before phones play four white gallery films at a time over stills",
   "date": "Dec 28, 12:20 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1228-1326-before compressed door and car",
+  "label": "before compressed door and car",
+  "note": "Dec 28: before the tests of ?astc=1 and ?car=1",
+  "date": "Dec 28, 13:26 Tokyo",
   "commit": "",
   "pin": false
  }
