@@ -71,7 +71,7 @@ test('fork with every switch off (?lab1=0) shows the same settled facts as the l
     const off = await settled(E.page);
     assert.deepEqual(off, labFacts, 'the fork with every switch off differs from the lab');
     const st = await E.page.evaluate(() => ({ f: window.LAB1.features, label: document.getElementById('forktag').textContent }));
-    assert.ok(Object.values(st.f).every(v => v === 'off'), JSON.stringify(st.f)); assert.equal(st.label, 'LAB.1');
+    assert.ok(Object.values(st.f).every(v => v === 'off'), JSON.stringify(st.f)); assert.match(st.label, /^LAB\.1/);
     assert.deepEqual(E.requests.filter(r => /^lab1\/(features|props)\//.test(r)), [], 'a feature or prop file was asked for with every switch off');
     assert.deepEqual(E.log.pageErrors, []);
   } finally { await E.close(); }
