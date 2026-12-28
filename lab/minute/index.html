@@ -423,11 +423,11 @@ const M=(()=>{const root=document.getElementById('m');let TM=[],A=[],Lp=[],cur=[
  /* A phone (Dec 28: Safari on Slain's iPhone ended the page as the pupil opened). The eye is about twenty layers, and a layer blown up nine times may be painted again at that size, just as the gallery wakes.
     So on a phone the eye is drawn once into one small canvas as it stands, its layers are thrown away, and that canvas and the live ring are all that is blown up. After SKIP, mid-minute, the eye is left out: only the ring flies past */
  const PHONE='ontouchstart'in window&&navigator.maxTouchPoints>0&&!matchMedia('(pointer: fine)').matches,pics={};
- const eye=()=>[...N.disc.querySelectorAll('.im,.in,.a1,.a2,.fd')],url=e=>{const b=getComputedStyle(e).backgroundImage;return /^url/.test(b)?b.slice(4,-1).replace(/["']/g,''):''};
- function fetchEye(){if(PHONE)for(const e of eye()){const u=url(e);if(u&&!pics[u]){const i=pics[u]=new Image;i.src=u;i.decode&&i.decode().catch(()=>{})}}}
+ const eye=()=>[...N.disc.querySelectorAll('.im,.in,.a1,.a2,.fd')],bgOf=e=>{const b=getComputedStyle(e).backgroundImage;return /^url/.test(b)?b.slice(4,-1).replace(/["']/g,''):''};
+ function fetchEye(){if(PHONE)for(const e of eye()){const u=bgOf(e);if(u&&!pics[u]){const i=pics[u]=new Image;i.src=u;i.decode&&i.decode().catch(()=>{})}}}
  function flatten(){const d=N.disc,W=d.offsetWidth*2,c=E('flat',null,'canvas'),x=c.getContext('2d'),S=c.width=c.height=1024,k=S/W;
   if(N.struck)for(const e of eye()){let m=new DOMMatrix,o=1;for(let p=e;p!==d;p=p.parentNode){const g=getComputedStyle(p);if(g.transform!='none')m=new DOMMatrix(g.transform).multiply(m);o*=+g.opacity}
-    const w=e.offsetWidth,u=url(e),i=u&&pics[u];if(o<.004||u&&!(i&&i.complete&&i.naturalWidth))continue;x.setTransform(k*m.a,k*m.b,k*m.c,k*m.d,S/2,S/2);x.globalAlpha=o;
+    const w=e.offsetWidth,u=bgOf(e),i=u&&pics[u];if(o<.004||u&&!(i&&i.complete&&i.naturalWidth))continue;x.setTransform(k*m.a,k*m.b,k*m.c,k*m.d,S/2,S/2);x.globalAlpha=o;
     if(i)x.drawImage(i,-w/2,-w/2,w,w);else if(x.createConicGradient){const g=x.createConicGradient(-Math.PI/2,0,0);for(const[a,b]of[[0,.5],[38,0],[80,0],[118,.42],[165,0],[200,.3],[236,.6],[280,0],[318,0],[360,.5]])g.addColorStop(a/360,`rgba(0,0,0,${b})`);x.fillStyle=g;x.beginPath();x.arc(0,0,w/2,0,7);x.fill()}}
   x.globalAlpha=1;x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(0,0,0,.07)';x.fillRect(0,0,S,S);x.globalCompositeOperation='source-over';/* what the film grain, now gone, took off the whites */
   x.setTransform(k,0,0,k,S/2,S/2);const R=N.pu.offsetWidth/2,g=x.createRadialGradient(0,0,0,0,0,R);g.addColorStop(.494,'#000');g.addColorStop(.515,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(-R,-R,2*R,2*R);
