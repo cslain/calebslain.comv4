@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1217-1535-pre-start-view",
-  "label": "pre start view",
-  "note": "before the new starting view",
-  "date": "Dec 17, 15:35 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1217-1537-pre-recorder-films",
   "label": "pre recorder films",
   "note": "before the recorder and film restart fixes",
@@ -92,6 +84,14 @@
   "label": "before LOD round 2",
   "note": "doorway crop both ways, white gallery passes, softer hop",
   "date": "Dec 28, 21:15 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1229-0129-before LOD round 3",
+  "label": "before LOD round 3",
+  "note": "waterfall noise from a texture, nothing under a pixel is drawn",
+  "date": "Dec 29, 01:29 Tokyo",
   "commit": "",
   "pin": false
  }
