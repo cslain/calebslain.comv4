@@ -24,14 +24,6 @@
   "pin": true
  },
  {
-  "dir": "1217-1303-pre-data-first",
-  "label": "pre data first",
-  "note": "before data-first loading",
-  "date": "Dec 17, 13:03 Tokyo",
-  "commit": "",
-  "pin": false
- },
- {
   "dir": "1217-1346-pre-keepdoor",
   "label": "pre keepdoor",
   "note": "before the door stops being remembered open",
@@ -92,6 +84,14 @@
   "label": "before Cloudflare films",
   "note": "Lab as of e0f0a52, films from GitHub",
   "date": "Dec 27, 15:01 Tokyo",
+  "commit": "",
+  "pin": false
+ },
+ {
+  "dir": "1228-0935-before phone warm-up",
+  "label": "before phone warm up",
+  "note": "Dec 28: before phones get the no-freeze warm-up and the door is built behind the minute",
+  "date": "Dec 28, 09:35 Tokyo",
   "commit": "",
   "pin": false
  }

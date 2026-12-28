@@ -329,7 +329,7 @@ const F={send(){},el:null,make(worker){const c=F.el=document.createElement('canv
 const E=(c,p,t='i')=>{const e=document.createElement(t);if(c)e.className=c;p&&p.append(e);return e},nb=x=>{const i=x.lastIndexOf(' ');return i<0?x:x.slice(0,i)+'\u00a0'+x.slice(i+1)};
 const M=(()=>{const root=document.getElementById('m');let TM=[],A=[],Lp=[],cur=[],off=0,done=0,t0=0,N={},V;
  const hold=(n,f)=>{const k=[];for(let i=0;i<n;i++)k.push({transform:f(i),offset:i/n},{transform:f(i),offset:(i+1)/n});return k},curve=(n,f)=>Array.from({length:n+1},(_,i)=>({...f(i/n),offset:i/n}));
- const an=(e,k,o,list=A,o2=off)=>{const a=e.animate(k,{fill:'both',easing:'linear',...o});a.currentTime=o2*1e3;if(list===A)a.playbackRate=1/SL;list.push(a);return a},loop=(e,k,d,o={},at=0)=>an(e,k,{duration:d,iterations:1e4,...o},Lp,at),min=(e,k)=>an(e,k,{duration:6e4});
+ const an=(e,k,o,list=A,o2=off)=>{/* slower by longer times, never by playbackRate: Safari may take an animation with a changed rate off its smooth path */const q=list===A?SL:1,a=e.animate(k,{fill:'both',easing:'linear',...o,duration:o.duration*q,delay:(o.delay||0)*q});a.currentTime=o2*1e3*q;list.push(a);return a},loop=(e,k,d,o={},at=0)=>an(e,k,{duration:d,iterations:1e4,...o},Lp,at),min=(e,k)=>an(e,k,{duration:6e4});
  const y=i=>`translateY(${-i*1.2}em)`,strip=(p,ds)=>{const s=E('',E('',p,'b'),'span');s.innerHTML=ds.map(d=>`<em>${d}</em>`).join('');return s};
  function count(p){const l=N.left=E('num',p,'div'),o=N.over=E('num over',p,'div');
   an(strip(l,[6,5,4,3,2,1,'']),[{transform:y(0),offset:0},{transform:y(0),offset:1/61},...[1,2,3,4,5,6].flatMap(i=>[{transform:y(i),offset:(1+(i-1)*10)/61},{transform:y(i),offset:(1+i*10)/61}])],{duration:61e3});an(strip(l,[0,9,8,7,6,5,4,3,2,1]),hold(10,y),{duration:1e4,iterations:6.1});
@@ -432,7 +432,7 @@ const M=(()=>{const root=document.getElementById('m');let TM=[],A=[],Lp=[],cur=[
   F.wv.style.transform='';
   const Z0=T0-240,ZL=5300,s=performance.now(),D=T0+600,todo=[];
   for(const a of A)a.pause();const bm0=F.ws&&F.lit;if(bm0){const w=F.wv.clientWidth,hh=F.wv.clientHeight,k=Math.min(2,devicePixelRatio||1,2150/hh);F.wisp({wh:[Math.round(w*k),Math.round(hh*k)],z:0,t:0,...(lab?{par:LAB.par,seed:LAB.seed}:{})})}
-  let past=0,soft=0,sunk=0;const frame=ms=>{const g=deg(ms);for(const a of A)a.currentTime=Math.min(g/6,60)*1e3;
+  let past=0,soft=0,sunk=0;const frame=ms=>{const g=deg(ms);for(const a of A)a.currentTime=Math.min(g/6,60)*1e3*SL;
    if(ms>=T0&&!past){past=1;for(const x of me.qs)x.style.opacity=0;F.send({q:.8})}
    if(past){const k=1-Math.min(1,(ms-T0)/1300);me.bump.style.opacity=k*k*(3-2*k);const o=+over((ms-T0)/1e3).toFixed(2);if(k>0||me.bump.style.visibility!='hidden')me.bump.style.visibility=k>0?'':'hidden';if(o!==me.o){me.o=o;me.bump.style.transform=me.nd.style.transform=`rotate(${o}deg)`;F.wv.style.transformOrigin='50% 78.94%';F.wv.style.transform=`rotate(${-o}deg)`}}
    const z=Math.max(0,Math.min(1,(ms-Z0)/ZL));F.send({a:(g+over((ms-T0)/1e3))*Math.PI/180});

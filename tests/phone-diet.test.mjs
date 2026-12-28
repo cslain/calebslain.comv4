@@ -29,7 +29,8 @@ fs.mkdirSync(OUT, { recursive: true });
 // With it (Dec 17 late, on dev 339f75d, where the door module starts 4 s after Enter on a phone): see docs/phone-memory-ledger.md for the measured figures.
 // 'hall 30 s after Enter' is the hall with the door built early and still held; 'hall after a minute' is the hall once a door nobody walked to is let go.
 // Each limit is the measured figure plus about 7%.
-const LIMIT_MB = { 'ENTER shown': 620, 'hall 30 s after Enter': 775, 'hall after a minute': 660, 'at the lock door': 815, 'white gallery': 925, 'back in the hall': 720, 'at the lock door again': 830, 'hall after the second release': 720 };
+// Dec 28: the door is built before Enter, behind the loading minute (767 MB at ENTER, the level the hall reached a few seconds after Enter before), so ENTER has the hall's limit and the lake picture is held from the start.
+const LIMIT_MB = { 'ENTER shown': 820, 'hall 30 s after Enter': 775, 'hall after a minute': 710, 'at the lock door': 815, 'white gallery': 925, 'back in the hall': 720, 'at the lock door again': 830, 'hall after the second release': 720 };
 // Mean difference (0 to 255) between the hall picture with and without the diet. Two pictures of the same build differ by the film grain alone.
 // Measured Dec 17: 0.85 with against without, 0.83 between two pictures of the same page.
 const SAME_PICTURE = 2;
@@ -50,7 +51,7 @@ async function open(query = '') {
   const ctx = await browser.newContext({ userAgent: UA, viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   await ctx.addInitScript({ path: path.join(root, 'tests/lib/gpumem.js') });
   // the page's own frame-rate watch only runs with focus; a software renderer would always lower the quality, and this is about Medium
-  await ctx.addInitScript(() => { document.hasFocus = () => false; });
+  await ctx.addInitScript(() => { document.hasFocus = () => false; window.__prLimit = 6e5; });   // __prLimit: software drawing is slow, so ENTER waits for the whole phone warm-up
   page = await ctx.newPage();
   page.setDefaultTimeout(300_000);
   page.on('pageerror', e => errors.push(String(e && e.stack || e).slice(0, 400)));
@@ -137,7 +138,7 @@ T('in the hall after Enter: under the limit with the door started early, and aga
   await page.waitForTimeout(5000);
   await measure('hall 30 s after Enter');
   under('hall 30 s after Enter');
-  // 45 s after the door is shown, a visitor still in the hall has not walked to it: it is let go
+  // three minutes after Enter (Dec 28; 45 s before), a visitor still in the hall has not walked to it: it is let go
   await page.waitForFunction(() => window.__wxLazy.released === true, null, { timeout: 600_000, polling: 1000 });
   await page.waitForTimeout(5000);
   await measure('hall after a minute');
