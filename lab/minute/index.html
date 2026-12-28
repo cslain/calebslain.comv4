@@ -423,7 +423,7 @@ const M=(()=>{const root=document.getElementById('m');let TM=[],A=[],Lp=[],cur=[
  /* A phone (Dec 28: Safari on Slain's iPhone ended the page as the pupil opened). The eye is about twenty layers, and a layer blown up nine times may be painted again at that size, just as the gallery wakes.
     So on a phone the eye is drawn once into one small canvas as it stands, its layers are thrown away, and that canvas and the live ring are all that is blown up. After SKIP, mid-minute, the eye is left out: only the ring flies past */
  const PHONE='ontouchstart'in window&&navigator.maxTouchPoints>0&&!matchMedia('(pointer: fine)').matches,pics={};
- const eye=()=>[...N.disc.querySelectorAll('.im,.in,.a1,.a2,.fd')],url=e=>(/url\("?([^")]+)/.exec(getComputedStyle(e).backgroundImage)||[])[1];
+ const eye=()=>[...N.disc.querySelectorAll('.im,.in,.a1,.a2,.fd')],url=e=>{const b=getComputedStyle(e).backgroundImage;return /^url/.test(b)?b.slice(4,-1).replace(/["']/g,''):''};
  function fetchEye(){if(PHONE)for(const e of eye()){const u=url(e);if(u&&!pics[u]){const i=pics[u]=new Image;i.src=u;i.decode&&i.decode().catch(()=>{})}}}
  function flatten(){const d=N.disc,W=d.offsetWidth*2,c=E('flat',null,'canvas'),x=c.getContext('2d'),S=c.width=c.height=1024,k=S/W;
   if(N.struck)for(const e of eye()){let m=new DOMMatrix,o=1;for(let p=e;p!==d;p=p.parentNode){const g=getComputedStyle(p);if(g.transform!='none')m=new DOMMatrix(g.transform).multiply(m);o*=+g.opacity}
