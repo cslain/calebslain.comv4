@@ -1,6 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script>
+window.__pianoAPI=(()=>{
+ const K='cs_lab3_guest_owner_v1',V='cs_lab3_visit_v1',at=p=>"https://piano-api.slainfilms.com"+p;
+ const get=(s,k)=>{try{return window[s].getItem(k)}catch{return null}},set=(s,k,v)=>{try{window[s].setItem(k,v);return window[s].getItem(k)===v}catch{return false}};
+ const good=k=>/^[A-Za-z0-9_-]{43}$/.test(k||'');
+ let visit=null;
+ try{visit=JSON.parse(get('sessionStorage',V))}catch{}
+ if(!visit||!/^[0-9a-f-]{36}$/.test(visit.id||''))visit={id:crypto.randomUUID()};
+ return {at,visit,replace:null,
+  auth(){const k=get('localStorage',K);return good(k)?{Authorization:'Bearer '+k}:{}},
+  own(){if(good(get('localStorage',K)))return true;const k=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');return set('localStorage',K,k)},
+  saved(t){visit.tape=t?{id:t.id,title:t.title}:null;set('sessionStorage',V,JSON.stringify(visit))},
+  net:{credentials:'omit',redirect:'error',mode:'cors'}}
+})();
+</script>
 <!--FORK--><base href="../"><meta name="robots" content="noindex"><style>#forktag{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;font:600 9px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#04130c;background:#1eea8c;padding:4px 7px 3px;opacity:.85}</style><script>addEventListener("DOMContentLoaded",()=>{if(new URLSearchParams(location.search).has("full"))return;let t=document.createElement("div");t.id="forktag";t.textContent="Lab build";document.body.append(t)})</script><!--/FORK-->
 <meta charset="utf-8">
 <link rel="icon" href="/calebslain.comv4/secretgallerylab3/portfolio/favicon.jpg">
@@ -1518,9 +1532,9 @@ var __oa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(
       <h3>Sign your tape</h3>
       <label>Title<input name="title" aria-describedby="saveStatus" required maxlength="80" dir="auto" placeholder="Untitled"></label>
       <label>Signature<input name="signature" aria-describedby="saveStatus" required maxlength="48" dir="auto" placeholder="Name or alias"></label>
-      <p>Anyone with Lab access can play a signed tape. Short or nearly silent takes stay off the main list after this visit. You can remove your recordings under Guest Tapes · Mine.</p>
+      <p>Visitors to the gallery can hear signed tapes once they are approved. Each visit keeps one tape. You choose whether a new one replaces it. Short or nearly silent takes stay off the main list. Remove yours under Guest Tapes · Mine, in this browser only.</p>
       <div id="saveStatus" role="status"></div>
-      <footer><button type="button" id="backToTape">Cancel</button><button type="submit">Save to Lab</button></footer>
+      <footer><button type="button" id="backToTape">Cancel</button><button type="submit">Save tape</button></footer>
     </form>
   </dialog>
 
@@ -1585,7 +1599,7 @@ var __oa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(
       <div class="library"><div class="stockControl">
       <div id="stockLights" role="group" aria-label="Tape for next recording"></div>
       <button type="button" id="tapeWear" aria-expanded="false" aria-controls="stockMenu" aria-label="Next recording · Light tape · Lean stereo · fine hiss" title="Lean stereo · fine hiss">Light tape ▴</button></div>
-    <button type="button" id="openTapes" aria-expanded="false" aria-controls="guestShelf" title="Guest Tapes require the hosted Lab">Local only</button></div>
+    <button type="button" id="openTapes" aria-expanded="false" aria-controls="guestShelf" title="Browse signed recordings">Guest Tapes  ↗</button></div>
     </header>
   </div>
   <div id="actions73">
@@ -14609,7 +14623,7 @@ function __guestFile(parent,hits,o,zc){
  const invisible=new Nt();invisible.visible=false;
  const target=new nt(new en(.134,.128,.1),invisible);
  target.position.y=.064;
- target.userData.art={trainArt:true,guestTapes:true,title:'LOCAL ONLY',pending:false};
+ target.userData.art={trainArt:true,guestTapes:true,title:'LISTEN',pending:false};
  file.add(target);hits.push(target);
  return file
 }
@@ -22823,7 +22837,7 @@ var __tapeBus=null,__tapeWear=Math.max(0,['light','worn','frayed','warped','clea
    try{
      a.preload='auto';
      if(reuse){p.target=offset;applySeek(p)}
-     else a.src=visitor?item.url:(p.url=URL.createObjectURL(item.file))+
+     else a.crossOrigin=visitor?'anonymous':null,a.src=visitor?__pianoAPI.at(item.url):(p.url=URL.createObjectURL(item.file))+
        (trimmed&&!retrying?'#t='+start+','+end:'');
      const promise=a.play();
      promise?.then(progress,fail)
@@ -22895,7 +22909,7 @@ var __tapeBus=null,__tapeWear=Math.max(0,['light','worn','frayed','warped','clea
      // Retrieve just the stored cut, without decoding or reapplying the effects.
      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
      try{
-       const res=await fetch(clip.url,{signal:controller.signal,cache:'no-store',mode:'same-origin'});
+       const res=await fetch(__pianoAPI.at(clip.url),{signal:controller.signal,cache:'no-store',...__pianoAPI.net});
        if(!res.ok)throw Error();
        const file=await res.blob();
        if(file.size!==clip.bytes||!file.type.startsWith('audio/'))throw Error();
@@ -24780,9 +24794,9 @@ var __studio=(()=>{
    De('midiTape').hidden=De('testTape').hidden=!editableTake;
    De('midiTape').disabled=De('testTape').disabled=saving;
    const over=duration>240||(!cut.trimmed&&clip.file?.type!=='audio/wav'&&clip.file?.size>6291456);
-   De('guestMessage').textContent=mode==='error'?status.message:'';
+   De('guestMessage').textContent=mode==='error'?status.message:clip.savedId&&signedHere.get(clip.savedId)?.listed===false?'Saved. On the shelf for this visit, then under Mine.':clip.file&&over?'Trim to 4 minutes and 6 MB or download this tape.':'';
    line.hidden=times.hidden=listen.hidden=false;
-   save.hidden=true;next.hidden=true;
+   save.hidden=guest;next.hidden=!guest;
    removeGuest.hidden=!guest||clip.canDelete!==true;
    trash.hidden=guest||!clip.file||!!clip.savedId||saving;
    save.disabled=!!clip.savedId||saving||over||duration<.1;
@@ -24848,14 +24862,148 @@ var __studio=(()=>{
  confirmation.addEventListener('cancel',e=>{if(deleting)e.preventDefault()});
  confirmation.addEventListener('close',()=>{pendingDelete=null});
  for(const type of ['keydown','keyup','keypress'])confirmation.addEventListener(type,e=>e.stopPropagation());
- function openGuest(){gl('Guest Tapes require the hosted Lab. Local recording and download are available here.')}
+ confirmButton.onclick=async()=>{
+   const track=pendingDelete;
+   if(!confirmation.open||!track||deleting)return;
+   deleting=confirmButton.disabled=cancelButton.disabled=true;
+   deleteStatus.textContent='Removing…';
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+   try{
+     const r=await fetch(__pianoAPI.at('/api/tapes/'+track.id),{...__pianoAPI.net,method:'DELETE',headers:{...__pianoAPI.auth(),'X-Gallery-Lab':'delete'},signal:controller.signal});
+     const d=await r.json();
+     const gone=r.status===404&&d.error==='missing';
+     if(!gone&&(!r.ok||!d.ok||d.id!==track.id))throw Error(d.error);
+     const refresh=confirmation.open&&__sit.on&&pendingDelete===track;
+     if(refresh)confirmation.close();
+     signedHere.delete(track.id);if(__pianoAPI.visit.tape?.id===track.id)__pianoAPI.saved(null);
+     __pianoTape.forgetSigned(track.id,history.map(item=>item.clip));
+     if(refresh){
+       openGuest(mine);
+       gl(gone?'This tape is no longer available.':'Removed from Guest Tapes')
+     }
+   }catch(error){
+     deleteStatus.textContent=error.message==='auth'?'Only the browser that saved this tape can remove it.':'Couldn’t confirm removal. Try again or reopen Guest Tapes.'
+   }finally{
+     clearTimeout(timer);deleting=confirmButton.disabled=cancelButton.disabled=false
+   }
+ };
+ function fillShelf(tracks,failed=false,append=false){
+   if(!browsing)return;
+   const seen=new Set(),items=[];
+   const candidates=mine?tracks:[...signedHere.values()].reverse().concat(tracks);
+   for(const item of candidates){
+     if(!item||typeof item.id!=='string'||seen.has(item.id)||item.url!=='/api/tapes/'+item.id||
+       !/^[0-9a-f-]{36}$/.test(item.id)||!(item.seconds>0&&item.seconds<=240)||mine&&item.canDelete!==true)continue;
+     seen.add(item.id);items.push(item);if(!mine&&items.length===12)break
+   }
+   const count=items.length,m=De('guestMessage'),scroll=append?shelf.scrollTop:0;
+   loaded=items;
+   shelf.classList.toggle('withTrash',items.some(t=>t.canDelete===true));
+   shelf.replaceChildren();
+   De('sessionBy').textContent=count?digits(count)+(count===1?' recording':' recordings'):'';
+   m.textContent=failed?'Couldn’t load the collection.':count?'':mine?'You haven’t saved any tapes yet.':'No guest tapes yet. Record a take, then choose Sign & save.';
+   if(failed){
+     const retry=document.createElement('button');retry.type='button';retry.textContent='Retry ↻';
+     retry.addEventListener('click',()=>openGuest(mine,append?cursor:null));m.append(' ',retry)
+   }
+   shelf.hidden=!count;
+   items.forEach((t,i)=>{
+     const group=document.createElement('div'),row=document.createElement('button');
+     group.className='guestRow';
+     row.type='button';row.dataset.track=t.id;
+     const title=t.title||'Untitled',by=t.signature||'Guest';
+     const room=recordedRoom(t.acoustic);
+     const detail=t.pending?'Waiting for approval':t.listed===false?(mine?'Unlisted':'This visit'):room;
+     row.innerHTML='<i aria-hidden="true"></i><span><b dir="auto"></b><small dir="auto"></small></span><canvas aria-hidden="true" width="112" height="32"></canvas><time></time>';
+     row.querySelector('i').textContent=digits(i+1);
+     row.querySelector('b').textContent=title;
+     row.querySelector('small').textContent=by+' · '+detail;
+     row.querySelector('time').textContent=clock(t.seconds);
+     row.title=title+' · '+by+' · '+room;
+     row.setAttribute('aria-label','Play '+row.title+' · '+clock(t.seconds));
+     tinyWave(row.querySelector('canvas'),t.envelope);
+     row.onclick=()=>{
+       if(!browsing||!__sit.on||busy())return;
+       cancelRequest();closeShelf();
+       if(!__pianoTape.guest(t)){note('Tape unavailable. Try Guest Tapes again.');return}
+       listen.focus({preventScroll:true})
+     };
+     group.append(row);
+     if(t.canDelete===true){
+       const del=document.createElement('button');
+       del.type='button';del.dataset.delete=t.id;
+       del.title='Remove from Guest Tapes';
+       del.setAttribute('aria-label','Remove '+title+' from Guest Tapes');
+       del.innerHTML=trash.innerHTML;
+       del.onclick=()=>askDelete(t);
+       group.append(del)
+     }
+     shelf.append(group)
+   });
+   if(mine&&cursor&&!failed){
+     moreButton.disabled=false;moreButton.hidden=false;shelf.append(moreButton)
+   }
+   shelf.scrollTop=scroll
+ }
+ async function openGuest(onlyMine=false,before=null){
+   if(busy()||confirmation.open)return;
+   if(!__sit.on)__sitGo();
+   if(!__sit.on)return;
+   __closeRoomMenu();__closeScales();showMix(false);
+   cancelRequest();
+   const n=serial;
+   if(['playing','loading'].includes(__tapeStatus().mode))__tapeAction('play');
+   browsing=true;opening=true;
+   mine=onlyMine===true;
+   const append=!!(mine&&before&&before===cursor);
+   mineButton.hidden=false;mineButton.setAttribute('aria-pressed',String(mine));
+   De('openTapes').setAttribute('aria-expanded','true');
+   panel.classList.add('browsing');panel.setAttribute('aria-label','Guest tapes');
+   if(!append){
+     loaded=[];cursor=null;
+     note('Loading…');shelf.hidden=true;shelf.replaceChildren()
+   }else{moreButton.disabled=true;De('guestMessage').textContent='Loading…'}
+   const controller=request=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   try{
+     const url='/api/tapes?list=1'+(mine?'&mine=1':'')+(append?'&before='+encodeURIComponent(before):'');
+     const r=await fetch(__pianoAPI.at(url),{...__pianoAPI.net,headers:__pianoAPI.auth(),cache:'no-store',signal:controller.signal});
+     const result=await r.json();
+     if(n!==serial||!__sit.on||!browsing)return;
+     if(!r.ok||!result.ok||!Array.isArray(result.tracks))throw Error();
+     cursor=mine&&result.next||null;
+     fillShelf(loaded.concat(result.tracks),false,append)
+   }catch(e){
+     if(n===serial&&__sit.on&&browsing)fillShelf(loaded,true,append)
+   }finally{
+     clearTimeout(timer);
+     if(n===serial){opening=null;request=null}
+   }
+ }
+ mineButton.onclick=()=>openGuest(!mine);
+ moreButton.onclick=()=>openGuest(true,cursor);
  function dismiss(){
    hide();
    if(__tapeStatus().guest)__pianoTape.local();
    else if(['playing','loading'].includes(__tapeStatus().mode))__tapeAction('play')
  }
- function sign(){openGuest()}
+ function sign(){
+   const clip=__pianoTape.current();
+   if(!clip?.file||clip.savedId||saving)return;
+   if(['playing','loading'].includes(__tapeStatus().mode))__tapeAction('play');
+   stopTrim();signing=clip;
+   form.elements.namedItem('title').value=clip.draftTitle||'';
+   form.elements.namedItem('signature').value=clip.draftBy||'';
+   De('saveStatus').textContent='';
+   checkDraft();resetReplace();__allUp();dialog.showModal()
+ }
  const submit=form.querySelector('[type=submit]');
+ function resetReplace(){__pianoAPI.replace=null;submit.textContent='Save tape';De('backToTape').textContent='Cancel'}
+ // The next press of the green button is the visitor's yes. Keep has the focus, so Enter keeps.
+ function askReplace(){
+   const old=__pianoAPI.visit.tape;__pianoAPI.replace=old.id;
+   De('saveStatus').textContent='You already saved “'+old.title+'” this visit, and each visit keeps one tape. Replacing it deletes the old one for good.';
+   submit.textContent='Replace old tape';De('backToTape').textContent='Keep old tape';De('backToTape').focus({preventScroll:true})
+ }
  const notices={
    blockedTitle:'Choose a different title. Your recording is safe.',
    blockedSignature:'Choose a different signature. Your recording is safe.',
@@ -24883,7 +25031,49 @@ var __studio=(()=>{
  form.addEventListener('input',event=>{if(!saving&&!event.isComposing)checkDraft()});
  form.addEventListener('compositionend',()=>{if(!saving)checkDraft()});
 
- form.addEventListener('submit',e=>{e.preventDefault();openGuest()});
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();
+   const clip=signing;
+   if(!clip||saving||clip.savedId)return;
+   if(checkDraft())return;
+   const data=new FormData(form);
+   const title=data.get('title').trim(),signature=data.get('signature').trim();
+   const status=De('saveStatus');
+   if(!title||!signature){status.textContent='Add a title and your signature.';return}
+   if(!__pianoAPI.own()){status.textContent='This browser blocks storage, so tapes can’t be shared from it. You can still download your tape.';return}
+   if(__pianoAPI.visit.tape&&__pianoAPI.replace!==__pianoAPI.visit.tape.id){askReplace();return}
+   data.set('title',title);data.set('signature',signature);
+   saving=clip.uploading=true;submit.disabled=De('backToTape').disabled=true;status.textContent='Saving…';
+   let timeout,askAgain=false;
+   try{
+     let cut=await __pianoTape.excerpt(clip);
+     if(cut.file.type==='audio/wav'){
+       status.textContent='Encoding…';
+       try{await import('/calebslain.comv4/secretgallerylab3/lab/take-encode.js?v=49')}catch{throw Error('format')}
+       cut={...cut,file:await window.PianoEncode.ogg(cut.file),name:cut.name.replace(/\.wav$/,'.ogg')};
+       status.textContent='Saving…'
+     }
+     if(cut.file.size>6291456)throw Error('size');
+     if(cut.seconds>240||cut.seconds<.1)throw Error('details');
+     data.set('seconds',String(cut.seconds));data.set('acoustic',clip.acoustic);
+     data.set('audio',cut.file,cut.name);
+     if(cut.levels.length)data.set('envelope',btoa(String.fromCharCode(...cut.levels.subarray(0,4800))));
+     const upload=new AbortController();timeout=setTimeout(()=>upload.abort(),45000);
+     const r=await fetch(__pianoAPI.at('/api/tapes'),{...__pianoAPI.net,method:'POST',headers:{...__pianoAPI.auth(),'X-Gallery-Lab':'save','X-Gallery-Visit':__pianoAPI.visit.id,...(__pianoAPI.replace?{'X-Gallery-Replace':__pianoAPI.replace}:{})},body:data,signal:upload.signal});
+     const d=await r.json();
+     if(r.status===409&&d.track?.id){__pianoAPI.saved(d.track);askAgain=true;return}
+     if(!r.ok||!d.track?.id)throw new Error(d.error);
+     __pianoTape.signed(clip,d.track);globalThis.__badges71?.win('tape');
+     if(dialog.open)dialog.close();
+     {const was=__pianoAPI.visit.tape?.id;if(was&&was!==d.track.id){signedHere.delete(was);__pianoTape.forgetSigned(was,history.map(item=>item.clip))}__pianoAPI.saved(d.track)}
+     signedHere.set(d.track.id,d.track);
+     if(__sit.on)gl(d.track.listed===false?'Saved · On the shelf for this visit':d.track.pending?'Saved · On the shelf once approved':'Saved to Guest Tapes')
+   }catch(error){
+     if(Object.hasOwn(notices,error.message))showIssue(error.message);
+     else status.textContent=({format:'Encoding failed. You can still download your WAV.',trim:'Couldn’t trim this format. Your original is intact.',auth:'Couldn’t save from this browser. You can still download your tape.',rate:'Try again later. Your local tape is still here.',size:'Over 6 MB. Download this take instead.',details:'Check the title, signature and length.',format:'Try downloading this format instead.'})[error.message]||'Couldn’t save. Retry or download your tape.';
+     if(!dialog.open&&__sit.on)gl(status.textContent)
+   }finally{clearTimeout(timeout);saving=clip.uploading=false;De('backToTape').disabled=false;submit.disabled=!!status.dataset.language;sync(__tapeStatus());if(askAgain&&dialog.open)askReplace()}
+ });
  dialog.addEventListener('close',()=>{
    if(signing){signing.draftTitle=form.elements.namedItem('title').value;signing.draftBy=form.elements.namedItem('signature').value}
    signing=null
