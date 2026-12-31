@@ -84,7 +84,7 @@ html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none;touch-actio
 <main id="m"></main><button id="skip" type="button">SKIP</button>
 <script>
 /* One minute, v3. All movement is handed to the browser's compositor when the page opens (opacity and transform only), so it runs on while loading blocks the page's own code. */
-const LINES=[[1.2, "This part takes about a minute to load..."], [6.8, "A minute of film is 1,440 frames."], [12.2, "A day is 1,440 minutes."], [16.9, "Some minutes have 61 seconds."], [22.1, "No, really: the Moon is slowing down the Earth’s spin, so some minutes contain an extra second."], [31.1, "3.3 million years from now,|every day will be one minute longer."], [37.7, "What's the most productive minute you ever had?"], [43.3, "Probably not this one."], [48.1, "About 250 people were born|during this minute."], [54.1, "It was a very productive minute for them."]];
+const LINES=[[1.2, "This part takes about a minute to load..."], [6.4, "A minute of film is 1,440 frames."], [11.4, "A day is 1,440 minutes."], [15.8, "Some minutes have 61 seconds."], [20.4, "No, really: the Moon is slowing down the Earth’s spin, so some minutes contain an extra second. There have only been twenty-seven of them since 1972, which is fewer than the movies directed by Steven Spielberg."], [34, "3.3 million years from now,|every day will be one minute longer."], [40, "What's the most productive minute you ever had?"], [45.2, "Probably not this one."], [49.6, "About 250 people were born|during this minute."], [55, "It was a very productive minute for them."]];
 /* a first visit never ends before the last line has had its say; the loader spends the wait bringing in more of the gallery */
 /* set only on the bench page */
 const LAB=null;
