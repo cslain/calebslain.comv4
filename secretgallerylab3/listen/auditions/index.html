@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a0e0d">
+<meta name="description" content="Room auditions for the train piano. Salamander Grand Piano V2 samples by Alexander Holm, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ • Arranged, processed and mixed for the train.">
+<title>Room auditions · Caleb Slain</title>
+<style>
+:root{color-scheme:dark;--green:#70f2b4;--gold:#ecc48d;--paper:#f4e9d8;--mist:#b4beb6;--edge:#b7ae903a}
+*{box-sizing:border-box}
+body{min-height:100vh;min-height:100svh;margin:0;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top)) max(19px,env(safe-area-inset-left),env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at top left,#30231765,transparent 62%),#0a0e0d;color:var(--paper);font:12px/1.4 "SFMono-Regular",Consolas,"Liberation Mono",monospace;-webkit-font-smoothing:antialiased}
+main{width:min(100%,512px);min-width:0}
+button,a,input{touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,a{color:inherit;font:inherit;text-decoration:none}
+button{padding:0;border:0;appearance:none;background:none;display:flex;align-items:center}
+button:focus-visible,a:focus-visible,#graph:has(:focus-visible){outline:2px solid var(--green);outline-offset:2px}
+svg{display:block}
+header,header a,header span,.controls,.time,.take{display:flex;align-items:center}
+header{justify-content:space-between;height:44px;margin-bottom:clamp(14px,3.2svh,40px);border-bottom:1px solid var(--edge)}
+header span{gap:9px;color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:11px;font-weight:600}
+header a{color:var(--green);height:44px;gap:8px}
+header a:hover{text-decoration:underline;text-underline-offset:4px}
+h1{margin:0;font:italic clamp(38px,10vw,54px)/1.06 Georgia,serif;letter-spacing:-.043em}
+p{font-size:clamp(11px,2.9vw,13px);margin:9px 0 clamp(14px,2.5svh,28px);color:var(--mist);text-wrap:balance}
+#graph{height:clamp(122px,23svh,221px);position:relative;isolation:isolate;--pos:0%;background:linear-gradient(#0a1c1659,#071811),repeating-linear-gradient(to right,#70f2b415 0 1px,transparent 1px 8.333%);border-block:1px solid #70f2b435}
+#graph svg,#graph input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#graph input{opacity:0;touch-action:none}
+#ridge{color:#8dd6b6}
+#active{color:var(--green);clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+#needle{position:absolute;inset:0 auto 0 var(--pos);width:1px;background:var(--gold);box-shadow:0 0 5px #ffd6a589;pointer-events:none}
+#needle:before{content:'';position:absolute;top:0;left:-4px;border-top:7px solid var(--gold);border-inline:4.5px solid transparent}
+.controls{gap:14px;padding:clamp(12px,2.4svh,22px) 0}
+#play{width:48px;height:48px;justify-content:center;border-radius:50%;background:linear-gradient(135deg,#ffdfad,#dfb372);color:#17150f}
+#play.playing .start,#play:not(.playing) .pause{display:none}
+#play:active{transform:scale(.96)}
+.time{gap:8px;font-size:12px;letter-spacing:.01em;color:var(--mist)}
+#elapsed{color:var(--paper)}
+#restart{height:44px;min-width:44px;justify-content:center;margin-left:auto;color:var(--green)}
+#status{color:var(--gold);font-size:11px}
+.take{width:100%;border-top:1px solid var(--edge);gap:clamp(12px,4vw,22px);padding:clamp(12px,2svh,21px) 4px;text-align:left;text-wrap:pretty}
+.take:last-child{border-bottom:1px solid var(--edge)}
+.take b{font-size:14px;line-height:1;font-weight:500;letter-spacing:.1em;color:var(--gold)}
+.take strong{display:block;font:500 clamp(15px,4.5vw,19px)/1.2 "SFMono-Regular",Consolas,"Liberation Mono",monospace;letter-spacing:-.03em;margin-bottom:5px}
+.take small{display:block;font:inherit;font-size:clamp(11px,2.95vw,13px);color:var(--mist)}
+.take i{margin-left:auto;width:10px;height:10px;flex:none;border-radius:50%;border:1px solid #b4beb690}
+.take[aria-pressed=true]{background:linear-gradient(90deg,transparent,#56e9990f,transparent)}
+.take[aria-pressed=true] strong,.take[aria-pressed=true] b,.take:hover strong{color:var(--green)}
+.take[aria-pressed=true] i{border-color:var(--green);background:var(--green);box-shadow:0 0 12px #6efaae70}
+@media(max-height:705px){header{margin-bottom:9px}h1{font-size:34px}p{margin:6px 0 11px}#graph{height:clamp(90px,18svh,132px)}.take{padding-block:10px}.controls{padding-block:8px}}
+@media(max-height:490px) and (min-width:670px){body{padding-block:6px}main{display:grid;width:min(950px,100%);grid-template-columns:1fr 1.08fr;column-gap:4vw;align-items:center}header{grid-column:1/-1}.take{padding-block:9px}.take strong{font-size:15px}.take small{font-size:11px}#graph{height:31svh}}
+#livePiano{display:inline-grid;align-items:center;min-height:44px;white-space:nowrap;margin-left:auto;color:var(--green);font-size:14px}
+#livePiano:hover{text-decoration:underline;text-underline-offset:4px}
+#livePiano[hidden],#status:empty{display:none}
+#livePiano:not([hidden])+#restart{margin-left:0}
+@media(max-width:405px){.controls{gap:8px}.time{gap:4px;font-size:11px}#livePiano{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<span><svg width="24" height="22" viewBox="0 0 24 22" fill="currentColor" aria-hidden="true"><path d="M0 3h3v10h1v6H0zM5 13h1V3h2v10h1v6H5zM10 13h1V3h3v16h-4zM15 3h3v10h1v6h-4zM20 13h1V3h3v16h-4z"/></svg>Piano acoustics</span>
+<a href="/calebslain.comv4/secretgallerylab3/listen/?rev=choir23"><svg width="15" height="14" viewBox="0 0 15 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M14 7H1m6-6L1 7l6 6"/></svg>All rooms</a>
+</header>
+<section>
+<h1>Room auditions</h1>
+<p>Same piano, same phrase. Switch sounds mid‑note.</p>
+<div id="graph">
+ <svg id="ridge" viewBox="0 0 384 180" preserveAspectRatio="none" aria-hidden="true"></svg>
+ <svg id="active" viewBox="0 0 384 180" preserveAspectRatio="none" aria-hidden="true"></svg>
+ <span id="needle"></span>
+ <input type="range" id="seek" min="0" max="14.4" value="0" step=".01" aria-label="Playback position">
+</div>
+<div class="controls">
+ <button type="button" id="play" aria-label="Play">
+ <svg class="start" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
+ <svg class="pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>
+ </button>
+ <div class="time"><span id="elapsed">00.0</span><span>/</span>14.4 s</div>
+ <span id="status" role="status"></span>
+ <a id="livePiano" href="/calebslain.comv4/secretgallerylab3/mist/?at=piano&amp;room=glass-choir&amp;rev=choir23">Play live</a>
+ <button type="button" id="restart" aria-label="Play from the start" title="Play from the start">
+ <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M3.5 3.5v7h7M3.5 10.5A8.7 8.7 0 1 1 5 18"/></svg>
+ </button>
+</div>
+</section>
+<div role="group" aria-label="Piano sounds">
+<button type="button" class="take" data-sound="glass" aria-pressed="true"><b>01</b><span><strong>Glass Choir</strong><small>A halo swells an octave above the keys.</small></span><i></i></button>
+<button type="button" class="take" data-sound="canyon" aria-pressed="false"><b>02</b><span><strong>Red Canyon</strong><small>Two walls answer, left then right. Each echo grows darker.</small></span><i></i></button>
+<button type="button" class="take" data-sound="wire" aria-pressed="false"><b>03</b><span><strong>Wire Room</strong><small>High notes set off a ripple of plucked brass strings.</small></span><i></i></button>
+<button type="button" class="take" data-sound="dry" aria-pressed="false"><b>04</b><span><strong>Dry piano</strong><small>The original phrase, with no added effects.</small></span><i></i></button>
+</div>
+</main>
+<script>
+'use strict';
+// 14 log-spaced frequency bands sampled from each stereo master in 75 ms slices.
+const curves={"glass":["AAAAAAAAAAAAABBCCBBCCCCBCBBCCCBCBDCBBCCBCCCCCCCCCCBBCCCBBCCCBBBABBBBCDCBBBCCBCCCDCCCCCBCCCCCCCCCCBBBCBCCBCCBCCCCCCBBBBBAABBBBBBBBBBBCBBBBBCCBBBCBAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAFGFDBCDDDCDEDDDDFFFEEFFGHGGGFFIHGFEEEEEEEEGGFFEEFFEGGFEGFGFFFEEEEEHHGEEEEFFEDDDDEFEEEFFFGFFEEDEEEFFEEFEEEFFFHGGFDEEEDEDEEFEGGFEDEEEEEFEEFFEFEEDDDDCCDCCCCCCBBBABAAABAAAAAAAAAAAAAAAAAAAAAAAAA","AAAIHGFFFEGGHIIIIGIIGIJIIIJJJJJJIMLKJIIIIIHHIKJIHKJIIJKKIIIJJIJIIIHHHLKJIHIJIIIJIIIHJJJKKLLLJHIHHHIJKJIIHIJJJJIJJJIHHHHHGFGGFHIIHGGHHIHIJHJIIIHHHHHHGGGFFFGGGFFEDDDCCCCCBCCCCCCBBAAAAAAAAAAAAAAA","AAAIIHIGEIJGIILMLJKKKJKKJKKLKKJJJMKJIIJJKLMMLMKLLLKLMLKLMNMLLLLLLKKJKKJIJHJKKMNMLKKKKKJJLMKLLLKKJKMLLKKKKJJJKMKLLKIJKJIIIJJIJJKKJJJJJKKJKKLKKKKKKJJIIIIIHHGGGFFFFFFEEEDDDDDDDCCCCCBBBBBAAAAAAAAA","AAANLKJHHKLJHKLNNLNONPPPOOOONMONPQONLLLMMMMMNONMLMMLMMMLMLLLMNLMMLKMMOOMLNLLMNONMNNONOPPPNNONNNONOOOONNQONOQPOMLNMOPONMMLKJKKMMLNMKMNLMLMNMLLMMLLLLJJKJJJJIIIJJJIHGGGGGFFEEFEEEEDDCCCCCBAAAAAAAA","AAAEDEEGHEGFGLMNMLLKKKKLLMKKJIHHHLLMMMQNQSTSTUWVUSNRPORROPNOOQQOOOMNNPMNMKQQORSRSSUVTRNNOPOPOOONNMOOMNMMOPPQONOPPNOMPQQPRTONQRPMLONNORRQPPOPOOOMMMLLLLLKKKKJJIJJGFGHHGFFFFGFFEDEDDDCCBBAAAAAAAAA","AAAPPPOMOPMOQQTTSRSUTTSRRSRRSRPPQOOOOQPRORTSQRQPQPOOOQROSQPPSUTSRPPQPLOQPQPPNQSRRQQPPOQSRSQRRQPPQQSRSRRQRRQPQQRRRQPPONNNMKKMOPQQPPPQQPRSQRSQPRTSRQPNONMMKLNNMMLKKKKKJIJJKJIIGHGFEGEEDDDDCBAAAAAA","AAAIHHGIIIGHGMLKLKLNNKMJMNKLMMMMNZXWWURQTUVTUSQRPOPOPNOOPPPPPPNOOONNMWXVVSORTUURPNNOMNONNONMMNMMORRQPPNOQQPPONNWWTSQRQPQRONLPRQQQOOQQNPPNNMOOONLMMLLKHIHHGGGFHGGFEDDFFFEEEDEEEEDCCBCBBBAAAAAAAAA","AAAYVTTOPPJMLUUVTTRQQRRRPQWUTSRROONNLNNLMLLOSXVTSRQQPQPPQPPOOSTSRRRRRRQQPOMLLSTTSRPRQOPUTSRRQPOPRRUTRRPOPNOPONOOPPOOMLLKKJJMNSXVUTRRQQQPPPPPOMMMLLJJKKKJKKKKKJJIIHHHGGGGGFFFEDDDCCCBCBBAAAAAAAAA","AAAIDDEEEDDCIQQPPPPPNNNNMMNNJILLLLMMLKJGHHIPTRPPPOONMLJKLMMMMMLLJHIIIJHGGGGFGRQOPONNMOONMNOMJIKKNRTSRQONOONOMLNMNNNMKJJJIIHLORQOONOONMLMMKLKLLLKJJIIIHGGHIIHGGEEFFFDDEEEEFFEDCCCCCCCBBBAAAAAAAAA","AAAHDBDCDCCBHRQQQQQQQQQQPPOOMLMLKLJIIIIIIHGQRQQOPQQOONOOOPONNNNMLKKKKLJIHHHGGSRPOONMMMMLKIJJKJKMQQPPPPOONMLLJLKMJJJKKKJIHGFNNMLLLLKLKKIIIKKKIIIJIHHHHGECDEFFEEEDEEEEEDDBCCBBAABBBBAAAAAAAAAAAAAA","AAAEDDCAAAAAKRRQOOONNNNNNNMMKKIGFGFFGGFEECDQQPPPPPPPPPPOOONLKKJJIIHGFHGEDDDDFURQPMLJJKKIIIHHHGFLPPPOPOONNLLLKJIJIIHHGFFEDEESRROOONMMMNNNMMMMLKKKJIIHHGEDDCDDDDDDCDDDDDDDCCCCBAAAAAAAAAAAAAAAAAAA","AAAGECAAAAAAGFEFCCDBBBBBABECBAAAAGDCBAAAAACPNNNNNNNNNNNMMMLJIHGGFFEDBGFCBBBBEIFGFCECDBBCCCAAAAAKPPOOOOOOONMNLIHJGHHHGFFFFEELOONONNNNNMMMMMLJHGGGGGFFEEEEDDDDCCBBAABBAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAFDBAAAAAADIFDCBCBBABAACECBABAAFFCBAAAAABIFGEDCBBCCCCBBBAAADCAAAAAAECBBAAABGEDDBBBBABDBBAAAAAHGEFDCDBCCCCBBAAGDBBAAAAAAAAQOOOONNNNMMMMMLLHFEEDDDCCCCCCCBBBBABBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"canyon":["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAFGFCADDBAAADCCBBBBBAAABFFDABCCHHGDCFECBAAEGGEBCDBBBBABBAAAAAAAAAAAHHGEBEEDDDCCCCCBAABAAAAAAAAADEDDCDCCBBAAAADCBBBBAAAAAAABCFGECBDBAABBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAIHGFDFEDCBDGIHGFFGFFEDEGGFEFEELKIGFJHFEDEHIHGFFFFDDCCEDCBBGGGFDFFFLJIGDJHFGIIIGFGGFFHGGFFGFFEEEHGGFFFFFEDCCCIHEDCGFDCBACDDGIHGFFFFEDCCDDDBBBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAIIIIGGGGGEILKKJJKKJIIHHIIHHHGGKIGGGIGEFEHLLKKKJIJIHGIIHGFFIIHGGHGGKIGEEGDDJKKJJKJIHHIIIGHHHGGHILLKJKKKJIGGHGJIGGGHGFEEDFGHIJIIJIIIHHFFGFFEEEEEEDDDCCBBBABAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAANLLKJHHGGFKLNNLLMLKKJKJMLKJJIHPNMKJMLKJHKNNMMMMMLKJIJKJJJIJJJJJHHHNNLKHMLJONNMMONNMMLLLLKJJHIJLNLMMMMMLKKJKJIIHHHGGGFEFFIJLNMLLLKKKIIIIJIIIIHGFFFEEEFFFEDDCCCBBBBBBAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAEDCBHDCCCELMNMLLKKJJIJKJJIIIHILLMMLKJJJJMOOMMPPONNMLMLLKKJLLKHGJIINLMMKKKKMNNOMKKMMLNNMLMKJJKKLNMMMMLKJJKJJJMLLLKJJIHHGJKKMLLLKLKKJKKKKJIHHHHGHGGHGFFEEEEDDCCDCCBCBBBBBBAAAAAAAAAAAAAAAAAAAAA","AAAPPOMMOMMNLPSRQQPOQQPPOPPPOMNNNNMLKKKKJKIMPQPONONMMLLNMMMMLOQPOOPQONMLNNMMLQSRRPOOOONQQQOPQPNNNNSRRRPNLLNOONLNLJKJKJJKJJILMPQQPOPQPOONOOONLLMKKJKJJJIIHHHHGGGGGFEDDDDCCBBBBBAAAAAAAAAAAAAAAAAA","AAAIFEEMIGGFGMLLKKKKJIIIHNIHGHLIGZXWVTUTRPNOXWUSPPOMOOOPQRQPMMNLKKJKKWXWVPUTRPMOUVUSONPNLMLLLQPOMQRRQQSRQNNMOQPWWUTSSQONLMOOPRQQPRQQNNOOQPPONNMMMLKKKKJIIIHHHHFEEEEDDDDCCCCBCBBABAAAAAAAAAAAAAAA","AAAYVUSQQQOOMUXXWVTRRRSRQRWUTTSRQPONPSTSRPJOSXVTSTSSTRQQUTTSQSTSRQOPPPPOOONNNSTTSSTSSQPUTTSRQQPPRRUTSPQQQQPQOQPOMLLLMMMLKMLMMSXVUSRQRRROOUTTSQPNNMKJKLLMMKKJJKKKIHGFGGGFFEEDDDDCBBAAAAAAAAAAAAAA","AAAICCAFECCCIQQQPPPPPOOOOONMMLMLKKIIKKJIHFEPSRPPPQPONNOOOMMMKMKJIGIJIKHHHHHHIRQPPPPPPOOMNLJKKLMLNRTSRPPPPPOOPQOPNNNNNMLKKLJLORQQPPOONMMNONNNMMMMLKJJKHGFEFFGHGGEFEEEDDDCCCBAAAAAAAAAAAAAAAAAAAAA","AAAHDCBEEECCHRQQQPMMMKJLMLLKLMNMMLLLKKJHHHIQSQQPPOONLLMNMMLLMLKKKKKKJKHIIHIIJSRPPORRPPPOMNLKIHKKQQPPOONMLMLNNMLLLKJJJJIIIIINNNMLJIJIIJJKJIIIHGGFEFEFFFECCCDCDDDDCBCCCDDCBBBAAAAAAAAAAAAAAAAAAAAA","AAAEDDBBCBBAKRRQPRQQPONMLLLLKLKJJIIJKJJKKKJRQPPPPPPPPOPPOONMMMLLKJIIIHHGFFGHIURQOPQPNKIIONLKIKLLOQPPQPPOOOOOOMMLLJJIIIHHIHISRRPQRPPNOMOOONMLLJJIHIJJJJJIHHIHHHGGGFFEEDDDCCCBBBBBAAAAAAAAAAAAAAAA","AAAGDCABCBAAGFDFBFCBACCDCCFCBCCBAGECABBBBABPNONOONNNNNNNNMMLKKKJIHHHGGGFEEFFFJFGGIGFFDDEDDCCAECKPPPOQQQPPPPONLKLKJFFGGHFFFGKNNNNOOOOONNNMMMKJJIHGFFFEFFFFFFFGFFFFFFEEDDDDDCCBBBBAAAAAAAAAAAAAAAA","AAAFDBAABAAADIFDCDBCABBBCCDBBBBAAFFCBBAAAABIFGCFFCBCDCCBCBBABDCAABAAAEDBBAAABGEDCBDCCBBDCBBCABAHGEFDEEBCCDDBBCBGEBBBDBAAAACQOOONONNNMMLLKKJFHGGGHGGHGGFDDDDCBBCCCBCCBBBBBBBBBBAAAAAAAAAAAAAAAAAA"],"wire":["AAAAAGIEFBBAAAAAACFGCBAAAAAAEGCDBDEDEDFBBAAAAAAEHDDBAAAAAAAAAAAAABDBADCCBDDBBAAAAADCBAAAAACFCBAAAAAAADGCAAAAAAABFBAAAAAAAAAAAAAAFIEFBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAGJMJNKHFEDBDCFIIFFBBAACFGKGMHGIIIHLHHFDBBEGIKIMIGEEDCAAAAAAABCEFCBIHGHFJHFEEEEEGECCBBBFIEEBBABDEEGIEEDCBAAAAHKJJNLJHHFCCACDFILIMKHFEDDCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAJOIPMMJGEFEGIKLLNJHFEDEIKHOKJHMNJLLMJFGFFGJKIPLKIFFCCCBAAAGHGKHKHFLLJHMJJGGJJJJKLHFEHHLGMJGFEEFHHLHNKHFDDCBAIGEDCEBAAAAABDGKNJPLLIGEECCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAANKQLNKGEEDILNMOPNMJHGFFKHPMKKEOLOSRMKHGDHLMKQOMLGGGFDDCBBAHJIHOLKHKLISRNJIKLLLONMKHGIKIQMLJGEHJMNMQNMKHGEDCBMONQMJJHEFECGHJNKQNOLIHGFEDCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAOVURPNJHGFLNNRSSPMKKJIIMUSPNLHOTRPLJIIDGKMOVURPNKJJIHGFECBKJJSPLIINOROLHIHOONRRPONKHJKTSNLHGHJLONTQNNLKJHHECIOQNKIIFFDAAIJMOUURPNKKIHHGGECBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAMKHFCDCBAFLMTVSQNKJKJIJJGEEDBBUURMPOLHHFMQRPRPNMLLLKJJJHECLPSQOJHGPTSMNMIINNTURQMJKJMUSPKHGHIKMOVTQNMKKKIGECSSROMLIGGFDCKLOTPPLKKKKKKKJIFDCBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAVUUUSPNLJIPTWUTQPONMKKMSUSRPNLKIGEDBBAACNPVVUURQPMMLLKJHFERUSQOMMKKFEDBBACQTWSPOMMJJWTSOOMKGIMOTTQQQPONKJHFDLGEECCBAAAABKNUWUTTRPNLKLLLLKIGDBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAALJGGDDCBAFMMLKKJJIIHHHNJIGECBBZWWUTSPLHENWUPOOLMLKKKJIIFDCLFEDBABAXWVUPNKIONLLLLLLKLJHFECBBAIMSUSRPONNMLJHECWWTSPNLJIFDDKOTSQQNNNMKKKJHIFDBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAYXUSPKIIHIUVWUUTSRQQPLOWUSQPKGJHGECBBAABOTYWUTSRQQPOMLKIEDTUTTSRQNMHEDCBBCSTUTTSSRPOVUTTSRNJIPOTSRQPNLIIJIFDJECBAAAAAAAALMTYWUTSRPPONNMLJGDCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAIDCBAAAAAIQRQPPOONMMMLMLKHDAAAJDBAAAAAADQTSQPONNMLLKKIHGDBKFECDBBBJEBAAAAFRRQQQPPOOOMIGEDCBAKNRTSRQPNMLKJHECIDCBAAAAAAABLORQPONNMLLKKJJIFCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAHDCBAAAAAHRRQQQPPPOOOOONMHECAAJCBAAAAAADRSRQPPPOONNMMMLJGCHCCAAAAAJDDAAAAFSRPOOONNMMKGDCBAAALQQPOONNMMLLKIFCIDCAAAAAAAACNONMLKJIHGGGGGHHECAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAEDDCAAAAAKSRQQPPOONNMMLLKHECAAFEBBBAAAACRQQQQPPPOOOONNNLIEECBAAAAAFFBBAAAFUSQOLJGEBCEBBAAAAALPQPPPOONNNMMKGDGCAAAAAAAAABTRRQPOONNNMMLLLKHEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAGECBBAAAAGFEFCBBAABBBACFCBBAAAGECAABAAABPOOONNNNNMMMMLLKGDEDAAAAAAGFBBAAADJFGDCCABBABBBAAAAAKPPPPPPOOOONNLHEIFDBAAAAAAAALOOOOOONNNNMMMMLIFCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAFDBBAAAAADIFDDCBBBABAACECBBAAAFFCBAAAAABIFGDECBBCBBABBAAAADCAAAAAAEDBBAAABHEDCBBBAABDABABAAAHGEGEDDCCCDBBBAAHDCBAAAAAAAAQOOPONNNNNMMMMMLHECAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"dry":["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAFGFCAAAAAAACCBBAAAAAAABFFDAAAAHHGDCAAAAAADGGEBBBCAABAAAAAAAAAAAAAAHHGEBAAADDCCBAAAAAAAAAAAAAAADEDDCCBBBAAAAADCBBBBAAAAAAABCFGECBBBBABCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAIHGFCAAAAADGHHGFDCCCBBDHGFDCAALKIGEDBAAAEGIHFEDCCBBBAAAAAAGGGFDCCALJHGCAAAGIIHGEECCDHGFEDCAABEEGGGFEDBBBBAAAIHECBBBAAAAABDGIHGFDCCCBBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAIIIIGCAAADILKKJIHGFEEDEHHHGFDAKIFFFFDBAAGKLKKJHHGFEDDBBBAAHHHGFDCAJIGFDBABJKKJIHGFDEIHHGEDAACGILLKJIHFEEDCAAJIGFFEBAAAAAFHIJIIIHGFEEDDDCBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAANLLKIFCAAEKKMMLKKJIIHGHLKJJIFCPNMKIGECBBKMNMLLKKJIIHGFFEBAIIIIIIHENNLKFCAANNNMLLKJIHJJJIIHEBFJLNLLLKJJJHGECAGFCBCCAAAAAAIJLNMLLKJIHHGGGGDBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAEDCBBAAAAELMNMLKKJIIHGIFECBBAALLMMLKHDACMPOMMMLKJJJIHHHFCAKLKJHGFDMKLLIEBBMNNNMLJIIIMLKIHFDBHKLNMLLLKJJIGFCAMLKJIGDBAAABKKMLKKJJJJIIIIIGEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAPPOMKFCAAEORRQQPONMLKKMONMKJGCHDCBBAAAACMPQPONLLLKKKKJIHDBOPPONMLIJDBBAAACQSRRPPNMJJQQPONMIEIMNSRQPPONLJIHECLDDCBAAAAAABKMPQQPONMLKKKKKKIFCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAIFEECAAAAEMLLKJJJIIHHGNHGECBAAZXWVTSOIECNTRPPOMNLKKKKJJHEBKCCBAAAAWXWUPKFDNNLLLLKKKKIECBAAAAIMQRRQPONNMLJFCAWVUTSQLHDBABJORPQPNNNMKKKIGHEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAYVUSPKGCAHTTVTTRRQPONKOVTSQPLGJDDBBBAAABOSXVTSRQQPOMLKJGDBSSRRQQPLLFDBAAACSTTSSRQPNNUSSRQQLHHPPUSSQPNLIHJIFCIDBAAAAAAAAALNSXVUSRQPPOMMLLIFCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAICCAAAAAAHQQQPOONNMMMLMLKHEBAAICBAAAAAADPTRPPONMLLKKJIHGDBJEDCCBBAJEBAAAAFRQPPOONNNNLGECBBAAJNRTSRQPNMLKIHECHDBAAAAAAAABLORQPONNMLLKJJJIFCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAHDCBAAAAAHRQQQPPPPOOOONNLHECAAICBAAAAAADQRQQPOOONNMMLLLJFDHCBAAAAAJCDAAAAFSRPOOONNMMKGDBAAAAKQQPOONNMLLKKIFCICCAAAAAAAACMNNMLKJIHGGGGGHHECAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAEDDBAAAAAKRRQPPOONNMMLLLKHECAAEEBABAAAACQQPPPPOOOONNNMMLHEECBAAAAAFEBBAAAFURQNLJGEBCDBBAAAAALPQPPOONNNMMMKGDFBAAAAAAAAABSRRPPOONNMMLLLKKHEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAGDCAAAAAAGFEEBBBAABBAABEBBBAAAGDCAABAAABPNONNNNMMMMLLLLKGDDDAAAAAAGEAAAAADIFFDCCAABABABAAAAAKPPPPOOOOONNNLHEIFDBAAAAAAAAKOONONNNNNMMMMLLIFCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAFDBAAAAAADIFDCCBBBABAACECBBAAAFFCBAAAAABIFGCECBBCBBABBAAAADCAAAAAAEDBBAAABGEDCBBBAAACABABAAAHGEFDCDBCCCBBBAAGDBBAAAAAAAAQOOONNNMMMMMLLLKHEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]};
+const $=id=>document.getElementById(id);
+const buttons=[...document.querySelectorAll('.take')],cache=new Map(),duration=14.4;
+let ac,active,anchor=0,position=0,request=0,raf=0,selected='glass',playing=false,seeking=false;
+function draw(){
+ const art=curves[selected].map((row,i)=>{
+  const y=22+i*11.5;
+  let path='M0 '+y;
+  for(let j=0;j<row.length;j++)path+=' L'+(2*j+1)+' '+(y-(row.charCodeAt(j)-65)*.80).toFixed(1);
+  return '<path d="'+path+' L384 '+y+' V180 H0Z" fill="#081910"/><path d="'+path+'" stroke="currentColor" stroke-width="1.2" fill="none" opacity="'+(.48+i*.036)+'"/>'
+ }).join('');
+ $('ridge').innerHTML=art;$('active').innerHTML=art;
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.sound===selected))
+}
+const clock=()=>active?(ac.currentTime-anchor)%duration:position;
+function frame(){
+ cancelAnimationFrame(raf);
+ const t=clock();
+ $('graph').style.setProperty('--pos',100*t/duration+'%');
+ $('seek').value=t;
+ $('elapsed').textContent=t.toFixed(1).padStart(4,'0');
+ if(active)raf=requestAnimationFrame(frame)
+}
+function state(message=''){
+ const id=selected==='glass'?'glass-choir':selected==='wire'?'wire-room':null;
+ const live=$('livePiano');
+ live.hidden=!id||!!message;
+ if(id){
+   live.href='/calebslain.comv4/secretgallerylab3/mist/?at=piano&room='+id+'&rev=choir23';
+   live.setAttribute('aria-label','Play '+(selected==='glass'?'Glass Choir':'Wire Room')+' live')
+ }
+ $('status').textContent=message;
+ $('play').setAttribute('aria-label',playing?'Pause':'Play');
+ $('play').classList.toggle('playing',playing);
+ frame()
+}
+function load(name){
+ if(!cache.has(name)){
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),14000);
+  const job=fetch(name+'.mp3',{signal:ctrl.signal}).then(r=>{
+   if(!r.ok)throw Error('load');
+   return r.arrayBuffer()
+  }).then(raw=>ac.decodeAudioData(raw)).finally(()=>clearTimeout(timer)).catch(e=>{cache.delete(name);throw e});
+  cache.set(name,job)
+ }
+ return cache.get(name)
+}
+function fade(out){
+ if(!out)return;
+ const t=ac.currentTime,g=out.gain.gain;
+ const value=g.value;
+ g.cancelScheduledValues(t);g.setValueAtTime(value,t);g.linearRampToValueAtTime(0,t+.03);
+ out.node.stop(t+.04)
+}
+function pause(message=''){
+ request++;position=clock();fade(active);active=null;playing=false;seeking=false;state(message)
+}
+async function play(){
+ const id=++request,name=selected;
+ playing=true;seeking=false;state('Loading…');
+ try{
+  if(!ac||ac.state==='closed'){
+   ac=new (window.AudioContext||window.webkitAudioContext)();
+   ac.onstatechange=()=>{if(active&&ac.state!=='running')pause()};
+   const unlock=ac.createBufferSource();unlock.buffer=ac.createBuffer(1,1,ac.sampleRate);
+   unlock.connect(ac.destination);unlock.start()
+  }
+  if(ac.state!=='running'){
+   let timer;
+   try{await Promise.race([ac.resume(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('resume')),4500)})])}
+   finally{clearTimeout(timer)}
+  }
+  if(id!==request)return;
+  const buffer=await load(name);
+  if(id!==request)return;
+  if(ac.state!=='running')throw Error('resume');
+  const node=ac.createBufferSource(),gain=ac.createGain();
+  node.buffer=buffer;node.loop=true;node.loopEnd=Math.min(duration,buffer.duration);
+  node.connect(gain);gain.connect(ac.destination);
+  node.onended=()=>{node.disconnect();gain.disconnect()};
+  const t=ac.currentTime,offset=active?(t-anchor)%duration:position%duration;
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+(active?.node ? .03 : .009));
+  node.start(t,offset);fade(active);anchor=t-offset;active={node,gain};
+  state();
+  for(const b of buttons)load(b.dataset.sound).catch(()=>{})
+ }catch(e){if(id===request)pause('Tap to retry')}
+}
+$('play').onclick=()=>playing?pause():play();
+for(const b of buttons)b.onclick=()=>{
+ if(selected!==b.dataset.sound){selected=b.dataset.sound;draw()}
+ play()
+};
+$('restart').onclick=()=>{pause();position=0;play()};
+$('seek').oninput=()=>{
+ if(!seeking){seeking=true;request++;fade(active);active=null}
+ position=$('seek').valueAsNumber;state()
+};
+function release(){if(seeking){seeking=false;if(playing)play()}}
+for(const ev of ['change','pointercancel','blur'])$('seek').addEventListener(ev,release);
+$('seek').addEventListener('pointerup',()=>setTimeout(release,0));
+window.addEventListener('pagehide',()=>pause());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&!e.repeat&&!e.target.closest('a,input,button')){e.preventDefault();$('play').click()}
+});
+draw();state();
+</script>
+</body>
+</html>

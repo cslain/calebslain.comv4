@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09120f">
+<meta name="robots" content="noindex">
+<title>No Wrong Notes · Room settings</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--green:#67efb6;--line:#a8ffd123;--muted:#adc4ba}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 32% 10%,#1c3028,#0c1914 44%,#070d0b 90%);color:#ebeee4;font:16px/1.45 ui-monospace,'SFMono-Regular',Menlo,monospace}
+main{width:min(100%,780px);margin:auto;padding:clamp(20px,6vh,72px) clamp(14px,4vw,32px)}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+header{font-size:14px;letter-spacing:.13em;color:var(--green);border-bottom:1px solid var(--line);padding-bottom:20px}
+svg{vertical-align:middle;margin-right:10px}header a{letter-spacing:.04em;text-decoration:none;color:inherit}
+h1{font:italic clamp(33px,6vw,52px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:26px 0 22px}
+select,button{font:inherit;border-radius:5px;min-height:46px;padding:9px 13px;cursor:pointer}
+select{background:#0c1814;border:1px solid #739d89;color:#e2ede8;max-width:100%}
+button{border:1px solid var(--green);color:#08140f;background:var(--green);font-weight:600}
+button:hover{background:#b0ffdb}button:disabled{opacity:.5}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #ffdd98;outline-offset:4px}
+p,footer{color:var(--muted);font-size:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:11px 0;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:14px;font-weight:400;color:var(--muted)}
+:is(th,td):first-child{text-align:left}
+td:nth-child(2){color:var(--green)}
+td:nth-child(3){color:#a5dffd}
+td:nth-child(4){color:#f7cd90}
+footer{margin-top:16px}
+@media(max-width:570px){
+ section{display:grid;gap:10px}select,button{width:100%}
+ table{font-size:14px}th{font-size:12px}td:first-child{max-width:11ch;padding-right:5px}
+ header{font-size:12px;gap:6px}svg{width:19px;margin-right:6px}
+}
+</style>
+</head><body><main>
+<header><strong><svg viewBox="0 0 30 26" width="28" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 11v5M6 5v16M10 1v24M14 8v10M18 4v17M22 7v12M26 10v6"/></svg>NO WRONG NOTES</strong><a href="../">Piano Lab</a></header>
+<h1>Room settings</h1>
+<section aria-label="Export"><select id="bank" aria-label="Saved mix"></select><button type="button" id="save" disabled>Download JSON</button></section>
+<p id="source" role="status"></p>
+<table aria-label="Room settings"><thead><tr><th>Room</th><th>Reverb</th><th>Mic</th><th>Ambience</th></tr></thead><tbody id="data"></tbody></table>
+<footer><span>* Echoes</span><span>10 rooms · Settings only</span></footer>
+<noscript>Enable JavaScript to read the settings saved in this browser.</noscript>
+</main>
+<script src="../../room-mix.js?v=59"></script>
+<script src="../../room-export.js?v=95"></script>
+<script>
+const find=id=>document.getElementById(id)
+const saved=RoomExport.saved()
+const profiles=saved.length?saved:[RoomExport.reference()]
+const chooser=find('bank'),table=find('data')
+profiles.forEach((p,i)=>chooser.add(new Option(saved.length?p.source:'Reference mix',i)))
+chooser.disabled=profiles.length===1
+function show(){
+ const profile=profiles[chooser.selectedIndex]
+ const time=profile.savedAt?' · '+new Date(profile.savedAt).toLocaleString():''
+ find('source').textContent=saved.length?
+  'Saved in this browser'+time+'. Downloading leaves your mixes unchanged.':
+  'No saved mix found here. Open this page in the browser you used to tune the piano. The reference mix uses gallery defaults with Event Horizon at 200%.'
+ table.replaceChildren()
+ for(const r of Object.values(profile.rooms)){
+  const row=table.insertRow()
+  for(const text of [r.name,r.wet+'%',r.micMetres.toFixed(2)+' m',r.air+'%'+(r.airLabel==='Echoes'?' *':'')])
+   row.insertCell().textContent=text
+ }
+}
+chooser.onchange=show;show()
+find('save').onclick=()=>RoomExport.download(profiles[chooser.selectedIndex])
+find('save').disabled=false
+</script>
+</body></html>

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<base href="../">
+<title>Loop Sheets · Gallery Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#08110e;--mint:#51f3ac;--paper:#eef5ed;--dim:#a3b6ad;--line:#2a3c34;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{margin:0;background:var(--bg);color:var(--paper);font:16px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+main{width:min(92%,1190px);margin:auto;padding:max(26px,env(safe-area-inset-top)) 0 max(26px,env(safe-area-inset-bottom))}
+button,a{cursor:pointer;color:inherit;text-decoration:none;font:inherit;touch-action:manipulation}
+button{border:0;border-radius:0;background:none;padding:0}
+button:hover,a:hover{color:var(--mint)}
+:focus-visible{outline:2px solid var(--paper);outline-offset:4px}
+[hidden]{display:none!important}
+header,.row,.actions,.stats,.switch,footer,.rooms,.walls,.brand{display:flex;align-items:center}
+header,.row,footer{justify-content:space-between;gap:14px}
+header{padding-bottom:clamp(20px,4vh,42px);color:var(--mint)}
+.brand{gap:13px}
+.brand svg{width:32px}
+h1,.upper,.back,.switch button,.primary,.group{font:600 14px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.12em}
+h1{font-size:17px;margin:0}
+.back{color:var(--dim);padding:10px 0}
+.rooms{gap:clamp(16px,4vw,58px);border-bottom:1px solid var(--line)}
+.rooms button{position:relative;padding:5px 0 14px;color:var(--dim)}
+.rooms button[aria-pressed=true],.rooms button:hover{color:var(--mint)}
+.rooms button[aria-pressed=true]:after{content:'';position:absolute;height:2px;background:var(--mint);bottom:-1px;inset-inline:0}
+.walls{gap:10px 26px;flex-wrap:wrap;margin:14px 0 24px}
+.group{color:var(--dim);font-size:12px}
+.walls button{font-size:14px;min-height:34px;color:var(--dim)}
+.walls button[aria-pressed=true],.walls button:hover{color:var(--paper)}
+.walls button[aria-pressed=true]:before{content:'';display:inline-block;width:6px;height:6px;margin:0 7px 2px 0;background:var(--mint);border-radius:50%}
+.walls .group:not(:first-child){border-left:1px solid var(--line);padding-left:26px}
+h2{font:400 clamp(28px,3.3vw,50px)/1.08 Georgia,'Times New Roman',serif;letter-spacing:-.035em;margin:0}
+.switch{border:1px solid #416152;padding:3px}
+.switch button{min-width:86px;padding:10px 17px;color:#bbe7d0}
+.switch button[aria-pressed=true],.primary{background:var(--mint);color:#072014}
+.switch button:hover:not([aria-pressed=true]){background:#1a3629}
+.pack{margin-right:auto;margin-left:clamp(0px,2vw,24px);padding:2px}
+.pack button{font-size:14px;min-width:0;padding:7px 12px}
+.switch button:disabled{opacity:.4;cursor:default;background:none}
+@media(min-width:681px) and (max-width:870px){.pack button{padding-inline:6px;font-size:12px}.pack{margin-left:0}.brand{gap:6px}}
+.stats{gap:6px 18px;color:var(--dim);font-size:12px;flex-wrap:wrap;margin:12px 0 19px}
+.stats span:first-child{color:#b6f0d2}
+.stats span:last-child{margin-left:auto}
+figure{margin:0}
+.screen{position:relative;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+video{background:#020503;display:block;width:100%;max-height:50vh;object-fit:contain;accent-color:var(--mint)}
+video.fit{max-width:min(100%,calc(50vh * var(--ratio)))}
+#retry{position:absolute;top:40%;transform:translateY(-50%);padding:12px 18px;border:1px solid var(--mint);background:#06100ef2;color:var(--mint)}
+figcaption{display:grid;margin-top:12px;gap:0;text-align:center;font-size:14px}
+figcaption span{padding:0 12px}
+figcaption span+span{border-left:1px solid var(--line)}
+figcaption.summary{display:block;max-width:86ch;margin-inline:auto;line-height:1.7;text-wrap:balance}
+.actions{justify-content:center;flex-wrap:wrap;gap:12px 26px;margin:clamp(20px,4.5vh,48px) 0}
+.actions a{display:inline-flex;align-items:center;justify-content:center;gap:17px;min-height:48px;padding-inline:16px}
+.actions .primary{padding-inline:26px}
+.primary:hover{background:#a1f9cd;color:#061a0e}
+.primary svg{width:15px}
+.secondary{color:#bee6d2;text-decoration:underline;text-decoration-color:#446c58;text-underline-offset:5px}
+footer{border-top:1px solid var(--line);padding-top:20px;color:var(--dim);font-size:12px;flex-wrap:wrap}
+.keys{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.keys span{white-space:nowrap}
+kbd{border:1px solid #446957;padding:2px 6px;color:var(--mint);font:inherit;margin-left:6px}
+@media(max-width:900px){
+ .walls{gap:6px 17px}.walls .group:not(:first-child){padding-left:16px}
+ .stats span:last-child{margin-left:0}
+}
+@media(max-width:680px){
+ main{width:100%;padding-inline:max(16px,env(safe-area-inset-left),env(safe-area-inset-right))}
+ .brand{gap:8px}.brand svg{width:25px}h1{font-size:14px}.back{font-size:12px}
+ header{padding-bottom:15px;flex-wrap:wrap;gap:10px}
+ .rooms{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+ .rooms button{text-align:left;font-size:14px;min-height:42px;padding:8px 0}
+ .walls{margin:10px 0 19px;gap:2px 15px}
+ .group{width:100%;margin-top:7px;font-size:12px}
+ .walls .group:not(:first-child){border:0;padding:0}
+ .walls button{font-size:12px;min-height:36px}
+ h2{font-size:clamp(24px,6.6vw,32px);text-wrap:balance}
+ .switch button{font-size:12px;min-width:56px;padding:11px 7px}
+ .pack{order:1;flex-basis:100%;margin:0}
+ .pack button{flex:1;padding:9px 4px}
+ .stats{font-size:12px;gap:4px 12px;margin:9px 0 13px}
+ .stats span:last-child{width:100%}
+ figure{margin-inline:-8px}
+ figcaption{font-size:12px;line-height:1.35}
+ figcaption span{padding:0 5px;overflow-wrap:anywhere}
+ .actions{gap:4px;margin:24px 0 14px}
+ .actions a{width:100%}
+ footer{font-size:12px;justify-content:center;text-align:center}
+}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 36 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 3h34v16H1zM12 3v16M24 3v16"/><path d="m16 7 6 4-6 4Z" fill="currentColor" stroke="none"/></svg><h1>Loop Sheets</h1></div>
+  <div class="switch pack" role="group" aria-label="Video grouping">
+   <button data-pack="wall" type="button" aria-pressed="true">By wall</button>
+   <button data-pack="room" type="button" aria-pressed="false">Whole room</button>
+   <button data-pack="split" type="button" aria-pressed="false" title="Green gallery · Full resolution">Split</button>
+  </div>
+  <a class="back" href="./">↖ Gallery Lab</a>
+ </header>
+ <nav class="rooms" aria-label="Room"></nav>
+ <div class="walls" role="group" aria-label="Wall or screen"></div>
+ <div class="row">
+  <h2 id="wall-title"></h2>
+  <div class="switch" role="group" aria-label="Resolution">
+   <button data-size="full" type="button">Full</button><button data-size="half" type="button">Half</button>
+  </div>
+ </div>
+ <div class="stats" aria-live="polite"><span id="count"></span><span id="resolution"></span><span id="length"></span><span id="bytes"></span><span id="resolutionNote"></span></div>
+ <figure>
+  <div class="screen">
+   <video aria-labelledby="wall-title" aria-describedby="titles" muted playsinline loop controls preload="metadata"></video>
+   <button type="button" id="retry" hidden>Play preview</button>
+  </div>
+  <figcaption id="titles"></figcaption>
+ </figure>
+ <div class="actions">
+  <a class="primary" href="gallery/">Open in gallery <svg viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 16 16 2M3 2h13v13"/></svg></a>
+  <a class="secondary" href="gallery/">Use individual clips</a>
+ </div>
+ <footer>
+  <div class="keys">In gallery <span><kbd>1</kbd> Clips</span><span><kbd>2</kbd> Full</span><span><kbd>3</kbd> Half</span><span><kbd>4</kbd> Wall / room</span><span><kbd>5</kbd> Green split</span></div>
+  <span>For smoother motion, look for higher FPS and lower p95 frame time (ms).</span>
+ </footer>
+ <noscript>Enable JavaScript to preview the gallery walls.</noscript>
+</main>
+<script src="compact/sheets.js?v=68"></script>
+<script src="compact/rooms.js?v=69"></script>
+<script>
+(()=>{
+ const $=selector=>document.querySelector(selector);
+ const byWall=window.LoopSheets,byRoom=window.RoomSheets;
+ if(!byWall?.half?.length){$('#wall-title').textContent='Sheet index unavailable';return}
+ const hasRooms=!!(byRoom?.half?.length&&byRoom.full?.length);
+ $('[data-pack="room"]').disabled=!hasRooms;
+ const rooms={green:'Green gallery',white:'White gallery',ford:'Blue room',octagon:'Octagon'};
+ const spawns={'hall-all':'documentary','hall-south':'old','hall-north':'arch','white-all':'lexus','octagon-all':'surface'};
+ const walls={
+   'hall-south':['South','Early films & Documentary'],'hall-north':['North','Detroit & the arch'],
+   'hall-all':['All walls',rooms.green],'white-all':['All walls',rooms.white],'octagon-all':['All walls',rooms.octagon],
+   documentary:['Documentary','Wall of Documentary'],detroit:['Detroit','Detroit & Frequencies'],
+   old:['Early films','Wall of Old'],arch:['Arch','The arch'],
+   lexus:['Lexus','Lexus wall'],doorway:['Ford & Toyota','Ford & Toyota'],
+   'ford-room':['Ford','Ford films'],surface:['Surface','Surface & Red Bull'],
+   uniqlo:['Uniqlo','Uniqlo & Lahgo'],nikon:['Nikon','Nikon & Flowstate'],
+   jc:['Juggle & Cut','Juggle & Cut'],demon:['Demon','Demon'],r34:['R34L17Y','R34L17Y'],enough:['enough.','enough.'],forza:['Forza','Forza hologram']
+ };
+ const titles={
+   wtteotw:'Welcome to the End of the World',jc:'Juggle & Cut',iao:'It Ain’t Over',mfd:'Marshall from Detroit',freq:'Frequencies',
+   day:'Designed Around You',freepie:'Free Pie',tlfs:'The Lost & Found Shop',magvr:'Magnificent',psh:'P.S. Hoffman',
+   lc500:'LC 500',rz:'RZ',rx:'RX',ford:'Ford',toyota:'Toyota',alchemist:'Steel Alchemist',driven:'Driven by More',escarabajos:'Los Escarabajos',
+   surface1:'Surface I',surface2:'Surface II',redbull:'Red Bull',uniqlo1:'Uniqlo Cashmere',uniqlo2:'Uniqlo Pants',lahgo:'Lahgo',
+   regular:'Regular Coffee',nikon:'Nikon',flowstate:'Flowstate',demon:'Desert',r34:'Behind the red curtain',enough:'Newspaper room',forza:'Above the car'
+ };
+ const url=new URL(location.href);
+ let size=url.searchParams.get('loops')==='half'?'half':'full';
+ const halves=byRoom?.split;
+ const bySplit=halves?.length===2?{full:[...halves,...byRoom.full.filter(s=>s.key!=='hall-all')]}:null;
+ const layouts={wall:byWall,room:byRoom,split:bySplit};
+ const requested=url.searchParams.get('pack');
+ let pack=hasRooms&&requested==='room'?'room':bySplit&&requested==='split'?'split':'wall';
+ if(pack==='split')size='full';
+ let data=layouts[pack];
+ const at=url.searchParams.get('at');
+ let lastWall=byWall.half.find(s=>s.key===(spawns[at]||at))||byWall.half[0];
+ function selectSheet(previous){
+   // When returning from a room overview, remember which corner was selected.
+   const groups=data.full;
+   const anchor=previous.key==='hall-all'&&lastWall.room==='green'?lastWall:previous;
+   return groups.find(s=>s.key===previous.key)
+     ||groups.find(s=>s.key===lastWall.key&&s.room===previous.room&&s.tiles.length>1&&s.tiles.some(t=>anchor.tiles.some(a=>a.id===t.id)))
+     ||groups.find(s=>s.room===previous.room&&s.tiles.some(t=>anchor.tiles.some(a=>a.id===t.id)))
+     ||groups.find(s=>s.room===previous.room&&s.tiles.length>1);
+ }
+ if(pack==='split'&&lastWall.room!=='green'){pack='room';data=byRoom}
+ let wall=selectSheet(lastWall);
+ const video=$('video'),retry=$('#retry');
+ let revision=0;
+ function play(){
+   const token=revision;
+   retry.hidden=true;
+   video.play()?.catch(error=>{
+     if(token!==revision||error.name==='AbortError'||video.error)return;
+     retry.textContent='Play preview';retry.hidden=false;
+   });
+ }
+ video.onplaying=()=>{retry.hidden=true};
+ video.onerror=()=>{retry.textContent='Retry preview';retry.hidden=false};
+ retry.onclick=()=>{if(video.error)video.load();play()};
+ function button(parent,label,attr,value,click){
+   const b=document.createElement('button');
+   b.type='button';b.textContent=label;b.dataset[attr]=value;b.onclick=click;parent.append(b);
+ }
+ function renderWalls(){
+   const parent=$('.walls');parent.replaceChildren();
+   for(const single of [false,true]){
+     const group=data.full.filter(s=>s.room===wall.room&&(s.tiles.length===1)===single);
+     if(!group.length)continue;
+     const label=document.createElement('span');label.className='group';label.textContent=single?'Independent':pack==='split'?'Corners':pack==='room'?'Room':'Walls';parent.append(label);
+     for(const s of group)button(parent,walls[s.key][0],'wall',s.key,()=>{if(s!==wall){wall=s;show()}});
+   }
+ }
+ function show(){
+   const sheet=data[size].find(s=>s.key===wall.key);
+   if(pack==='wall')lastWall=wall;
+   if(pack==='split'&&spawns[wall.key]&&!wall.tiles.some(t=>lastWall.tiles.some(a=>a.id===t.id)))
+     lastWall=byWall.full.find(s=>s.key===spawns[wall.key]);
+   $('[data-pack="split"]').hidden=!bySplit||wall.room!=='green';
+   $('[data-size="half"]').disabled=pack==='split';
+   for(const [attr,value] of [['room',wall.room],['wall',wall.key],['size',size],['pack',pack]]){
+     for(const b of document.querySelectorAll('[data-'+attr+']'))b.setAttribute('aria-pressed',String(b.dataset[attr]===value));
+   }
+   $('#wall-title').textContent=walls[wall.key][1];
+   const n=sheet.tiles.length;
+   $('#count').textContent=sheet.original?'Original loop':n===1?'Single screen':n+' screens · 1 video';
+   $('#resolutionNote').textContent=sheet.original?'Full and Half both use the original file.':
+     pack==='split'&&n>1?'Full resolution · Juggle & Cut stays on its original file.':
+     ['documentary','hall-all'].includes(sheet.key)?'Juggle & Cut plays separately at original quality.':
+     size==='half'?'Half keeps 50% of each film’s pixels.':'Full keeps each film’s original dimensions.';
+   $('#resolution').textContent=sheet.width+' × '+sheet.height;
+   $('#length').textContent=sheet.seconds.toFixed(2)+' s';
+   $('#bytes').textContent=(sheet.bytes/1e6).toFixed(2)+' MB';
+   const caption=$('#titles');caption.replaceChildren();
+   const summary=pack!=='wall'&&n>1;
+   caption.classList.toggle('summary',summary);
+   if(summary){
+     caption.style.gridTemplateColumns='';
+     caption.textContent=sheet.tiles.map(t=>titles[t.id]).join(' · ');
+   }else{
+     caption.style.gridTemplateColumns=sheet.tiles.map(t=>t.rect[2]+'fr').join(' ');
+     for(const tile of sheet.tiles){
+       const name=document.createElement('span');name.textContent=titles[tile.id];caption.append(name);
+     }
+   }
+   const spawn=spawns[wall.key]||wall.key;
+   const path='gallery/?compare=1&at='+spawn+'&loops=';
+   const suffix=pack==='wall'?'':'&pack='+pack;
+   $('.primary').href=path+size+suffix;$('.secondary').href=path+'clips'+(pack==='room'?suffix:'');
+   url.searchParams.set('at',spawn);url.searchParams.set('loops',size);
+   if(pack!=='wall')url.searchParams.set('pack',pack);else url.searchParams.delete('pack');
+   history.replaceState(history.state,'',url.href);
+   video.classList.toggle('fit',n===1||summary);
+   if(video.getAttribute('src')===sheet.src)return;
+   const oldTime=video.dataset.playingKey===wall.key?video.currentTime:0;
+   video.dataset.playingKey=wall.key;revision++;video.pause();video.muted=true;
+   video.onloadedmetadata=()=>{if(oldTime>0&&oldTime<video.duration)video.currentTime=oldTime};
+   video.style.aspectRatio=sheet.width+' / '+sheet.height;
+   video.style.setProperty('--ratio',sheet.width/sheet.height);
+   video.src=sheet.src;play();
+ }
+ for(const [id,label] of Object.entries(rooms)){
+   button($('.rooms'),label,'room',id,()=>{
+     if(wall.room===id)return;
+     if(pack==='split'){pack='room';data=byRoom}
+     wall=data.full.find(s=>s.room===id);renderWalls();show();
+   });
+ }
+ for(const b of document.querySelectorAll('[data-size]'))b.onclick=()=>{
+   if(!b.disabled&&size!==b.dataset.size){size=b.dataset.size;show()}
+ };
+ for(const b of document.querySelectorAll('[data-pack]'))b.onclick=()=>{
+   if(pack===b.dataset.pack||b.hidden||b.disabled)return;
+   pack=b.dataset.pack;data=layouts[pack];
+   if(pack==='split')size='full';
+   wall=selectSheet(wall);renderWalls();show();
+ };
+ renderWalls();show();
+})();
+</script>
+</body>
+</html>

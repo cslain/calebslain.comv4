@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070f0c">
+<meta name="robots" content="noindex,nofollow">
+<title>Piano Lab · Tape deck</title>
+<style>
+:root{color-scheme:dark;--mint:#63f2b0;--ink:#efe9d8;--on:#8fdbed;--line:#aed6c43d;font:14px "IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:#070f0c;color:var(--ink);margin:0}
+main{position:relative;isolation:isolate;display:grid;grid-template-rows:auto minmax(280px,1fr) auto;min-height:100vh;min-height:100svh;max-width:1600px;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(3.6vw,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(3.6vw,env(safe-area-inset-left))}
+button,a{font:inherit;text-decoration:none;color:inherit;background:none;border:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(--mint);outline-offset:4px;border-radius:3px}
+header,nav,.id,.action,.tool,.bank,.legend{display:flex;align-items:center}
+header{justify-content:space-between;margin-inline:auto;width:min(100%,1120px);padding-block:8px 18px;border-bottom:1px solid var(--line)}
+.id,.action,.legend{gap:12px}
+h1{font-size:clamp(12px,1.2vw,16px);font-weight:600;letter-spacing:.15em;color:var(--mint);margin:0}
+.badge{font-size:11px;color:#acc1b5;letter-spacing:.06em;padding-left:13px;border-left:1px solid var(--line)}
+.action{border:1px solid #63f2b07e;color:var(--mint);border-radius:4px;padding:11px 16px;font-size:13px;letter-spacing:.045em}
+.action:hover{background:var(--mint);color:#071611}
+#stage{position:relative;width:min(100%,1130px);margin-inline:auto}
+#stage:before{content:"";position:absolute;inset:0 -3vw;z-index:-2;background:radial-gradient(ellipse 58% 55% at 37% 43%,#64442b70,transparent),radial-gradient(ellipse 50% 50% at 62% 48%,color-mix(in srgb,var(--on) 14%,transparent),transparent)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+canvas:active{cursor:grabbing}
+#lampHint{position:absolute;pointer-events:none;transform:translateX(-50%);
+  background:rgba(5,10,8,.86);border:1px solid #63f2b070;color:var(--mint);
+  padding:5px 8px 4px;font-family:inherit;font-weight:600;font-size:10px;line-height:1.2;letter-spacing:.105em;text-transform:uppercase}
+#fallback{position:absolute;width:100%;top:40%;text-align:center}
+footer{width:min(100%,760px);margin-inline:auto;text-align:center}
+nav{justify-content:center;gap:16px;color:#9ab4a6;font-size:12px;letter-spacing:.04em}
+.tool{gap:7px;min-height:42px;padding:0;color:#c1d7ca}
+.tool:hover{color:var(--mint)}
+.rule{height:14px;border-left:1px solid var(--line)}
+.bank{margin:12px 0 17px;padding:0;gap:clamp(4px,1vw,14px)}
+.stock{position:relative;flex:1;display:grid;justify-items:center;align-content:center;gap:13px;height:85px;letter-spacing:.09em;font-weight:500;font-size:clamp(11px,1vw,14px);color:#c8d1c6;border-bottom:2px solid transparent;border-top:1px solid var(--line)}
+.stock:hover{background:#ffffff05;color:var(--c)}
+.stock[aria-pressed=true]{color:var(--c);border-bottom-color:currentColor;background:linear-gradient(transparent,color-mix(in srgb,var(--c) 8%,transparent))}
+.stock i{display:block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff 0 3%,var(--c) 37%,#000 142%);box-shadow:0 0 0 2px #020604,0 0 0 3px #ae91657a;opacity:.68}
+.stock[aria-pressed=true] i{opacity:1;box-shadow:0 0 0 2px #020604,0 0 0 3px var(--c),0 0 18px 3px var(--c)}
+.legend{justify-content:center;color:#c9d9cd;font-size:clamp(11px,1vw,14px);min-height:26px;letter-spacing:.02em}
+#num{color:var(--on)}
+@media(max-width:620px){
+  header{padding-block:0 12px}.id{display:grid;grid-template-columns:auto 1fr;gap:4px 8px}
+  .id svg{grid-row:span 2;width:24px}.badge{font-size:10px;border:none;padding:0}
+  .action{padding:11px 10px;font-size:11px;gap:6px}
+  .stock{font-size:11px;letter-spacing:.02em;height:76px;padding:0}
+  .bank{margin:7px 0 11px}nav{font-size:11px;gap:10px}
+}
+@media(max-width:390px){.id svg,.tool span,#num{display:none}.id{display:flex;flex-direction:column;align-items:start}.tool{min-width:24px;justify-content:center}}
+@media(orientation:landscape) and (max-height:540px){
+ main{grid-template-columns:1fr 39%;grid-template-rows:auto minmax(210px,1fr);padding-block:10px}
+ header{grid-column:span 2;padding-block:0 7px}footer{align-self:center}
+ .stock{font-size:10px;padding:0;letter-spacing:0;height:64px}.tool span,#num{display:none}nav,.legend{font-size:10px;gap:7px}.bank{margin:10px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="id">
+  <svg aria-hidden="true" width="30" height="26" viewBox="0 0 30 26" fill="none" stroke="#63f2b0" stroke-width="2" stroke-linecap="round"><path d="M2 11v4m5-9v14M12 2v22m5-16v10m5-14v18m5-12v6"/></svg>
+  <h1>PIANO LAB</h1><span class="badge">Silent 3D mockup</span>
+ </div>
+ <a id="try" class="action" href="/calebslain.comv4/secretgallerylab3/mist/?at=piano&amp;tape=light&amp;rev=62">Try at piano <span aria-hidden="true">↗</span></a>
+</header>
+<div id="stage">
+ <canvas id="view" tabindex="0" aria-label="Reel-to-reel tape deck. Drag or use the arrow keys to rotate. Choose a tape below."></canvas>
+ <span id="lampHint" aria-hidden="true" hidden></span>
+ <div id="fallback" hidden>3D preview needs WebGL 2. You can still choose a tape below.</div>
+</div>
+<footer>
+ <nav aria-label="3D view">
+  <span>Drag to turn · Tap a lamp</span><span class="rule"></span>
+  <button id="spin" class="tool" aria-label="Pause reels"><svg width="15" height="15" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path id="runIcon" d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg><span id="motion">Pause</span></button>
+  <button id="reset" class="tool" aria-label="Reset view"><svg width="15" height="15" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M2 2v5h5M2 7a6 6 0 1 1 1 5"/></svg><span>Reset</span></button>
+ </nav>
+ <div class="bank" role="group" aria-label="Tape stock" id="bank"></div>
+ <div class="legend" aria-live="polite"><span id="num"></span><span id="tone"></span></div>
+</footer>
+</main>
+<script type="module">
+import * as T from '/calebslain.comv4/secretgallerylab3/vendor/three.module.min.js';
+const $=id=>document.getElementById(id);
+const stocks=[
+ ['Clean',4,'#63f2b0','Warm body · Soft attack'],
+ ['Light',0,'#8fdbed','Lean stereo · Fine hiss'],
+ ['Worn',1,'#f1c588','Dark oxide · Steady pitch'],
+ ['Warped',3,'#b8a4ff','Slow pitch bends · Drifting echoes'],
+ ['Frayed',2,'#ff927a','Grainy mono · Soft flicker']
+];
+const query=new URLSearchParams(location.search).get('tape')||'light';
+let pick=Math.max(0,stocks.findIndex(([name])=>name.toLowerCase()===query));
+let __tapeWear=stocks[pick][1],__deckSet=null,__deckRun=null;
+const {Color:Ae,BufferGeometry:Ht,Float32BufferAttribute:Je,Mesh:nt,MeshBasicMaterial:Nt,PlaneGeometry:Mt}=T;
+const Ot=(w,h)=>{const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;return canvas};
+const rn=cv=>{const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex};
+let time=0;
+const pn=null,__pianoCase=(parent,deck)=>parent.add(deck),__pianoTape={meter:()=>.35+.18*Math.sin(6*time)+.06*Math.cos(13*time)};
+var __deckWear=null;
+function __placeDeck(parent,hits,o,zc,atlasSize=256){
+ const cv=Ot(atlasSize,atlasSize),c=cv.getContext('2d'),pi=Math.PI;
+ const gradient=(a,b,y0,y1)=>{
+   const g=c.createLinearGradient(0,y0,0,y1);
+   g.addColorStop(0,a);g.addColorStop(1,b);return g;
+ };
+ function plate(x,y,w,h,fill,r=0){
+   c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+ }
+ function disc(x,y,r,fill){
+   c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,pi*2);c.fill()
+ }
+ function line(x,y,u,v,col,w=2){
+   c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+ }
+ function type(t,x,y,s,col='#e8d8b8'){
+   c.textAlign='center';c.textBaseline='middle';c.fillStyle=col;c.font='bold '+s+'px monospace';c.fillText(t,x,y)
+ }
+ c.scale(atlasSize/512,atlasSize/512);
+ // A dark panel between two wood cheeks. Only the active parts have markings.
+ plate(0,0,512,512,'#221b16');
+ plate(0,0,480,280,gradient('#4c3e2e','#281e18',0,280));
+ for(const x of [91,244]){
+   disc(x+3,90,67,'#281c14');disc(x,84,65,'#140d08')
+ }
+ plate(320,16,139,78,'#231910',5);
+ plate(327,22,124,63,gradient('#ae7b3b','#e6c586',22,85),2);
+ for(let j=-3;j<=3;j++){
+   const a=j*.21;
+   line(389+71*Math.sin(a),106-71*Math.cos(a),389+59*Math.sin(a),106-59*Math.cos(a),j===3?'#a33416':'#503220',4)
+ }
+ let lastTape=1;
+ function printTape(n){
+   plate(354,96,107,27,gradient('#4c3e2e','#281e18',0,280));
+   type('TAPE '+String(n).padStart(2,'0'),407,110,21,'#d7bd8c')
+ }
+ printTape(1);
+ plate(23,186,434,76,'#1d140e',4);
+ const transports=['record','stop','play'];
+ for(let j=0;j<3;j++){
+   const x=78+152*j;
+   plate(x-69,445,138,62,j===0?gradient('#ba402d','#91271d',445,507):gradient('#c4af8b','#ab9169',445,507),4);
+   if(j===0)disc(x,476,17,'#f1d5a7');
+   if(j===1)plate(x-15,461,30,30,'#211711',1);
+   if(j===2){c.fillStyle='#211711';c.beginPath();c.moveTo(x-12,456);c.lineTo(x+20,476);c.lineTo(x-12,496);c.fill()}
+ }
+ for(let j=0;j<3;j++){
+   const x=372+j*54;
+   disc(x,361,21,'#1d1511');
+   disc(x,361,14,['#713524','#ff3614','#39ae7c'][j])
+ }
+ // Dark enamel test key, inset below the meter, with a mint legend.
+ plate(324,128,130,48,'#1b130e',4);
+ plate(20,305,146,54,gradient('#20634e','#0b382e',305,359),4);
+ type('LAB',93,333,30,'#80ffbd');
+ plate(459,433,53,79,'#ffffff');
+ const pos=[],uv=[],tint=[],tri=[];
+ // Millimetre-scale local coordinates. +Z projects out of the front panel.
+ function panel(a,b,d,e,paint,texture=[478,470,0,0]){
+   const index=pos.length/3,shade=new Ae(paint);
+   for(const p of [a,b,d,e]){pos.push((p[0]-240)*.0005,(p[1]+6)*.0005,p[2]*.0005);tint.push(shade.r,shade.g,shade.b)}
+   tri.push(index,index+1,index+2,index,index+2,index+3);
+   const [x,y,w,h]=texture;
+   for(const [u,v] of [[x,y+h],[x+w,y+h],[x+w,y],[x,y]])uv.push(u/512,1-v/512);
+   return index;
+ }
+ function block(x,y,z,w,h,depth,front,top,side,t){
+   const X=x+w,Y=y+h,Z=z+depth;
+   const a=[x,y,Z],b=[X,y,Z],d=[X,Y,Z],e=[x,Y,Z],f=[x,y,z],g=[X,y,z],h1=[X,Y,z],i=[x,Y,z];
+   panel(e,d,h1,i,top);panel(a,e,i,f,side);panel(b,g,h1,d,side);
+   panel(f,i,h1,g,side);panel(a,f,g,b,side);return panel(a,b,d,e,front,t)
+ }
+ for(let x of [20,408])block(x,-6,-174,52,6,164,0x120f0c,0x171612,0x0d0c0a);
+ block(0,0,-185,480,280,185,0xffffff,0x514b3e,0x26231e,[0,0,480,280]);
+ for(let x of [-5,464])block(x,0,-188,21,281,191,0x63391e,0x815231,0x412413);
+
+ // Align the cap edges with the 124-unit meter glass and right edge of Play.
+ block(327,107,0,124,42,13,0xffffff,0x43775c,0x103b29,[20,305,146,54]);
+ const keys=transports.map((action,j)=>block(29+j*144,24,0,134,66,17,0xffffff,j?0xb99a73:0xbd4733,j?0x5f4934:0x7d2018,[8+152*j,446,140,60]));
+ // Turned metal rims, recessed tape packs and separate front flanges.
+ // The axisymmetric parts stay put. Only the spokes and the spindle
+ // slots move, all within the existing recorder mesh.
+ const wheels=[],rotors=[];
+ const metal=0xbf9f6d,edge=0xffe1a0,shade=0x684326,oxide=0x422719;
+ function lathe(x,y,profile,N=30){
+   let prior;
+   for(const [r,z,color,slope=0] of profile){
+     const here=pos.length/3,t=new Ae(color);
+     for(let i=0;i<N;i++){
+       const a=i*2*pi/N,u=Math.cos(a),v=Math.sin(a);
+       const light=1+slope*(.81*v-.52*u);
+       pos.push((x+r*u-240)*.0005,(y+r*v+6)*.0005,z*.0005);
+       uv.push(478/512,42/512);tint.push(t.r*light,t.g*light,t.b*light);
+       if(prior!==undefined){
+         const j=(i+1)%N;
+         tri.push(prior+i,prior+j,here+j,prior+i,here+j,here+i)
+       }
+     }
+     prior=here
+   }
+ }
+ // Inset jewels from clean to frayed. Their order is independent of the
+ // saved tape profile indices. All five share the same atlas and draw call.
+ const stocks=[4,0,1,3,2],stockColors=[0x63f2b0,0x8fdbed,0xf1c588,0xb8a4ff,0xff927a].map(v=>new Ae(v));
+ const jewels=[],inlays=[],N=16;
+ // Individual flush brass sockets. Leave the brown enamel visible between them.
+ const lampY=110;
+ for(let j=0;j<stocks.length;j++){
+   const x=65+51*j;
+   lathe(x,lampY,[[10.9,0,0x4b3221],[10.6,1.3,shade,.58],[9.9,2.5,metal,.62],
+     [8.95,2.5,0xac8756,.48],[8.35,1.6,0x543521]],N);
+   jewels.push(pos.length/3);
+   lathe(x,lampY,[[8.35,1.6,0xffffff,.36],[7.5,3.4,0xffffff,.36],
+     [5.1,4.6,0xffffff,.22],[0,5.1,0xffffff]],N)
+ }
+ // The free tape follows the shared upper tangent of the two tape packs.
+ // Run between the rear and front flanges and leave the lamps unobstructed.
+ const spoolX=91,spoolY=196,spacing=153,radii=[51,38];
+ const nx=(radii[0]-radii[1])/spacing,ny=Math.sqrt(1-nx*nx);
+ function tapePoint(j,inset,z){
+   const r=radii[j]-inset;
+   return [spoolX+j*spacing+nx*r,spoolY+ny*r,z]
+ }
+ const left=tapePoint(0,0,13.8),right=tapePoint(1,0,13.8);
+ panel(tapePoint(0,2.6,13.8),tapePoint(1,2.6,13.8),right,left,0x21140e);
+ panel(left,right,tapePoint(1,0,8),tapePoint(0,0,8),0x5c3824);
+ panel(tapePoint(0,2.6,8),tapePoint(1,2.6,8),tapePoint(1,2.6,13.8),tapePoint(0,2.6,13.8),0x190f0a);
+ for(let j=0;j<2;j++){
+   const x=spoolX+spacing*j,y=spoolY,r=radii[j];
+   const hub=pos.length/3;
+   lathe(x,y,[[63,1,0x1a1009],[62,5,0x69442b,.8],[57,7,0x21140f],[r,7,0x21140f],
+     [r,14,0x180f09],[r-2,15,0x704429],[r-6,15,oxide],[25,15,0x26150c],[0,15,0x201308]]);
+   lathe(x,y,[[62,19,0x41250f],[62,25,0x94643a,.82],[59,28,edge,.42],
+     [55,28,metal,.18],[51,28,0xa27d4d,.12],[49,26,shade,-.5],[49,19,0x311d0d,-.6]]);
+   lathe(x,y,[[24,19,shade],[24,26,shade,.7],[22,28,metal],[15,28,metal],
+     [13,27,0x402517],[11,27,0x1e1510],[11,33,shade,.7],[9,35,edge],[0,35,metal]],24);
+   // Two enamel bands, one in the flange and one on the hub. Preserve
+   // their metal highlights; only change the dye when the stock changes.
+   inlays.push([hub+12*30,60,.52],[hub+16*30+2*24,48,.42]);
+   rotors.push(()=>{
+     const start=pos.length/3;
+     // Broad, tapered spokes with filleted roots and open windows.
+     for(let k=0;k<3;k++){
+       const a=k*pi*2/3;
+       const P=(u,v,z)=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a),z];
+       if(k===0)inlays.push([panel(P(29,-4,28.2),P(41,-4,28.2),P(41,4,28.2),P(29,4,28.2),0xffffff),4,.74]);
+       const path=[[16,14],[27,9],[41,10],[50,16]];
+       for(let i=1;i<path.length;i++){
+         const [u,v]=path[i-1],[U,V]=path[i];
+         panel(P(u,-v,27.9),P(U,-V,27.9),P(U,V,27.9),P(u,v,27.9),metal);
+         for(const sign of [-1,1]){
+           const A=P(u,sign*v,27.9),B=P(U,sign*V,27.9),C=P(U,sign*V,20),D=P(u,sign*v,20);
+           if(sign>0)panel(A,B,C,D,shade);else panel(B,A,D,C,shade)
+         }
+       }
+     }
+     panel([x-6,y-1.7,35.4],[x+6,y-1.7,35.4],[x+6,y+1.7,35.4],[x-6,y+1.7,35.4],0x55331b);
+     wheels.push({start,x:(x-240)*.0005,y:(y+6)*.0005,count:pos.length/3-start})
+   })
+ }
+ for(const build of rotors)build();
+ const ring=Array.from({length:20},(_,i)=>[Math.cos(i*pi/10),Math.sin(i*pi/10)]);
+ function dial(x,y,z,r){
+   const q=pos.length/3;
+   for(const [u,v] of ring){
+     pos.push((x+r*u-240)*.0005,(y+r*v+6)*.0005,z*.0005);
+     uv.push(0,0);tint.push(1,1,1)
+   }
+   for(let i=1;i<ring.length-1;i++)tri.push(q,q+i,q+i+1);
+   return q
+ }
+ const needle=panel([386,195,1],[390,195,1],[390,247,1],[386,247,1],0x24190f);
+ const lamp=dial(336,170,1,14);
+ const mat=new Nt({map:rn(cv,{repeat:false,aniso:2}),vertexColors:true});
+ mat.map.userData.live=true;mat.userData.cast=mat.userData.receive=false;
+ const geo=new Ht(),attrs=new Je(uv,2),colors=new Je(tint,3);
+ geo.setAttribute('position',new Je(pos,3));geo.setAttribute('uv',attrs);geo.setAttribute('color',colors);geo.setIndex(tri);
+ const deck=new nt(geo,mat);deck.name='Tape recorder';deck.rotation.y=Math.PI/2;
+ deck.castShadow=deck.receiveShadow=false;__pianoCase(parent,deck,o,zc,hits);
+ const hitPlane=new Mt(.071,.052),invisible=new Nt();invisible.visible=false;
+ // LAB sits above Play. The targets meet in the gap between their caps.
+ const test=new nt(new Mt(.078,.047),invisible);
+ test.position.set(.0745,.0765,.009);
+ test.userData.art={trainArt:true,tape:'test',title:'LAB',pending:false};
+ const actions=transports.map((action,j)=>{
+   const hit=new nt(hitPlane,invisible);hit.position.set((j-1)*.071,.027,.009);
+   const art=hit.userData.art={trainArt:true,tape:action,title:['Record','Stop','Play'][j],pending:false};
+   deck.add(hit);hits.push(hit);return art
+ });
+ deck.add(test);hits.push(test);
+ const stockKey=new nt(new Mt(.14,.017),invisible);
+ stockKey.position.set(-.0365,(lampY+6)*.0005,.003);
+ // Keep a single hit plane. Resolve a stable target per lamp so hovering
+ // across adjacent colours changes the hint without changing the tape.
+ const lampNames=['Clean','Light','Worn','Warped','Frayed'];
+ const targets=stocks.map((profile,slot)=>({trainArt:true,tape:'wear',slot,profile,title:lampNames[slot],pending:false}));
+ stockKey.userData.art={trainArt:true,tape:'wear',lampAt(u){
+   const slot=Math.round((u-.5)*.14/.0255)+2;
+   return targets[Math.max(0,Math.min(targets.length-1,slot))]
+ }};
+ deck.add(stockKey);hits.push(stockKey);
+ let activeStock=-1;
+ __deckWear=index=>{
+   const sel=stocks.indexOf(index);
+   if(sel<0||sel===activeStock)return;
+   activeStock=sel;
+   for(let j=0;j<jewels.length;j++){
+     const col=stockColors[j],on=j===sel;
+     const gains=on?[.56,1.2,1.64,1.92]:[.075,.18,.30,.36];
+     for(let k=0;k<4*N;k++){
+       const v=jewels[j]+k,layer=Math.floor(k/N);
+       const energy=tint[v*3]*gains[layer];
+       // A single small upper-left catchlight on the convex glass.
+       const glint=layer===2&&k%N===5?(on?.5:.115):on&&layer===3?.14:0;
+       colors.setXYZ(v,col.r*energy+glint,col.g*energy+glint,col.b*energy+glint)
+     }
+   }
+   const col=stockColors[sel];
+   for(const [start,count,amount] of inlays){
+     for(let k=start;k<start+count;k++){
+       const light=1-amount;
+       colors.setXYZ(k,light*tint[3*k]+col.r*amount,light*tint[3*k+1]+col.g*amount,light*tint[3*k+2]+col.b*amount)
+     }
+   }
+   colors.needsUpdate=true
+ };
+ __deckWear(typeof __tapeWear==='number'?__tapeWear:0);
+ let phase=0,last=null,level=0;
+ function showLevel(n){
+   const position=geo.attributes.position;
+   level+=(n-level)*(n>level?.68:.24);
+   const angle=-.665+level*1.33,s=Math.sin(angle),c=Math.cos(angle);
+   for(let j=0;j<4;j++){
+     const k=(j===0||j===3)?-1.63:1.63,d=j<2?0:53;
+     position.setXY(needle+j,(148+d*s+k*c)*.0005,(201+d*c-k*s)*.0005);
+   }
+   position.clearUpdateRanges();
+   position.addUpdateRange(wheels[0].start*3,(needle+4-wheels[0].start)*3);
+   position.needsUpdate=true
+ }
+ function spin(t){
+   if(last!==null&&t-last<1/24&&t>=last)return;
+   phase=(phase+(last===null?0:Math.max(0,Math.min(.1,t-last))))%60;last=t;
+   showLevel(last&&typeof __pianoTape!=="undefined"&&__pianoTape?__pianoTape.meter():0);
+   const xyz=geo.attributes.position;
+   // Keep one continuous transport phase across pause and resume.
+   wheels.forEach(({start,x,y,count},j)=>{
+     const a=.48+j*.84-phase*(j?4:3)*pi/3,c=Math.cos(a),s=Math.sin(a);
+     for(let i=start;i<start+count;i++){
+       const dx=pos[3*i]-x,dy=pos[3*i+1]-y;
+       xyz.setXY(i,x+c*dx-s*dy,y+s*dx+c*dy)
+     }
+   });
+   xyz.needsUpdate=true
+ }
+ spin(0);
+ __deckSet=status=>{
+   const rec=status.mode==='recording',play=status.mode==='playing';
+   const num=(rec||status.mode==='processing')?(status.count||0)+1:(status.index||1);
+   if(num!==lastTape){lastTape=num;printTape(num);mat.map.needsUpdate=true}
+   if(!rec&&!play){level=0;showLevel(0)}
+   const x=372+(rec?54:play?108:0),power=rec?4:play?2.5:1;
+   for(let q=0;q<ring.length;q++){
+     attrs.setXY(lamp+q,(x+22*ring[q][0])/512,1-(361-22*ring[q][1])/512);
+     colors.setXYZ(lamp+q,power,power,power);
+   }
+   for(let q=0;q<4;q++){
+     colors.setXYZ(keys[0]+q,rec?2:1,rec?1.2:1,1);
+     colors.setXYZ(keys[2]+q,play?.45:1,play?1.65:1,1)
+   }
+   colors.needsUpdate=attrs.needsUpdate=true;
+   actions[0].title=rec?'Stop':'Record';actions[2].title=play?'Pause':'Play';
+   if(pn&&actions.includes(pn))De('arttitle').textContent=pn.title;
+   last=null;__deckRun=rec||play?spin:null
+ };
+ __deckSet({mode:'idle'})
+}
+
+
+let decorate=()=>{};
+function select(i){
+ pick=i;
+ const [name,id,color,tone]=stocks[i];
+ __tapeWear=id;
+ document.documentElement.style.setProperty('--on',color);
+ $('try').href='/calebslain.comv4/secretgallerylab3/mist/?at=piano&tape='+name.toLowerCase()+'&rev=62';
+ $('try').setAttribute('aria-label','Try '+name+' tape at the piano');
+ $('tone').textContent=tone;
+ $('num').textContent='0'+(i+1)+' / 05';
+ buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+ decorate(i)
+}
+const buttons=stocks.map(([name,,color],i)=>{
+ const b=document.createElement('button');
+ b.className='stock';b.style.setProperty('--c',color);
+ b.innerHTML='<i aria-hidden="true"></i>'+name.toUpperCase();
+ b.onclick=()=>select(i);$('bank').append(b);return b
+});
+select(pick);
+function mount(){
+ const view=$('view'),scene=new T.Scene(),camera=new T.PerspectiveCamera(27,1,.01,3);
+ const renderer=new T.WebGLRenderer({canvas:view,antialias:true,alpha:true});
+ const rig=new T.Group(),hits=[];
+ __placeDeck(rig,hits,0,0,1024);
+ const deck=rig.children[0];deck.rotation.set(0,0,0);
+ deck.geometry.computeBoundingBox();
+ const center=deck.geometry.boundingBox.getCenter(new T.Vector3());
+ deck.position.copy(center).negate();scene.add(rig);
+ const model=deck.geometry;
+ model.computeVertexNormals();
+ const original=deck.material;
+ deck.material=new T.MeshStandardMaterial({map:original.map,vertexColors:true,roughness:.67,metalness:.08});
+ const sun=new T.DirectionalLight(0xffe9c5,3.1);
+ sun.position.set(-.45,.85,1.25);scene.add(sun);
+ const rim=new T.DirectionalLight(0xffe5c0,1.45);
+ rim.position.set(.82,.62,-.22);scene.add(rim);
+ scene.add(new T.HemisphereLight(0xffefe4,0xa99691,1.28));
+ function spot(soft){
+   const cv=Ot(192,192),g=cv.getContext('2d'),rad=g.createRadialGradient(96,96,0,96,96,96);
+   rad.addColorStop(0,'white');rad.addColorStop(.19,soft?'#ffffff35':'#fffffffe');rad.addColorStop(.65,soft?'#ffffff06':'#ffffff78');rad.addColorStop(1,'#ffffff00');
+   g.fillStyle=rad;g.fillRect(0,0,192,192);
+   return rn(cv)
+ }
+ const glow=new T.Sprite(new T.SpriteMaterial({map:spot(true),blending:T.AdditiveBlending,depthWrite:false}));
+ glow.scale.set(.035,.035,1);deck.add(glow);
+ const shadow=new T.Mesh(new T.PlaneGeometry(.39,.21),new T.MeshBasicMaterial({map:spot(false),transparent:true,color:0,opacity:.9,depthWrite:false}));
+ shadow.position.set(.006,-center.y-.0001,-.003);shadow.rotation.x=-Math.PI/2;rig.add(shadow);
+ let yaw=.34,pitch=.2,playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,raf,previous=0;
+ const clamp=T.MathUtils.clamp;
+ function draw(){
+  const f=Math.tan(camera.fov*Math.PI/360),a=camera.aspect;
+  const dist=Math.max(.117/f,.148/(a*f))+.068;
+  camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist);
+  camera.lookAt(0,0,0);renderer.render(scene,camera)
+ }
+ function resize(){
+  const {width:w,height:h}=$('stage').getBoundingClientRect();
+  if(!w||!h)return;
+  camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.setSize(w,h,false);draw()
+ }
+ function frame(ms){
+   if(!playing||document.hidden)return;
+   raf=requestAnimationFrame(frame);
+   if(ms-previous<1000/30-1)return;
+   time+=Math.min(.06,(ms-previous)/1000);previous=ms;
+   __deckRun?.(time);draw()
+ }
+ function sync(){
+   cancelAnimationFrame(raf);
+   $('motion').textContent=playing?'Pause':'Spin';
+   $('spin').setAttribute('aria-label',playing?'Pause reels':'Spin reels');
+   $('runIcon').setAttribute('d',playing?'M3 2h3v12H3zM10 2h3v12h-3z':'M4 1L15 8 4 15Z');
+   __deckSet({mode:playing?'playing':'idle',index:pick+1});
+   draw();if(playing&&!document.hidden)raf=requestAnimationFrame(frame)
+ }
+ decorate=i=>{
+   const ink=stocks[i][2];
+   glow.position.set(-.0875+.0255*i,.058,.003);
+   rim.color.set(ink);glow.material.color.set(ink);__deckWear(stocks[i][1]);sync()
+ };
+ $('spin').onclick=()=>{playing=!playing;sync()};
+ $('reset').onclick=()=>{yaw=.34;pitch=.2;draw()};
+ document.addEventListener('visibilitychange',sync);
+ new ResizeObserver(resize).observe($('stage'));resize();decorate(pick);
+ const hint=$('lampHint'),ray=new T.Raycaster(),cursor=new T.Vector2();
+ function targetAt(e,box){
+   cursor.set((e.clientX-box.left)/box.width*2-1,1-(e.clientY-box.top)/box.height*2);
+   ray.setFromCamera(cursor,camera);
+   const hit=ray.intersectObjects(hits,false)[0],target=hit?.object.userData.art;
+   return target?.lampAt?target.lampAt(hit.uv.x):target
+ }
+ function clearHint(){hint.hidden=true;view.style.cursor=''}
+ function point(e){
+   const box=view.getBoundingClientRect(),target=targetAt(e,box);
+   if(target?.tape!=='wear'){clearHint();return}
+   if(hint.textContent!==target.title)hint.textContent=target.title;
+   hint.style.left=(e.clientX-box.left)+'px';hint.style.top=(e.clientY-box.top+16)+'px';
+   hint.hidden=false;view.style.cursor='pointer'
+ }
+ let hold=null;
+ view.onpointerleave=clearHint;
+ view.onblur=clearHint;
+ window.addEventListener('resize',clearHint);
+ view.onpointerdown=e=>{
+  clearHint();
+  if(hold||e.button!==0)return;
+  hold={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch};view.setPointerCapture(e.pointerId)
+ };
+ view.onpointermove=e=>{
+   if(!hold){if(e.pointerType!=='touch')point(e);return}
+   if(hold.id!==e.pointerId)return;
+   yaw=clamp(hold.yaw-(e.clientX-hold.x)*.006,-.72,.72);
+   pitch=clamp(hold.pitch+(e.clientY-hold.y)*.005,.02,.48);
+   draw()
+ };
+ view.onlostpointercapture=view.onpointercancel=()=>{hold=null};
+ view.onpointerup=e=>{
+   if(e.pointerId!==hold?.id)return;
+   const tap=Math.hypot(e.clientX-hold.x,e.clientY-hold.y)<6;hold=null;
+   if(!tap)return;
+   const target=targetAt(e,view.getBoundingClientRect());
+   if(!target)return;
+   const key=target.tape;
+   if(key==='wear')select(target.slot);
+   if(key==='play'||key==='stop'||key==='record'){playing=key==='play'?!playing:false;sync()}
+   if(key==='test')location.href='/calebslain.comv4/secretgallerylab3/listen/rooms/?v=62&tape='+stocks[pick][0].toLowerCase()
+ };
+ view.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+   e.preventDefault();
+   clearHint();yaw=clamp(yaw+(e.key==='ArrowRight'?.08:e.key==='ArrowLeft'?-.08:0),-.72,.72);
+   pitch=clamp(pitch+(e.key==='ArrowUp'?.06:e.key==='ArrowDown'?-.06:0),.02,.48);draw()
+ };
+}
+try{mount()}catch(error){
+ console.warn('Deck preview unavailable',error);
+ $('fallback').hidden=false;$('spin').hidden=$('reset').hidden=true
+}
+</script>
+</body>
+</html>

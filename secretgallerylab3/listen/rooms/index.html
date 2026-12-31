@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080f0d">
+<meta name="robots" content="noindex,nofollow">
+<title>Piano Lab · Rooms &amp; tapes</title>
+<style>:root{color-scheme:dark;--mint:#63f2b0;--ivory:#f2ebd9;--gold:#edc586;--muted:#a0b3aa;--rule:#b8dcc52d;--mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;--tint:#50dba0}
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:max(22px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));background:radial-gradient(ellipse at 33% 26%,#1e2c24 0%,#0d1915 37%,#070e0c 75%,#060b0a);color:var(--ivory);font:14px/1.4 var(--mono);-webkit-font-smoothing:antialiased}
+main{width:min(100%,932px);min-width:0}
+button,input,a{cursor:pointer;color:inherit;font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,input{margin:0}button{border:none;background:none;padding:0;appearance:none}
+button:focus-visible,input:focus-visible,a:focus-visible,.wave:has(:focus-visible){outline:2px solid var(--ivory);outline-offset:3px}
+button:disabled{cursor:default;opacity:.42}
+a{text-decoration:none}
+svg{display:block}a:hover{color:var(--ivory)}
+button,header,.brand,.transport,.extra,footer,.match,.rowhead,header a,.listen{display:flex;align-items:center}
+header,.rowhead,footer{justify-content:space-between}
+header{border-bottom:1px solid var(--rule);padding-bottom:16px;gap:10px}
+h1,.rowhead,.match,header a,.file,.time,#status{font:500 12px/1.25 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+h1{margin:0;color:var(--mint);font-weight:600;letter-spacing:.14em;font-size:14px}
+.brand{gap:12px}
+.brand svg{color:var(--mint)}
+header a{gap:8px;padding-block:8px;color:#c1dbcb;font-size:11px}
+header a:hover,.extra button:not(:disabled):hover,.match:hover{color:var(--mint)}
+.player{margin:clamp(26px,6vh,62px) 0;display:grid;grid-template-columns:1.13fr 1fr;gap:clamp(36px,6vw,78px);align-items:center}
+.deck,.tapes{min-width:0}
+#cassette{width:100%;max-width:440px;margin:auto;filter:drop-shadow(0 15px 14px #0009);cursor:pointer}
+#cassette text{user-select:none;-webkit-user-select:none}
+#cassette .ink{fill:var(--tint);transition:fill .18s}
+#cassette .reel{transform-box:fill-box;transform-origin:center;transform:rotate(var(--angle,0deg))}
+.wave{position:relative;margin:28px 0 10px;height:72px;color:var(--mint);--position:0%;border-block:1px solid var(--rule);background:repeating-linear-gradient(90deg,#96e2bd10 0 1px,transparent 1px 5%)}
+.wave input,.wave canvas{width:100%;height:100%;position:absolute;inset:0}
+.wave input{touch-action:none;opacity:0;cursor:ew-resize}
+#needle{position:absolute;top:0;bottom:0;left:var(--position);width:2px;background:var(--gold);box-shadow:0 0 6px #ffd09f55;pointer-events:none}
+#needle:before{content:'';position:absolute;left:-4px;top:0;border-top:7px solid var(--gold);border-inline:5px solid transparent}
+.transport{gap:14px;padding-top:3px}
+#play{height:52px;width:52px;flex:none;justify-content:center;border-radius:50%;background:var(--mint);color:#0b2116;box-shadow:0 0 24px #40f0a122;transition:transform .15s}
+#play:active{transform:scale(.94)}
+#play:hover{background:#91ffc7}
+#play[aria-pressed=false] .pause,#play[aria-pressed=true] .start{display:none}
+.time{display:flex;gap:9px;color:#8b9f95;letter-spacing:.015em;font-size:13px;align-items:center;white-space:nowrap}
+#now{color:var(--ivory)}
+#status{display:block;color:var(--gold);font-size:10px;letter-spacing:.065em;margin-top:4px;min-height:12px}
+.extra{margin-left:auto;gap:5px}
+.extra button{width:40px;height:44px;justify-content:center;color:#ccdbd2}
+.extra button[aria-pressed=true]{color:var(--mint)}
+#download{width:60px;gap:6px;font-size:12px}
+.rowhead{font-size:12px;color:var(--ivory);margin:0 0 14px;font-weight:600;letter-spacing:.13em}
+.rowhead em{font-size:10px;font-weight:400;letter-spacing:.06em;font-style:normal;color:var(--muted)}
+.match{justify-content:space-between;padding:17px 4px 0;width:100%;color:var(--muted);font-size:11px;letter-spacing:.07em}
+.match span{border:1px solid currentColor;width:34px;height:19px;border-radius:24px;position:relative}
+.match span::after{content:'';background:currentColor;width:11px;height:11px;position:absolute;top:3px;left:3px;border-radius:50%;transition:transform .16s}
+.match[aria-checked=true] span{color:var(--mint)}
+.match[aria-checked=true] span::after{transform:translateX(15px)}
+footer{border-top:1px solid var(--rule);padding-top:18px;color:var(--muted);font-size:11px;gap:10px}
+footer #exportRooms{display:inline;color:var(--mint);font-size:inherit;padding:5px 0;text-underline-offset:3px;text-decoration:underline;text-decoration-color:#89a99966}
+footer a{text-decoration:underline;text-decoration-color:#89a99966;text-underline-offset:3px}
+body{font-size:16px;padding:clamp(18px,4svh,42px) max(26px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left))}
+main{width:min(100%,1090px)}
+h1{font-size:16px}
+header a,.file,.time,.match,.rowhead{font-size:14px}
+#status,footer,.rowhead em{font-size:12px}
+.player{grid-template-columns:minmax(0, .88fr) minmax(0, 1.12fr);gap:clamp(34px,5.3vw,80px);margin:clamp(24px,5.4svh,60px) 0}
+#cassette{width:94%;max-width:410px}
+.wave{height:62px;margin:24px 0 8px}
+.extra button{width:44px}
+.rowhead{margin:0;min-height:42px}
+.deck .rowhead{margin-top:13px}
+.match{font-weight:400;justify-content:flex-end;gap:12px;padding:0;width:auto;min-height:42px;font-size:12px}
+#rooms,#tapes{display:grid;gap:8px}
+#tapes{grid-template-columns:repeat(5,1fr)}
+#rooms{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}
+.places{align-self:stretch;display:flex;flex-direction:column}
+.places .rowhead{margin-bottom:2px}
+#rooms{height:100%;flex:1;grid-template-rows:repeat(5,1fr)}
+.choice{position:relative;min-width:0;gap:13px;isolation:isolate;overflow:hidden;min-height:68px;border:1px solid var(--rule);border-radius:6px;background:#ceeade03;color:#d5e5dc;transition:border-color .15s,background .15s,color .15s;text-align:left;line-height:1.24}
+.choice:hover{background:#b7fada0c;border-color:#b7fada55}
+.choice[aria-pressed=true]{border-color:var(--accent,var(--mint));color:var(--accent,var(--mint));background:color-mix(in srgb,var(--accent,var(--mint)) 9%,transparent)}
+.room img{width:31%;max-width:88px;position:absolute;left:0;top:0;bottom:0;height:100%;object-fit:cover;opacity:.87;mask-image:linear-gradient(90deg,#000 72%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 72%,transparent)}
+.room[aria-pressed=true] img{opacity:1}
+.room{padding:6px 7px 6px min(35%,96px);font-size:clamp(14px,1.35vw,16px);letter-spacing:-.024em}
+.room small{display:block;font-size:12px;color:var(--muted);margin-top:6px;line-height:1.22;letter-spacing:0}
+.room[aria-pressed=true] small{color:#b2dbc9}
+.room[aria-busy=true]::after{content:'';height:2px;background:var(--mint);bottom:0;left:0;width:34%;position:absolute;animation:read 1s infinite alternate}
+@keyframes read{from{left:0}to{left:66%}}
+.tape{gap:6px;min-height:60px;padding:5px 0 7px;flex-direction:column;align-items:center;justify-content:center;border-radius:5px;font-size:14px}
+.tape svg{width:29px;height:18px;color:var(--accent);opacity:.85}
+.tape[aria-pressed=true] svg{opacity:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 45%,transparent))}
+#download:disabled{cursor:wait}
+button{touch-action:manipulation}
+@media(max-width:1010px){
+ .player{grid-template-columns:40% 1fr;gap:26px}
+ #rooms{gap:8px}.room{padding-left:32%;font-size:14px}.room img{width:29%}.room small{font-size:12px}
+ #tapes{gap:4px}.tape{font-size:13px}
+ .transport{gap:9px}.time{gap:5px}.extra{gap:1px}.extra button{width:37px}
+ #play{width:45px;height:45px}
+}
+@media(max-width:820px){
+ body{padding:calc(8px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 46% 20%,#1b2a22,#0c1612 42%,#070e0c 80%)}
+ main{max-width:540px}header{padding-bottom:6px}h1{font-size:14px}.brand{gap:8px}header a{font-size:12px}
+ .player{display:block;margin:clamp(12px,2svh,20px) 0 12px}
+ #cassette{width:clamp(162px,31svh,322px);max-width:90%}
+ .wave{height:clamp(34px,5.3svh,54px);margin:clamp(10px,1.7svh,20px) 0 4px}
+ .time{gap:6px;font-size:13px}
+ .transport{padding-top:2px;gap:12px}.extra{gap:2px}.extra button{width:43px}
+ .rowhead{min-height:38px}.match{min-height:40px}
+ .deck .rowhead,.places .rowhead{margin:5px 0 0}
+ #rooms,#tapes{gap:6px}
+ .tape{min-height:clamp(48px,6.5svh,62px);padding:5px 0;gap:5px;font-size:14px}
+ .tape svg{width:25px;height:15px}
+ .room{min-height:clamp(45px,6.25svh,65px);padding:4px 3px 4px 31%;font-size:14px;letter-spacing:-.045em;text-wrap:balance}
+ .room img{width:29%}
+ .room small{display:none}
+ footer{font-size:12px;padding:9px 0 0;flex-wrap:wrap;gap:4px}footer .shortcut{display:none}
+}
+@media(max-width:375px){
+ body{padding-inline:12px}.extra{gap:0}.extra button{width:36px}.time{font-size:12px;gap:4px}.transport{gap:8px}#play{width:42px;height:42px}.tape{font-size:13px}#tapes{gap:4px}.room{font-size:13px}
+}
+@media(max-height:678px) and (max-width:820px){#cassette{width:142px}.player{margin-top:8px}.tape{min-height:44px}.rowhead{min-height:34px}.deck .rowhead,.places .rowhead{margin:0}.room{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#saveMix{color:var(--gold);text-decoration:underline;font-size:14px}#saveMix:not([hidden]){display:block;padding:10px 0}button[disabled]{cursor:wait}
+#piano{color:var(--mint);letter-spacing:.07em}
+#cassette{max-width:398px}
+#piano:after{content:'↗';font:18px/1 system-ui}
+.player{margin:clamp(16px,3svh,38px) 0}
+.mix{margin-top:17px;padding-top:8px;border-top:1px solid var(--rule);font-size:14px}
+.mix-top,.actions{display:flex;align-items:center;justify-content:space-between}
+.mix-top h2{font:600 13px/1.3 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--mint);margin:0}
+#resetMix{min-height:36px;color:var(--muted);font-size:12px}
+.mix label{display:grid;grid-template-columns:9ch minmax(0,1fr) 4.3ch;align-items:center;gap:13px;--accent:var(--mint);font-variant-numeric:tabular-nums}
+.mix label[for=reverb]{--accent:#1eea8c}
+.mix label[for=ambience]{--accent:var(--gold)}
+.mix output{text-align:right;color:var(--accent)}
+.mix input[type=range]{width:100%;min-width:0;appearance:none;-webkit-appearance:none;height:38px;touch-action:pan-y;cursor:ew-resize;background:linear-gradient(90deg,var(--accent) var(--pct,50%),#466055 var(--pct,50%)) center / 100% 3px no-repeat,linear-gradient(#77998a,#77998a) center / 1px 13px no-repeat}
+.mix input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border-radius:50%;width:16px;height:16px;background:var(--accent);border:2px solid #effff24d;box-shadow:0 0 13px color-mix(in srgb,var(--accent) 34%,transparent)}
+.mix input::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--accent);border:1px solid #fff9}
+.actions{gap:10px;margin-top:8px}
+.actions button{flex:1;min-height:41px;border-radius:5px;justify-content:center;font-weight:500;font-size:13px;letter-spacing:.02em;border:1px solid #78998169;color:#d2e7dc}
+.actions #apply{border-color:#63f2b071;background:#63f2b00c;color:var(--mint)}
+.actions button:hover,.actions #apply:hover{background:#63f2b020;border-color:var(--mint)}
+#resetMix:hover{color:var(--ivory)}
+#manual{width:100%;background:#0c1d16;border:1px solid var(--mint);padding:9px;margin-top:7px;font-size:16px}
+.assist{position:absolute;clip-path:inset(50%);overflow:hidden;white-space:nowrap;width:1px;height:1px}
+@media(min-width:821px){.places .room{min-height:88px}.places #rooms{max-height:740px}.deck{align-self:start}.places .rowhead{margin-top:0}}
+@media(min-width:821px) and (max-width:940px){.mix label{gap:8px;font-size:13px}.actions{gap:5px}.actions button{font-size:12px}}
+@media(max-width:820px){
+ #cassette{width:clamp(140px,22svh,236px)}
+ .player{margin-top:9px}.wave{margin-top:11px;height:clamp(30px,4.4svh,42px)}
+ .mix{margin-top:11px;padding-top:2px}.mix label{gap:9px}
+ .mix input[type=range]{height:40px}.mix input::-webkit-slider-thumb{width:19px;height:19px}
+ .actions{margin:4px 0 0;gap:8px}.actions button{min-height:42px}
+ .room{min-height:clamp(45px,5.5svh,57px)}
+ .places .rowhead{margin:5px 0 0}
+}
+@media(max-width:355px){.mix-top h2,.actions button,.mix{font-size:12px}.actions{gap:5px}.mix label{gap:6px}#resetMix{font-size:11px}.brand svg{display:none}}
+.mix label small{display:block;color:var(--muted);font-size:11px;letter-spacing:-.025em;font-weight:400;line-height:1.2}
+.mix label,.mix .ruler{grid-template-columns:min(33%,122px) minmax(0,1fr) 5.6ch;gap:10px}
+@media(max-width:375px){#airName{font-size:10px}.mix label,.mix .ruler{gap:7px}}
+.mix label[for=mic]{--accent:#9cd7fa}
+#micVal{white-space:nowrap}
+.ruler{display:grid;margin-top:-5px}
+#micStops{grid-column:2;display:flex;justify-content:space-between;margin-inline:-9px}
+#micStops button{min-width:0;width:34px;justify-content:center;height:32px;padding:0;
+ font:500 11px/1 var(--mono);color:var(--muted);border-radius:5px}
+#micStops button:is([aria-pressed=true],:hover,:focus-visible){color:#b8e6ff;background:#9cd7fa12}
+@media(pointer:coarse){#micStops button{height:36px}}
+#mic{background:linear-gradient(90deg,var(--accent) var(--pct,50%),#466055 var(--pct,50%)) center / 100% 3px no-repeat,linear-gradient(90deg,transparent 49%,#77998a 49% 51%,transparent 51%) center / calc((100% - 16px)/4) 11px repeat-x}
+@media(max-width:820px){footer{row-gap:0}.mix label>span{font-size:13px}.mix input[type=range]{height:39px}}
+@media(max-width:355px){.mix label>span{font-size:12px}.mix label small{font-size:10px}}
+/* The gallery and the standalone player share one navigation row. */
+header{min-height:44px;gap:0;justify-content:flex-start;padding-bottom:clamp(9px,1.35svh,17px)}
+header a{margin-left:auto;min-height:44px}
+header .brand{gap:10px;flex-shrink:0}
+header .brand h1{line-height:1.2}
+.trackMenu{display:flex;align-items:center;position:relative;gap:9px;min-height:44px;padding:0 12px;color:#cce7d9;font:500 13px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;margin-left:14px}
+.trackMenu::before{content:'';height:15px;border-left:1px solid #bfd4c54d;margin-right:12px}
+.trackMenu::after{content:'';width:6px;height:6px;transform:translateY(-2px) rotate(45deg);border:solid var(--mint);border-width:0 1.5px 1.5px 0}
+.trackMenu:hover{color:var(--mint)}
+.trackMenu select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:16px var(--mono);touch-action:manipulation}
+.trackMenu:has(select:focus-visible){outline:2px solid var(--ivory);outline-offset:2px}
+#labReturn{display:none;justify-content:center;gap:10px;min-height:44px;min-width:44px;margin-left:22px;color:#c5d8cf;font:500 13px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+#labReturn svg{width:17px;height:17px}
+#labReturn:hover{color:var(--mint)}
+#labReturn:not([hidden]){display:flex}
+footer{line-height:1.55;padding-top:clamp(14px,1.9svh,22px)}
+footer span{min-width:0}
+#takeName{color:#c9dcd1}
+@media(min-width:821px){
+ body{padding-block:max(28px,4svh,env(safe-area-inset-top)) max(28px,4svh,env(safe-area-inset-bottom))}
+ .player{margin:clamp(21px,2.85svh,42px) 0}
+ #cassette{max-width:clamp(265px,calc(135svh - 954px),398px)}
+ .wave{margin:clamp(15px,2svh,25px) 0 8px;height:clamp(42px,5.3svh,64px)}
+ .places #rooms{max-height:none;height:auto;grid-template-rows:repeat(5,minmax(88px,1fr))}
+ .places .rowhead{min-height:28px;margin-bottom:12px}
+ footer{flex-wrap:wrap;row-gap:6px}
+ .room small{line-height:1.4}
+}
+@media(min-width:821px) and (max-height:889px){
+ .player{margin-block:22px}
+ .wave{margin-block:13px 6px;height:42px}
+ #play{width:46px;height:46px}
+ .deck .rowhead{margin-top:6px}
+ .tape{min-height:53px;gap:4px}
+ .mix{margin-top:13px;padding-top:5px}
+ .mix input[type=range]{height:35px}
+ .actions{margin-top:6px}
+ .actions button{min-height:39px}
+}
+@media(min-width:821px) and (max-width:1020px){.shortcut{display:none}}
+@media(max-width:820px){
+ body{padding-block:max(16px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-bottom))}
+ header{padding-bottom:9px}
+ header .brand{gap:7px}
+ header .brand svg{width:21px}
+ .trackMenu{font-size:11px;margin-left:9px;padding-inline:4px;gap:6px}
+ .trackMenu::before{margin-right:5px}
+ #labReturn{margin:0 -8px 0 3px}
+ #labReturn span{display:none}
+ .player{margin-block:21px 20px}
+ #cassette{width:clamp(175px,26svh,270px)}
+ .wave{margin-top:18px}
+ .mix{margin-top:17px;padding-top:8px}
+ .deck .rowhead{margin-top:11px}
+ .places .rowhead{margin-block:18px 4px}
+ footer{font-size:11px;padding-top:16px}
+ footer #takeName{display:block;margin-bottom:4px}
+ footer .byline{display:none}
+}
+@media(max-width:420px){header a{font-size:11px;gap:4px}h1{font-size:13px;letter-spacing:.10em}}
+@media(max-width:370px){header .brand svg,.trackMenu:before{display:none}.trackMenu{margin-left:6px}.brand h1{font-size:12px}#labReturn{margin-left:0}}
+.trackMenu[hidden],#piano[data-local]::after{display:none}
+#piano[aria-disabled=true]{opacity:.54;cursor:wait}
+#piano[data-local]{white-space:nowrap}
+#previousMix{margin-top:9px;font:12px/1.5 var(--mono);color:var(--muted)}
+#previousMix summary{color:var(--mint);cursor:pointer}
+#previousMix button{padding:6px 10px;margin:4px 7px 0 0;font-size:12px;border:1px solid var(--rule);border-radius:4px}
+#previousMix button:hover{border-color:var(--mint)}
+#play[aria-busy=true]{position:relative}
+#play[aria-busy=true] .start{opacity:.38}
+#play[aria-busy=true]::after{content:'';position:absolute;inset:4px;border:2px solid #14312833;border-top-color:#133129;border-radius:50%;animation:labWait 1.1s linear infinite}
+@keyframes labWait{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#play[aria-busy=true]::after{animation:none}}
+#status{white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><svg viewBox="0 0 28 24" width="27" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9v6M6 4v16M10 1v22M14 7v10M18 5v14M22 3v18M26 9v6"/></svg><h1>Piano Lab</h1></div>
+ <label class="trackMenu">Tracks<select id="tracks" aria-label="Choose piano performance"></select></label>
+<a id="piano" href="/calebslain.comv4/secretgallerylab3/mist/?at=piano">Play piano</a>
+ <button type="button" id="labReturn" hidden aria-label="Back to the piano without applying"><span>Back</span><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l14 14M3 17L17 3"/></svg></button>
+</header>
+<div class="player">
+ <section class="deck" id="performance" aria-label="Terra · piano performance">
+ <svg id="cassette" aria-hidden="true" viewBox="0 0 600 374" font-family="ui-monospace,monospace" fill="#19211e">
+ <defs>
+  <linearGradient id="shell" x1="0" x2=".45" y1="0" y2="1">
+   <stop stop-color="#41443d"/><stop offset=".38" stop-color="#202623"/><stop offset=".8" stop-color="#111614"/><stop offset="1" stop-color="#292e28"/>
+  </linearGradient>
+  <linearGradient id="paper" x2=".2" y2="1">
+   <stop stop-color="#f9eed4"/><stop offset=".6" stop-color="#eddbb8"/><stop offset="1" stop-color="#c5b593"/>
+  </linearGradient>
+  <linearGradient id="rim" x2=".2" y2="1"><stop stop-color="#939480"/><stop offset=".24" stop-color="#494d45"/><stop offset="1" stop-color="#161b18"/></linearGradient>
+  <linearGradient id="well" x2="0" y2="1"><stop stop-color="#060706"/><stop offset=".5" stop-color="#352f22"/><stop offset="1" stop-color="#161510"/></linearGradient>
+  <radialGradient id="ivory"><stop offset=".61" stop-color="#b9b098"/><stop offset=".66" stop-color="#f4e9cd"/><stop offset=".94" stop-color="#d0c6ac"/><stop offset="1" stop-color="#8a8376"/></radialGradient>
+  <pattern id="ribs" width="4.1" height="3.5" patternUnits="userSpaceOnUse"><rect width="4" height="1.3" fill="#080a09" opacity=".66"/></pattern>
+  <pattern id="fibres" width="8" height="7" patternUnits="userSpaceOnUse"><path d="M0 1h3M4 5h4" stroke="#4e3828" stroke-width=".9" opacity=".08"/></pattern>
+  <pattern id="ticks" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0V9" stroke="#adbcaa" stroke-width="2"/></pattern>
+  <g id="screw"><circle r="10" fill="#080c0a" stroke="#737367" stroke-width="1.5"/><circle r="7.3" fill="url(#rim)"/><path d="M-5 0H5M0-5V5" stroke="#070908" stroke-width="2.9"/></g>
+  <g id="cog"><circle r="42" fill="#1c1b17" stroke="#747365"/><circle r="38" fill="url(#ivory)"/><circle r="30.2" fill="#0f1613" stroke="#938a72" stroke-width="1.3"/>
+  <path id="tooth" d="M-6-32L-5-21H5L6-32" fill="#ebe0c6"/>
+  <use href="#tooth" transform="rotate(60)"/><use href="#tooth" transform="rotate(120)"/><use href="#tooth" transform="rotate(180)"/><use href="#tooth" transform="rotate(240)"/><use href="#tooth" transform="rotate(300)"/>
+  <circle r="34" fill="none" stroke="#978977" stroke-dasharray="2 33.6" stroke-width="3"/></g>
+  <clipPath id="labelClip"><rect x="39" y="32" width="522" height="239" rx="14"/></clipPath>
+  <clipPath id="glass"><rect x="237" y="144" width="126" height="66" rx="4"/></clipPath>
+ </defs>
+ <rect x="4" y="4" width="592" height="366" rx="24" fill="#080a08" stroke="#555a50" stroke-width="2"/>
+ <rect x="6" y="6" width="588" height="361" rx="22" fill="url(#shell)" stroke="url(#rim)" stroke-width="3"/>
+ <rect x="12" y="12" width="576" height="349" rx="16" fill="url(#ribs)" stroke="#090d0c" stroke-width="2"/>
+ <rect x="34" y="27" width="532" height="249" rx="17" fill="#0c100e" stroke="#51554b" stroke-width="2"/>
+ <g clip-path="url(#labelClip)">
+ <rect x="39" y="32" width="522" height="239" fill="url(#paper)"/>
+ <rect x="39" y="32" width="522" height="239" fill="url(#fibres)"/>
+ <rect x="39" y="121" width="522" height="106" fill="#15221e"/>
+ <path d="M39 130H561V159H39ZM39 165H561V181H39ZM39 187H561V196H39ZM39 202H561V207H39ZM39 213H561V216H39Z" class="ink"/>
+ <rect x="56" y="49" width="44" height="45" rx="5"/>
+ <text x="78" y="82" font-size="31" fill="#f6edd0" text-anchor="middle" font-weight="bold">A</text>
+ <path d="M111 93H541M111 104H541" stroke="#3a392f" stroke-width="1.1" opacity=".55"/>
+ <text x="118" y="84" id="piece" font-size="48" font-family="Georgia,serif" font-style="italic" letter-spacing="-1.8">Terra</text>
+ <text x="542" y="81" text-anchor="end" id="tapeId" font-size="22" font-weight="bold" letter-spacing="2">01</text>
+ <text x="57" y="255" font-weight="bold" font-size="17" letter-spacing="2.2" id="printed">CLEAN  /  TAPE</text>
+ <text id="roomLabel" x="542" y="255" text-anchor="end" font-size="15" font-weight="bold" letter-spacing="2">TRAINCAR</text>
+ </g>
+ <rect x="124" y="122" width="352" height="106" rx="53" fill="#101513" stroke="#837866" stroke-width="2.5"/>
+ <rect x="129" y="127" width="342" height="96" rx="48" fill="#070b0a" stroke="#272d28" stroke-width="3"/>
+ <g clip-path="url(#glass)">
+ <rect x="237" y="144" width="126" height="66" fill="#44493a"/>
+ <circle id="supply" cx="178" cy="175" r="110" fill="url(#well)" stroke="#7f6350" stroke-width="3"/>
+ <circle id="takeup" cx="422" cy="175" r="80" fill="url(#well)" stroke="#7f6350" stroke-width="3"/>
+ <path d="M226 158L338 135H363L233 184Z" fill="#fdf1c4" opacity=".068"/>
+ <path d="M242 176H358" stroke="#cbceb5" stroke-width="1"/>
+ <rect x="240" y="176" width="120" height="12" fill="url(#ticks)"/>
+ </g>
+ <rect x="235" y="142" width="130" height="70" rx="6" stroke="#929387" stroke-width="1.5" fill="none"/>
+ <g transform="translate(178 175)"><g class="reel"><use href="#cog"/></g></g>
+ <g transform="translate(422 175) rotate(14)"><g class="reel"><use href="#cog"/></g></g>
+ <path d="M86 363L109 300Q111 293 119 293H481Q489 293 491 300L514 363" stroke="url(#rim)" stroke-width="4" fill="url(#shell)"/>
+ <path d="M96 362L118 302H482L504 362" stroke="#0c0d0b" stroke-width="2" fill="none"/>
+ <path d="M208 357H392L387 340H213Z" fill="url(#ribs)"/>
+ <g fill="#080c0b" stroke="#52574b" stroke-width="2.4"><circle cx="147" cy="339" r="13"/><circle cx="453" cy="339" r="13"/><rect x="185" y="320" width="19" height="23" rx="7"/><rect x="396" y="320" width="19" height="23" rx="7"/></g>
+ <use href="#screw" transform="translate(26 27) rotate(25)"/><use href="#screw" transform="translate(574 27) rotate(-10)"/><use href="#screw" transform="translate(26 346) rotate(30)"/><use href="#screw" transform="translate(574 346) rotate(15)"/><use href="#screw" transform="translate(300 313) rotate(14)"/>
+</svg>
+
+ <div class="wave" id="wave"><canvas id="bars" aria-hidden="true"></canvas><div id="needle"></div><input type="range" id="seek" min="0" max="72" step=".01" value="0" aria-label="Playback position"></div>
+ <div class="transport">
+ <button type="button" id="play" aria-label="Play" aria-pressed="false">
+  <svg class="start" width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
+  <svg class="pause" width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>
+ </button>
+ <div><div class="time"><span id="now">0:00</span><span>/</span><span id="total">1:12</span></div><span role="status" id="status">Loading…</span></div>
+ <div class="extra">
+ <button type="button" id="restart" title="Restart" aria-label="Restart"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M5 3v18M20 5 9 12l11 7z"/></svg></button>
+ <button type="button" id="loop" title="Loop" aria-label="Loop" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M3 11V8a3 3 0 0 1 3-3h14m-4-4 4 4-4 4m5 4v3a3 3 0 0 1-3 3H4m4 4-4-4 4-4"/></svg></button>
+ <button type="button" class="file" id="download" title="Save this room and tape as WAV" aria-label="Download selected WAV" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v6h18v-6"/></svg>WAV</button>
+ </div></div>
+<a hidden id="saveMix"></a><div class="rowhead">Tape<button type="button" class="match" role="switch" aria-checked="true" id="match">Match volume<span aria-hidden="true"></span></button></div>
+<div id="tapes" role="group" aria-label="Tape"></div>
+ <div class="mix" role="group" aria-labelledby="mixName">
+  <div class="mix-top"><h2 id="mixName">Room mix</h2>
+    <button type="button" id="resetMix" title="Restore this room’s defaults">↺ Reset room</button>
+  </div>
+  <label for="reverb"><span>Reverb</span><input id="reverb" type="range" value="100" min="0" max="200" step="1"><output for="reverb" id="reverbVal">100%</output></label>
+  <label for="mic"><span>Mic distance<small>Metres</small></span><input id="mic" type="range" value="50" min="0" max="100" step="1" aria-label="Mic distance, close to far"><output for="mic" id="micVal">2.00 m</output></label>
+  <div class="ruler"><div id="micStops" role="group" aria-label="Mic positions in metres">
+    <button type="button" id="mic0" aria-label="0.5 metres">0.5</button>
+    <button type="button" id="mic25" aria-label="1 metre">1</button>
+    <button type="button" id="mic50" aria-label="2 metres">2</button>
+    <button type="button" id="mic75" aria-label="4 metres">4</button>
+    <button type="button" id="mic100" aria-label="8 metres">8</button>
+  </div></div>
+  <label for="ambience"><span><span id="airTitle">Ambience</span><small id="airName"></small></span><input id="ambience" type="range" value="0" min="0" max="200" step="1"><output for="ambience" id="ambienceVal">0%</output></label>
+  <div class="actions">
+   <button type="button" id="apply" title="Save all ten rooms on this device">Apply to piano</button>
+   <button type="button" id="copy" title="Copy a piano link with all ten room mixes">Copy piano link</button>
+  </div>
+  <input type="text" hidden readonly id="manual" aria-label="Piano link with all ten room mixes">
+  <details hidden id="previousMix"><summary>Previous settings</summary>
+   <div>Preview a saved mix, then apply it to keep it.</div>
+  </details>
+  <span class="assist" id="feedback" role="status"></span>
+ </div>
+
+</section>
+<section class="places" aria-label="Room acoustics">
+ <div class="rowhead">Room <em id="count">10 spaces</em></div>
+ <div id="rooms" role="group" aria-label="Room"></div>
+</section>
+</div>
+<footer><span><span id="takeName">Terra</span><span class="byline"> · </span><a href="/calebslain.comv4/secretgallerylab3/media/piano/LICENSE-salamander.txt">Piano by Alexander Holm</a> · <a href="credits.txt?v=53" target="_blank" rel="noopener">Credits</a> · <button id="exportRooms" type="button" title="Download all ten room settings as JSON">Export rooms</button></span><span class="shortcut">Space to play · 1–5 tapes · ← → rooms</span></footer>
+</main>
+<script src="../room-mix.js?v=59"></script><script src="deck.js?v=49"></script><script src="../room-export.js?v=95"></script><script src="player.js?v=95"></script>
+</body></html>

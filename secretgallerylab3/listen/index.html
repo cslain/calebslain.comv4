@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e0d">
+<meta name="robots" content="noindex,nofollow">
+<title>Piano acoustics · Caleb Slain</title>
+<style>
+:root{color-scheme:dark;--ink:#f4e9d8;--gold:#e8c18a;--green:#65efae;--muted:#acb2a7;--rule:#b7ae9038;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:calc(19px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-left),env(safe-area-inset-right)) calc(21px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 26% 9%,#28241d73,transparent 52%),#0a0e0d;color:var(--ink);font:12px/1.25 var(--mono);-webkit-font-smoothing:antialiased}
+button,a,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,a{color:inherit;cursor:pointer;text-decoration:none}
+button{border:0;border-radius:0;padding:0;appearance:none;font:inherit;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+svg{display:block;flex:none}
+main{width:100%;max-width:448px}
+header,.room-select button,.switch button,.switch,header div,header a,.playbar,.times,.error{display:flex;align-items:center}
+header{justify-content:space-between;margin-bottom:clamp(13px,2.35vh,26px);height:36px}
+header div{color:var(--gold);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;gap:10px}
+header a{font-size:12px;gap:7px;line-height:44px;color:var(--green);letter-spacing:.01em}
+header a:hover{text-decoration:underline;text-underline-offset:4px}
+figure{margin:0;position:relative;overflow:hidden;background:#201f18;height:36vh;height:clamp(154px,33svh,350px);isolation:isolate}
+figure:after{content:"";position:absolute;inset:0;z-index:-1;box-shadow:inset 0 0 0 1px #efcf9442;background:linear-gradient(0deg,#080b09e6 0%,#0a100e55 23%,transparent 54%)}
+figure img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:0;transition:opacity .22s ease}
+figure img.active{opacity:1}
+figcaption{position:absolute;bottom:17px;left:18px;right:19px;display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+h1{font:italic clamp(32px,9vw,46px)/1.03 Georgia,"Times New Roman",serif;letter-spacing:-.038em;font-weight:400;margin:0;color:#fff3df;text-shadow:0 2px 15px #130e0899}
+#count{font-size:11px;white-space:nowrap;color:#fff1dc;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.console{margin-top:clamp(15px,2.7vh,26px)}
+.switch{height:52px;gap:0;border:1px solid #5f6255}
+.switch button{width:50%;height:100%;gap:11px;justify-content:center;text-transform:uppercase;font-size:13px;letter-spacing:.15em;color:#b6baad}
+.switch button:first-child{border-right:1px solid #5f6255}
+.switch button[aria-pressed=true]{background:#183127;color:var(--green);box-shadow:0 0 0 1px #5ecb90;font-weight:700}
+#tape[aria-pressed=true]{background:#382d1e;color:#ffdb9f;box-shadow:0 0 0 1px #c8a46a}
+.switch button[aria-pressed=false]:hover,.room-select button:hover{background:#c0c0a00c}
+.playbar{gap:18px;margin:clamp(16px,3.3vh,32px) 0 clamp(20px,3.5vh,35px)}
+#play{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffdfad,#dfb372);color:#17150f;flex:none;box-shadow:inset 0 0 0 1px #fff6cb70,0 2px 16px #c2a3760d;position:relative}
+#play:active{transform:scale(.96)}
+#play:hover{filter:brightness(1.08)}
+#play .pause,#play.playing .start{display:none}
+#play.playing .pause{display:block}
+#play.pending:after{content:"";position:absolute;inset:-5px;border:1.5px solid transparent;border-top-color:var(--green);border-right-color:var(--green);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.track{position:relative;flex:1;min-width:0}
+.seek{height:49px;position:relative;--pos:0%}
+#wave,#played{position:absolute;inset:1px 0 2px}
+#wave svg,#played svg{width:100%;height:100%}
+#wave{color:#74807a}
+#played{color:var(--green);clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+#needle{position:absolute;display:block;top:1px;bottom:3px;left:var(--pos);background:var(--green);box-shadow:0 0 5px #55ff9420;width:2px;pointer-events:none}
+.seek input{cursor:pointer;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;touch-action:none}
+.seek:has(input:focus-visible){outline:1px solid var(--green);outline-offset:2px}
+.times{height:18px;margin-top:2px;justify-content:space-between;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#elapsed{color:#d6dece}
+#status{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--gold)}
+#status svg{color:#80887d}
+.room-select{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule)}
+.room-select button{gap:11px;height:clamp(44px,6.55svh,61px);font-size:clamp(12px,3.55vw,14px);letter-spacing:-.025em;white-space:nowrap;justify-content:flex-start;color:#bebfb4;border-bottom:1px solid var(--rule)}
+.room-select button:nth-child(even){padding-left:6px}
+.room-select button[aria-pressed=true]{color:var(--green)}
+.room-select button img{width:32px;height:27px;object-fit:cover;filter:saturate(.5);opacity:.72}
+.room-select button[aria-pressed=true] img{opacity:1;filter:none;outline:1px solid var(--green);outline-offset:2px;margin-left:3px}
+.room-select button:nth-child(even)[aria-pressed=true] img{margin-left:0}
+.error{justify-content:space-between;background:#31261e;color:#f2d6b5;padding:0 12px;margin:0 0 18px;font-size:12px;gap:6px}
+.error[hidden]{display:none}
+.error button{color:var(--green);height:44px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:359px){body{padding-left:13px;padding-right:13px}header div{font-size:9px;letter-spacing:.09em;gap:6px}header a{font-size:11px}.room-select button{gap:8px;font-size:11px}.room-select button img{width:26px;height:23px}#play{width:52px;height:52px}.switch{height:47px}.playbar{gap:14px}}
+@media(min-width:790px),(orientation:landscape) and (min-width:650px){
+main{max-width:954px;padding:0 1vw}
+header{margin-bottom:24px;border-bottom:1px solid var(--rule);height:58px}
+header div{font-size:12px}
+.content{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:clamp(22px,4vw,54px)}
+.console{margin-top:0}
+figure{height:auto;aspect-ratio:1.255}
+figcaption{left:24px;bottom:22px;right:24px}
+h1{font-size:clamp(35px,4.3vw,52px)}
+.room-select button{height:57px;font-size:14px}
+}
+@media(orientation:landscape) and (max-width:850px){
+body{padding-top:7px;padding-bottom:11px}
+main{padding:0}
+header{margin-bottom:12px;height:42px}
+header div{font-size:10px}
+figure{height:min(73svh,290px);aspect-ratio:auto}
+.switch{height:45px}.playbar{margin:14px 0 17px}
+.room-select button{height:48px;gap:7px;font-size:11px}.room-select button img{width:27px;height:23px}
+}
+#clap{position:absolute;top:14px;right:14px;display:flex;align-items:center;justify-content:center;gap:10px;min-width:130px;height:44px;overflow:hidden;letter-spacing:.095em;text-transform:uppercase;font-weight:600;color:#ffe1ac;background:#0b100ef2;border:1px solid #ebce9c88;box-shadow:0 1px 6px #05060540}
+#clap time{letter-spacing:0;font-size:11px;font-weight:400;font-variant-numeric:tabular-nums;opacity:.86}
+#clap:hover{border-color:currentColor}
+#clap[aria-pressed=true]{color:var(--green);border-color:#65efae7a;background:#10251ff7}
+#clap::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--green);transform-origin:left;transform:scaleX(var(--tail,0))}
+#clap .stop,#clap[aria-pressed=true] .pulse{display:none}
+#clap[aria-pressed=true] .stop{display:block}
+#place{min-width:0}
+@media(max-width:560px) and (max-height:735px){
+ body{padding-block:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-bottom))}
+ .playbar{margin:14px 0 15px}.console{margin-top:14px}
+ header{margin-bottom:10px}
+ .room-select button{height:clamp(44px,6.65svh,48px)}
+ figure{height:clamp(138px,calc(100svh - 418px),222px)}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:560px){
+ body{padding-block:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}
+ main{max-width:962px;padding:0}
+ .content{display:grid;grid-template-columns:1.06fr 1fr;align-items:center;gap:clamp(15px,3vw,37px)}
+ header{margin-bottom:9px;height:38px;border-bottom:1px solid var(--rule)}
+ .console{margin-top:0}
+ .switch{height:44px}.playbar{margin:12px 0}
+ #play{width:54px;height:54px}
+ figure{height:min(75svh,346px);aspect-ratio:auto}
+ figcaption{left:14px;right:14px;bottom:14px}
+ #count{font-size:10px}h1{font-size:clamp(24px,4.65vw,42px)}
+ .room-select button{height:clamp(39px,11svh,53px);gap:7px;font-size:clamp(11px,1.45vw,13px)}
+ .room-select button img{width:26px;height:23px}
+ .room-select button:nth-child(even){padding-left:3px}
+ #clap{top:10px;right:10px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ header{height:32px;margin-bottom:6px}
+ .playbar{margin:6px 0}
+ .seek{height:39px}
+ .room-select button{height:37px}
+ #play{width:48px;height:48px}
+}
+@media(orientation:portrait) and (min-width:561px) and (max-width:789px){
+ figure{height:clamp(200px,calc(100svh - 487px),350px)}
+}
+@media(orientation:portrait) and (max-width:560px) and (min-height:736px){
+ header{margin-bottom:16px}
+ .console{margin-top:18px}
+ .playbar{margin:20px 0}
+ figure{height:min(34svh,calc(73svh - 283px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),350px)}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:390px){
+ .playbar{margin:7px 0}
+ #count{letter-spacing:0}
+ .room-select button{height:clamp(35px,10.8svh,42px)}
+}
+@media(orientation:landscape) and (max-width:640px){
+ .room-select button{font-size:10.8px;letter-spacing:-.04em;gap:5px}
+ .room-select button img{width:22px;height:20px}
+ #count{font-size:9px}
+}
+@media(max-width:365px) and (max-height:650px){
+ h1{font-size:25px}
+ figcaption{bottom:11px;left:13px;right:13px}
+ #clap{top:9px;right:9px;min-width:107px;gap:6px;font-size:11px}
+ #clap svg{width:19px}
+}
+@media(prefers-reduced-motion:reduce){figure img{transition:none}}
+.auditions{display:flex;align-items:center;gap:8px;padding-left:6px;color:var(--green);border-bottom:1px solid var(--rule);font-size:13px}
+</style>
+<meta name="description" content="One piano performance in seven spaces. Hear a single handclap in each space. Recorded with Salamander Grand Piano V2 samples by Alexander Holm (CC BY 3.0), arranged and processed for the train.">
+</head>
+<body>
+<main>
+<header>
+ <div><svg width="24" height="22" viewBox="0 0 24 22" fill="currentColor" aria-hidden="true"><path d="M0 3h3v10h1v6H0zM5 13h1V3h2v10h1v6H5zM10 13h1V3h3v16h-4zM15 3h3v10h1v6h-4zM20 13h1V3h3v16h-4z"/></svg>Piano acoustics</div>
+ <a id="piano" href="/calebslain.comv4/secretgallerylab3/mist/?at=piano&amp;room=carriage&amp;rev=choir23">Play the piano <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 11 11 2M3 2h8v8"/></svg></a>
+</header>
+<div class="content">
+<figure>
+ <img src="carriage.webp?v=12" alt="" class="active" fetchpriority="high">
+ <img src="grand-central.webp?v=12" alt="">
+ <img src="beach.webp?v=12" alt="">
+ <img src="inchindown.webp?v=12" alt="">
+ <img src="ice-shelf.webp?v=12" alt="">
+ <img src="event-horizon.webp?v=12" alt="">
+ <img src="subway.webp?v=12" alt="">
+ <button id="clap" aria-label="Play a handclap" aria-pressed="false">
+  <svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true">
+   <g class="pulse"><path d="M2 11h2l1.5-9 2.5 18 2-13 1.5 7 1-3h1"/><path d="M16.5 6.5a6.5 6.5 0 0 1 0 9m3-12a10.6 10.6 0 0 1 0 15"/></g>
+   <rect class="stop" x="7" y="5" width="12" height="12" fill="currentColor" stroke="none"/>
+  </svg>
+  <span>Clap</span><time id="tail">0:03</time>
+ </button>
+ <figcaption><h1 id="place">Room</h1><span id="count" aria-hidden="true">01 / 07</span></figcaption>
+</figure>
+<div class="console">
+ <div class="switch" role="group" aria-label="Sound">
+   <button id="live" aria-pressed="true"><svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 7v6m4-9v12m4-15v18m4-13v8m4-10v12m4-9v6"/></svg>Live</button>
+   <button id="tape" aria-pressed="false"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><circle cx="7" cy="9" r="6"/><circle cx="19" cy="9" r="6"/><circle cx="7" cy="9" r="1"/><circle cx="19" cy="9" r="1"/><path d="M7 15h12"/></svg>Tape</button>
+ </div>
+ <div class="playbar">
+   <button id="play" aria-label="Play"><svg class="start" width="29" height="29" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><path d="M8 4.7 24 14 8 23.3Z"/></svg><svg class="pause" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
+   <div class="track">
+    <div class="seek"><div id="wave"></div><div id="played"></div><span id="needle"></span>
+     <input id="seek" type="range" min="0" max="10" value="0" step="0.01" aria-label="Playback position">
+    </div>
+    <div class="times"><span id="elapsed">0:00</span><span id="status" role="status"></span><span>0:10</span></div>
+   </div>
+ </div>
+ <div id="error" class="error" hidden><span id="reason"></span><button id="retry">Retry</button></div>
+ <div class="room-select" role="group" aria-label="Space">
+  <button data-room="carriage" aria-pressed="true"><img alt="" src="carriage.webp?v=12">Room</button>
+  <button data-room="grand-central" aria-pressed="false"><img alt="" src="grand-central.webp?v=12">Grand Central</button>
+  <button data-room="beach" aria-pressed="false"><img alt="" src="beach.webp?v=12">Beach</button>
+  <button data-room="inchindown" aria-pressed="false"><img alt="" src="inchindown.webp?v=12">Inchindown</button>
+  <button data-room="ice-shelf" aria-pressed="false"><img alt="" src="ice-shelf.webp?v=12">Ice Shelf</button>
+  <button data-room="event-horizon" aria-pressed="false"><img alt="" src="event-horizon.webp?v=12">Event Horizon</button>
+  <button data-room="subway" aria-pressed="false"><img alt="" src="subway.webp?v=12">Subway</button>
+  <a class="auditions" href="/calebslain.comv4/secretgallerylab3/listen/auditions/?rev=choir23">Auditions <span aria-hidden="true">↗</span></a>
+ </div>
+</div>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),rooms=[...document.querySelectorAll('[data-room]')],prints=[...document.querySelectorAll('figure img')];
+const duration=10,compressed=new Map,decoded=new Map,loopMark='<svg width="16" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 3h9l-2-2m2 2-2 2m3 5H4l2 2m-2-2 2-2M1 8V6q0-3 2-3m12 2v2q0 3-2 3"/></svg>';
+const initial=new URL(location.href).searchParams.get('room');
+let room=Math.max(0,rooms.findIndex(r=>r.dataset.room===initial));
+let audio,active,tape=false,playing=false,pending=false,position=0,anchor=0,raf=0,request=0,dragging=false;
+let clapping=false,shot=null,retryClap=false;
+const voices=new Set();
+const nameOf=()=>rooms[room].dataset.room;
+const tails={'carriage': 3, 'grand-central': 5, 'subway': 3, 'inchindown': 20, 'beach': 1, 'ice-shelf': 4, 'event-horizon': 4};
+const key=()=>nameOf()+(tape?'-tape':'');
+const clock=()=>active?((audio.currentTime-anchor)%duration+duration)%duration:position;
+function bytes(name){
+ if(!compressed.has(name)){
+   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+   const work=fetch(name+'.mp3?v=22',{signal:ctl.signal}).then(r=>{
+     if(!r.ok)throw Error('Audio unavailable');
+     return r.arrayBuffer()
+   }).finally(()=>clearTimeout(timer)).catch(e=>{compressed.delete(name);throw e});
+   compressed.set(name,work);
+ }
+ return compressed.get(name)
+}
+function buffer(name){
+ if(!decoded.has(name)){
+   const work=bytes(name).then(data=>audio.decodeAudioData(data.slice(0))).catch(e=>{
+     compressed.delete(name);decoded.delete(name);throw e
+   });
+   // Keep only a few decoded stereo clips in memory on phones.
+   if(decoded.size>=4)decoded.delete(decoded.keys().next().value);
+   decoded.set(name,work);
+ }
+ return decoded.get(name)
+}
+function connect(node,gain){
+ node.connect(gain);gain.connect(audio.destination);
+ const voice={node,gain};
+ voices.add(voice);
+ node.onended=()=>{voices.delete(voice);node.disconnect();gain.disconnect()};
+ return voice
+}
+// Include any previous voice in its short crossfade. A clap always starts alone.
+function silence(){
+ for(const {node,gain} of voices){
+   node.onended=null;
+   gain.disconnect();node.disconnect();
+   try{node.stop()}catch{}
+ }
+ voices.clear();shot=null;active=null
+}
+function retire(current,sec=.032){
+ if(!current)return;
+ const t=audio.currentTime,g=current.gain.gain;
+ const level=g.value;
+ g.cancelScheduledValues(t);g.setValueAtTime(level,t);g.linearRampToValueAtTime(0,t+sec);
+ current.node.stop(t+sec+.01);
+}
+function cue(name,b){
+ const now=audio.currentTime,offset=clock()%duration,old=active;
+ const node=audio.createBufferSource(),gain=audio.createGain();
+ node.buffer=b;node.loop=true;node.loopEnd=Math.min(duration,b.duration);
+ connect(node,gain);
+ gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(1,now+(old ? .032 : .009));
+ node.start(now,offset);
+ anchor=now-offset;active={node,gain,name};
+ retire(old);
+}
+function cueClap(name,b){
+ const node=audio.createBufferSource(),gain=audio.createGain();
+ node.buffer=b;node.loop=false;
+ const voice=connect(node,gain),cleanup=node.onended;
+ shot={...voice,name,at:audio.currentTime};
+ node.onended=()=>{
+   cleanup();
+   if(shot?.node!==node)return;
+   shot=null;clapping=false;sync()
+ };
+ node.start()
+}
+function timeLabel(t){return '0:'+String(Math.max(0,t)).padStart(2,'0')}
+function frame(){
+ cancelAnimationFrame(raf);
+ const pos=clock();
+ $('seek').value=pos;
+ $('seek').parentNode.style.setProperty('--pos',pos*10+'%');
+ const label=timeLabel(Math.floor(pos));
+ if($('elapsed').textContent!==label)$('elapsed').textContent=label;
+ const length=shot?.node.buffer.duration||tails[nameOf()];
+ const elapsed=shot?Math.min(length,Math.max(0,audio.currentTime-shot.at)):0;
+ const left=clapping&&pending?'…':timeLabel(Math.ceil(Math.min(tails[nameOf()],length-elapsed)));
+ if($('tail').textContent!==left)$('tail').textContent=left;
+ if(shot||!clapping)$('clap').style.setProperty('--tail',String(elapsed/length));
+ if((playing&&active)||shot)raf=requestAnimationFrame(frame)
+}
+function sync(){
+ $('play').classList.toggle('playing',playing);
+ $('play').classList.toggle('pending',pending&&!clapping);
+ $('clap').setAttribute('aria-pressed',String(clapping));
+ $('clap').setAttribute('aria-label',(clapping?'Stop handclap in ':'Play a handclap in ')+rooms[room].textContent);
+ $('clap').querySelector('span').textContent=clapping?'Stop':'Clap';
+ $('play').setAttribute('aria-label',playing?'Pause':'Play');
+ $('status').innerHTML=clapping?'Piano paused':pending?'Loading':loopMark;
+ $('live').setAttribute('aria-pressed',String(!tape));
+ $('tape').setAttribute('aria-pressed',String(tape));
+ rooms.forEach((r,i)=>{r.setAttribute('aria-pressed',String(i===room));prints[i].classList.toggle('active',i===room)});
+ $('place').textContent=rooms[room].textContent;
+ $('count').textContent='0'+(room+1)+' / 0'+rooms.length;
+ $('piano').href='/calebslain.comv4/secretgallerylab3/mist/?at=piano&room='+nameOf()+'&rev=choir23';
+ frame()
+}
+function pause(){
+ request++;position=clock();playing=false;pending=false;dragging=false;
+ if(clapping) silence();else retire(active,.012);
+ active=null;clapping=false;sync()
+}
+async function start(clap=false){
+ const n=++request,name=clap?nameOf()+'-clap':key();
+ if(clap||clapping){position=clock();silence()}
+ dragging=false;playing=!clap;clapping=clap;pending=true;$('error').hidden=true;sync();
+ try{
+   if(!audio||audio.state==='closed'){
+     const AC=window.AudioContext||window.webkitAudioContext;
+     if(!AC)throw Error('No audio');
+     audio=new AC();
+     audio.onstatechange=()=>{if((playing||clapping)&&!pending&&audio.state!=='running')pause()};
+     // Run this whole unlock in the tap handler for iOS.
+     const silent=audio.createBufferSource();silent.buffer=audio.createBuffer(1,1,audio.sampleRate);silent.connect(audio.destination);silent.start();
+   }
+   if(audio.state!=='running'){
+     // Safari can leave resume pending after an interrupted audio session.
+     let guard;
+     try{await Promise.race([audio.resume(),new Promise((_,reject)=>{guard=setTimeout(()=>reject(Error('No audio')),3800)})])}
+     finally{clearTimeout(guard)}
+   }
+   if(n!==request)return;
+   const b=await buffer(name);
+   if(n!==request)return;
+   if(audio.state!=='running')throw Error('No audio');
+   if(clap)cueClap(name,b);else if(active?.name!==name)cue(name,b);
+   pending=false;sync();
+   if(!clap)buffer(nameOf()+(tape?'':'-tape')).catch(()=>{});
+ }catch(e){
+   if(n!==request)return;
+   retryClap=clap;pause();$('reason').textContent=e.message==='No audio'?'Tap to enable audio.':clap?'Couldn’t load this clap.':'Couldn’t load this take.';
+   $('error').hidden=false
+ }
+}
+function select(i,isTape){
+ if(i===room&&isTape===tape)return;
+ if(clapping)pause();
+ if(i!==room){
+   const url=new URL(location.href);
+   url.searchParams.set('room',rooms[i].dataset.room);
+   try{history.replaceState(history.state,'',url)}catch{}
+ }
+ room=i;tape=isTape;$('error').hidden=true;
+ if(playing)start();else{sync();bytes(key()).catch(()=>{})}
+}
+$('live').onclick=()=>select(room,false);
+$('tape').onclick=()=>select(room,true);
+rooms.forEach((r,i)=>r.onclick=()=>select(i,tape));
+$('play').onclick=()=>playing?pause():start();
+$('clap').onclick=()=>clapping?pause():start(true);
+$('retry').onclick=()=>start(retryClap);
+function seek(){
+ const target=+$('seek').value;
+ if(clapping)pause();
+ if(!dragging){dragging=true;request++;pending=false;retire(active,.012);active=null}
+ position=target;frame()
+}
+function release(){
+ if(!dragging)return;
+ dragging=false;if(playing)start();else sync()
+}
+$('seek').addEventListener('input',seek);
+for(const evt of ['change','pointercancel','blur'])$('seek').addEventListener(evt,release);
+$('seek').addEventListener('pointerup',()=>setTimeout(release,0));
+window.addEventListener('pagehide',pause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,a,input')){e.preventDefault();$('play').click()}
+});
+// The shared ten-second reference, reduced to peak amplitudes from its live master.
+const peaks='AAPUTRPROLKKJLMKJIFEEQTRRPOQPMJPNNHFRTTROKGFTZYXRRPNIFFFFEEEEEDDDCCCBBBBBBAAAAAAAAAAAAAAAAAAA';
+let d='';
+for(let i=0;i<peaks.length;i++){
+ const h=Math.max(1,(peaks.charCodeAt(i)-65)*.9);
+ d+='M'+(2*i+1)+' '+(24-h)+'v'+(2*h)
+}
+$('wave').innerHTML=$('played').innerHTML='<svg aria-hidden="true" viewBox="0 0 '+peaks.length*2+' 48" preserveAspectRatio="none"><path d="'+d+'" stroke="currentColor" stroke-width=".98"/></svg>';
+sync();
+// Only prime the selected pair. One-shots and other rooms load when requested.
+if(!navigator.connection?.saveData){
+ bytes(key()).catch(()=>{});
+ bytes(nameOf()+'-tape').catch(()=>{})
+}
+</script>
+</body>
+</html>

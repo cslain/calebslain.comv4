@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Caleb Slain · Portfolio</title>
+<link rel="icon" href="/calebslain.comv4/secretgallerylab3/portfolio/favicon.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap">
+<style>
+  :root { --mono: "IBM Plex Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; --ink: #111; --paper: #fbfbfa; --rule: rgba(17,17,17,.14); --sans: "Helvetica Neue", Helvetica, "Segoe UI", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b211c; color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+  #hud, #resume, #modal, #script, #about, #cat { --g: #1eea8c; --gd: rgba(30,234,140,.62); --hint-edge: rgba(30,234,140,.42); }
+  #cat { position: fixed; inset: 0; z-index: 19; background: rgba(3,8,6,.62); font-family: var(--mono); color: rgba(190,246,220,.86); touch-action: pan-x pan-y; }
+  #cat[hidden] { display: none; }
+  #catpanel { position: absolute; top: 0; right: 0; bottom: 0; width: min(880px, 100%); overflow: auto; touch-action: pan-y; background: #050a08; border-left: 1px solid rgba(30,234,140,.42); box-shadow: -30px 0 80px -30px #000; animation: catin .28s ease-out; }
+  @keyframes catin { from { transform: translateX(40px); opacity: 0; } }
+  #cathead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: linear-gradient(#050a08 calc(100% - 10px), #050a08e6 91%, transparent); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--g); }
+  #cat:not([hidden]) ~ #forktag { visibility: hidden; }
+  #catlabel { margin-right: auto; display: flex; align-items: center; gap: 20px; }
+  #catcount { font-weight: 500; color: var(--gd); }
+  #catclose, #catmail { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--g); background: rgba(5,10,8,.8); border: 1px solid rgba(30,234,140,.42); padding: 0 12px; cursor: pointer; transition: background .15s, color .15s; }
+  #catmail {
+    position: relative; flex: none; gap: 9px; padding-inline: 16px; text-decoration: none; white-space: nowrap;
+    color: #a1fbec; font-size: 12px; letter-spacing: .125em; text-shadow: 0 0 10px #66ffe644;
+    border-color: transparent; background: linear-gradient(106deg,#071b18,#100f1d) padding-box,
+      linear-gradient(105deg,#70fcd3a6,#7bd0ff73 33%,#dfaeff9c 61%,#ffcea58c) border-box;
+    -webkit-touch-callout: default; touch-action: manipulation;
+  }
+  #catmail svg { flex: none; filter: drop-shadow(0 0 4px #77f4dc65); }
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    #catmail span {
+      background: linear-gradient(115deg,transparent 46%,#fff 50%,transparent 54%),
+        linear-gradient(108deg,#7bffcf,#8de8ff 8%,#c6b2ff 16%,#ff99e3 24%,#fff1a6 34%,#7bffcf 48%,#7bffcf 50%,#8de8ff 58%,#c6b2ff 66%,#ff99e3 74%,#fff1a6 84%,#7bffcf 98%);
+      background-size: 260% 100%,200% 100%; background-position: 100% 50%,0 50%;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: mailFoil 7s ease-in-out infinite alternate;
+    }
+  }
+  #catmail::after, #catmail::before {
+    content: ""; position: absolute; width: 12px; height: 12px; pointer-events: none;
+    background: radial-gradient(ellipse 12% 50%,#fff 5%,#fbf3ffbb 44%,transparent),
+                radial-gradient(ellipse 50% 12%,#fff 5%,#ffdcffbb 44%,transparent);
+    filter: drop-shadow(0 0 3px #f6b2ff); animation: mailGlint 5.8s ease-in-out infinite both;
+  }
+  #catmail::after { right: 9px; top: 5px; animation-delay: -.5s; }
+  #catmail::before { left: 8px; bottom: 5px; width: 9px; height: 9px; animation-delay: -3.4s; }
+  @keyframes mailFoil {
+    0%, 30% { background-position: 100% 50%, 0 50%; }
+    58% { background-position: 0 50%, 58% 50%; }
+    100% { background-position: 0 50%, 100% 50%; }
+  }
+  @keyframes mailGlint {
+    0%, 24%, 100% { opacity: 0; transform: scale(.3); }
+    10% { opacity: 1; transform: scale(1); }
+  }
+  #catmail:is(:hover,:focus-visible) { box-shadow: 0 0 16px #80e8ff24, inset 0 0 16px #bdb2ff22; border-color: #b0ffedaa; }
+  #catmail:focus-visible { outline: 2px solid #abffe5; outline-offset: 3px; }
+  @media (max-width: 580px) {
+    #cathead { padding-inline: 12px; gap: 8px; }
+    #catlabel { flex-direction: column; align-items: start; gap: 5px; }
+    #catcount { font-size: 9px; letter-spacing: .065em; }
+    #catmail { padding-inline: 11px; gap: 7px; font-size: 11px; }
+    #catclose { padding-inline: 9px; }
+  }
+  @media (max-width: 359px) {
+    #cathead { padding-inline: 9px; gap: 6px; letter-spacing: .09em; }
+    #catcount { letter-spacing: 0; }
+    #catclose { padding-inline: 7px; }
+    #catmail { padding-inline: 8px; gap: 5px; letter-spacing: .09em; }
+  }
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    #catmail span { animation: none; }
+    #catmail::before, #catmail::after { display: none; }
+  }
+  @media (forced-colors: active) { #catmail span { color: LinkText; } }
+  #catclose:hover { background: var(--g); color: #04130c; }
+  #catclose:focus-visible { outline: 2px solid var(--g); outline-offset: 3px; }
+  #catbody { padding: 4px 18px 56px; }
+  #catbody h2 { margin: 30px 0 0; padding-bottom: 10px; border-bottom: 1px solid rgba(30,234,140,.42); font: 500 15px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--g); }
+  #catbody h2:first-child { margin-top: 8px; }
+  .cattabs { display: flex; align-items: flex-end; gap: 16px; margin-top: 8px; border-bottom: 1px solid rgba(30,234,140,.42); }
+  .cattabs button { flex: 1 1 0; min-width: 0; font: 500 min(15px, calc((min(880px, 100vw) - 72px) / 35))/1.2 var(--mono); letter-spacing: .1em; white-space: nowrap; text-transform: uppercase; text-align: left; color: rgba(30,234,140,.45); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 6px 0 9px; cursor: pointer; transition: color .15s; }
+  .cattabs button:first-child { --c: hsl(152, 100%, 48%); color: hsla(152, 100%, 48%, .45); }
+  .cattabs button:last-child { --c: hsl(152, 40%, 94%); color: hsla(152, 40%, 94%, .82); text-align: right; }
+  .cattabs button:first-child:hover, .cattabs button:first-child:focus-visible, .cattabs button:last-child:hover, .cattabs button:last-child:focus-visible { color: var(--c); outline: none; }
+  .cattabs button:first-child[aria-pressed="true"], .cattabs button:last-child[aria-pressed="true"] { color: var(--c); border-bottom-color: var(--c); }
+  #catbody[data-show="Films"] > [data-g="Advertising"], #catbody[data-show="Advertising"] > [data-g="Films"] { display: none; }
+  #catbody h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 12px; font: 600 10px/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--g); }
+  #catbody h3 i { font-style: normal; font-weight: 500; color: var(--gd); }
+  .catgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; margin-top: 22px; }
+  .catclip { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 1px solid rgba(30,234,140,.26); background: #000; cursor: pointer; overflow: hidden; transition: border-color .15s; }
+  .catclip video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .catclip:hover, .catclip:focus-visible { border-color: var(--g); outline: none; }
+  .catclip::after { content: 'Open'; position: absolute; left: 8px; bottom: 8px; font: 600 9px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #04130c; background: var(--g); padding: 5px 7px 4px; opacity: 0; transition: opacity .15s; }
+  .catclip:hover::after, .catclip:focus-visible::after { opacity: 1; }
+  .cattag { display: none; position: absolute; top: 8px; right: 8px; font: 600 9px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--g); background: rgba(5,10,8,.82); border: 1px solid rgba(30,234,140,.42); padding: 5px 7px 4px; }
+  .catcard.found .cattag { display: block; }
+  .catcard h4 { margin: 11px 0 0; font: 500 13px/1.25 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--g); }
+  .catmeta { margin: 5px 0 0; font-size: 10px; line-height: 1.4; letter-spacing: .12em; text-transform: uppercase; color: var(--gd); }
+  .catdesc { margin: 8px 0 0; font-size: 11px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  @media (max-width: 560px) { #catbody { padding: 4px 12px 48px; } .catgrid { gap: 18px 10px; } .cattabs { gap: 12px; } .cattabs button { font-size: min(14px, calc((100vw - 40px) / 34)); letter-spacing: .06em; } .catcard h4 { font-size: 11px; } .catdesc { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #catpanel { animation: none; } }
+
+  /* the page about the film-maker: his loop in the middle, biography on the left, contacts on the right */
+  #about { position: fixed; inset: 0; z-index: 20; overflow: auto; background: #000; font-family: var(--mono); color: rgba(30,234,140,.62); -webkit-font-smoothing: antialiased; user-select: text; -webkit-user-select: text; touch-action: pan-x pan-y; }
+  #about[hidden] { display: none; }   #radio { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0,0,0,.84); --g: #1eea8c; }   #radio[hidden] { display: none; }   #rwrap { width: min(92vw, 520px); }   #rwrap iframe { display: block; width: 100%; height: min(72vh, 480px); border: 0; border-radius: 12px; }
+  #aclose, #rclose { position: fixed; top: 14px; right: 16px; z-index: 2; font: 600 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--g); background: rgba(5,10,8,.8); border: 1px solid rgba(30,234,140,.42); padding: 10px 13px 9px; cursor: pointer; transition: background .15s, color .15s; }
+  #aclose:hover, #rclose:hover { background: var(--g); color: #04130c; }
+  #aclose:focus-visible, #rclose:focus-visible { outline: 2px solid var(--g); outline-offset: 3px; }
+  .awrap { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(71vh, 38.8vw)) minmax(0, 1fr); align-items: center; gap: clamp(16px, 4.9vw, 84px); padding: clamp(18px, 4vh, 40px) clamp(18px, 4vw, 64px); }
+  .awrap h3 { margin: 0 0 21px; font: 500 clamp(12px, .98vw, 17px)/18px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--g); }
+  #abiocol { text-align: right; }
+  #abio { list-style: none; margin: 0; padding: 0; font-size: 11px; font-weight: 300; line-height: 19px; letter-spacing: .14em; }
+  #alinks { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
+  #alinks a { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(30,234,140,.42); color: var(--g); transition: background .15s, color .15s; }
+  #alinks a:hover, #alinks a:focus-visible { background: var(--g); color: #04130c; outline: none; }
+  #alinks svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #avideo { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; background: #000; image-rendering: pixelated; }
+  #aside { font-size: 11px; font-weight: 300; line-height: 18px; letter-spacing: .14em; }
+  #aside h3 { margin-top: 15px; margin-bottom: 6px; }
+  #aside h3:first-child { margin-top: 0; }
+  #aside p { margin: 0; white-space: nowrap; }
+  #aside a { color: rgba(30,234,140,.88); text-decoration: none; }
+  #aside a:hover, #aside a:focus-visible { color: var(--g); outline: none; }
+  
+  /* the press list under the bio, and the "borrow" link whose letters tumble down toward it: the 3.5 site's Bio page, carried over */
+  #apress { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 80px 40px 120px; font-family: var(--mono); color: rgba(30,234,140,.62); }
+  #apress a { color: inherit; text-decoration: none; }
+  #atrail { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+  #atrail b { position: absolute; font: 400 14px/1 var(--mono); color: rgba(30,234,140,.92); text-shadow: 0 0 6px rgba(30,234,140,.55); animation: aDot 2.6s ease-in-out infinite alternate; }
+  #atrail b:nth-child(odd) { animation-duration: 3.1s; } #atrail b:nth-child(3n) { animation-duration: 2.2s; margin-left: 3px; } #atrail b:nth-child(4n+1) { margin-left: -2px; margin-top: 2px; } #atrail b:nth-child(5n+2) { margin-top: -3px; }
+  @keyframes aDot { from { opacity: .55; transform: translate(-1px,-4px); } to { opacity: 1; transform: translate(2px,5px); } }
+  #apress .bp-g { display: grid; grid-template-columns: minmax(0,1fr); padding: 34px 0 6px; }
+  #apress .bp-n + .bp-r { margin-top: 14px; }
+  #apress .bp-n { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 26px 0 4px; background: #1eea8c; color: #000; font: 700 20px/1 var(--mono); letter-spacing: -.02em; text-transform: uppercase; clip-path: polygon(0 0,100% 0,100% 58%,calc(100% - 16px) 100%,0 100%); }
+  #apress .bp-n b { display: flex; align-items: center; height: 38px; padding: 0 10px; background: #000; color: #1eea8c; font-size: 11px; letter-spacing: .1em; }
+  #apress .bp-n span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #apress .bp-n i { font-style: normal; font-weight: 300; font-size: 28px; letter-spacing: -.02em; }
+  #apress a.bp-n { color: #000; transition: background .2s; } #apress a.bp-n:hover { background: #b8ffe0; }
+  #apress .bp-o { margin: 0; padding: 10px 0 9px; font: 500 10px/1.6 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: rgba(30,234,140,.88); }
+  #apress .bp-r { display: block; height: 2px; background: linear-gradient(90deg,#1eea8c,#7dffcf,#36c8ff,#a06bff,#ff5fd2,#f6ff6b,#1eea8c,#1eea8c,#7dffcf) 0 0/300% 100%; animation: bpRun 5s linear infinite; }
+  @keyframes bpRun { to { background-position: 300% 0; } }
+  #apress .cp-press { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+  #apress .cp-press a { position: relative; display: block; padding: 13px 26px 12px 0; border-bottom: 1px solid rgba(30,234,140,.1); transition: border-color .2s; }
+  #apress .cp-press b { display: block; font: 500 10.5px/1.3 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: rgba(30,234,140,.92); margin-bottom: 5px; transition: text-shadow .25s, color .2s; }
+  #apress .cp-press span { display: block; font: 400 13px/1.45 var(--mono); color: rgba(30,234,140,.6); }
+  #apress .cp-press i { position: absolute; right: 2px; top: 13px; font-style: normal; color: rgba(30,234,140,.4); transition: transform .25s, color .2s; }
+  #apress .cp-press a:hover { border-color: rgba(30,234,140,.55); } #apress .cp-press a:hover b { color: var(--g); text-shadow: 0 0 8px rgba(30,234,140,.8); } #apress .cp-press a:hover i { color: var(--g); transform: translate(2px,-2px); }
+  #apress .cp-press a.more { display: none; } #apress .bp-g.open .cp-press a.more { display: block; }
+  #apress .cp-more { grid-column: 1; justify-self: start; margin: 14px 0 18px; padding: 9px 13px 8px; background: none; border: 1px solid rgba(30,234,140,.42); font: 500 10.5px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--g); cursor: pointer; transition: background .15s, color .15s, box-shadow .25s; }
+  #apress .cp-more:hover { background: var(--g); color: #04130c; box-shadow: 0 0 18px rgba(30,234,140,.55); }
+  a.afall { display: inline-block; white-space: nowrap; }
+  a.afall .fl { display: inline-block; white-space: pre; transform: translate(var(--x),var(--y)) rotate(var(--r)); animation: aFall 2.6s ease-in-out var(--d) infinite alternate; transition: transform .5s cubic-bezier(.3,.6,.3,1); }
+  a.afall:hover .fl { animation: none; transform: none; }
+  @keyframes aFall { from { transform: translate(var(--x),calc(var(--y) - 6px)) rotate(var(--r)); } to { transform: translate(var(--x),calc(var(--y) + 10px)) rotate(calc(var(--r) + var(--s,14deg))); } }
+  @media (prefers-reduced-motion: reduce) { a.afall .fl, #atrail b, #apress .bp-r { animation: none; } }
+  @media (max-width: 820px) { #apress { padding: 40px 18px 80px; } #apress .cp-press { grid-template-columns: 1fr; } #apress .bp-n { margin: 0 -18px; } a.afall .fl { animation: none; transform: none; } #atrail { display: none; } }
+  @media (max-width: 820px) { .awrap { grid-template-columns: 1fr; align-items: start; padding-top: 64px; } #abiocol { text-align: left; order: 2; } #aside { order: 3; } #aside p { white-space: normal; } }
+
+  /* project page */
+  #modal { position: fixed; inset: 0; z-index: 20; background: #000; color: #fff; overflow: auto; user-select: text; -webkit-user-select: text; touch-action: pan-x pan-y; }
+  #modal[hidden] { display: none; }
+  #mclose { position: fixed; top: 14px; right: 16px; z-index: 2; font: 600 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--g); background: rgba(5,10,8,.8); border: 1px solid rgba(30,234,140,.42); padding: 10px 13px 9px; cursor: pointer; transition: background .15s, color .15s; }
+  #mclose:hover { background: var(--g); color: #04130c; }
+  #mclose:focus-visible { outline: 2px solid var(--g); outline-offset: 3px; }
+  .mwrap { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(240px, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; padding: clamp(64px, 8vh, 96px) clamp(20px, 5vw, 72px) clamp(32px, 6vh, 72px); max-width: 1500px; margin: 0 auto; }
+  #mmedia { display: grid; gap: 22px; }
+  #mmedia figure { margin: 0; }
+  #mmedia img { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; object-position: left center; image-rendering: auto; }
+  #mmedia video { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; object-position: left center; }
+  #mmedia figure:not(:only-child) video { max-height: none; }
+  #mmedia figcaption { margin-top: 8px; font: 500 10px/1.3 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--gd); }
+  .mk { font: 500 10px/1.3 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--gd); }
+  #mtitle { margin: 14px 0 20px; font: 500 clamp(24px, 3vw, 42px)/1.08 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--g); text-wrap: balance; }
+  #mdesc { margin: 0 0 26px; font: 400 13px/1.65 var(--mono); letter-spacing: .01em; color: rgba(190,246,220,.86); max-width: 52ch; }
+  #mmeta { display: grid; grid-template-columns: auto 1fr; gap: 10px 22px; margin: 0; padding-top: 18px; border-top: 1px solid rgba(30,234,140,.3); font: 400 12px/1.5 var(--mono); color: rgba(190,246,220,.86); }
+  #mmeta dt { letter-spacing: .14em; text-transform: uppercase; font-size: 10px; font-weight: 500; color: var(--gd); padding-top: 2px; }
+  #mmeta dd { margin: 0; white-space: pre-line; line-height: 1.45; }
+  /*PGCSS-BEGIN project page styles (tools/pages_build.py) */
+  #mmedia .embed { position: relative; aspect-ratio: 16 / 9; max-height: 78vh; background: #0b0b0b; }
+  #mmedia .embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  /* a full project page: the text column runs long, so it starts at the top and the film stays in view beside it */
+  #modal.long .mwrap { align-items: start; }
+  #mmeta[hidden] { display: none; }
+  @media (min-width: 821px) { #modal.stick #mmedia { position: sticky; top: clamp(64px, 8vh, 96px); } }
+  .mk a { color: var(--g); text-decoration: none; border-bottom: 1px solid rgba(30,234,140,.35); }
+  .mk a:hover, .mk a:focus-visible { border-bottom-color: var(--g); background: rgba(30,234,140,.12); outline: none; }
+  /* rows folded away stay away: a clipped line sets its own display, which would otherwise beat the hidden attribute */
+  #mpage [hidden] { display: none !important; }
+  #mpage { font: 400 12px/1.6 var(--mono); letter-spacing: .01em; color: rgba(190,246,220,.86); }
+  #mpage p { margin: 0 0 14px; max-width: 56ch; }
+  #mpage .mline { margin: -8px 0 16px; font-size: 10px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--gd); }
+  #mpage .mlog { font-size: 14px; line-height: 1.55; color: #eafff5; }
+  #mpage .mnote { font-style: italic; color: var(--gd); }
+  #mpage .mo { margin-right: 6px; font-size: 10px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--gd); }
+  #mpage h3 { margin: 26px 0 12px; padding-top: 16px; border-top: 1px solid rgba(30,234,140,.3); font: 500 10px/1.3 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--g); }
+  #mpage h4 { margin: 20px 0 8px; font: 500 12px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #eafff5; }
+  #mpage ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 60ch; }
+  #mpage li { line-height: 1.45; }
+  #mpage li.mhl { color: #f1fff8; text-shadow: 0 0 14px rgba(30,234,140,.55); }
+  #mpage a { color: var(--g); text-decoration: none; border-bottom: 1px solid rgba(30,234,140,.35); }
+  #mpage a:hover, #mpage a:focus-visible { border-bottom-color: var(--g); background: rgba(30,234,140,.12); outline: none; }
+  #mpage .mlinks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  #mpage dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0 0 14px; max-width: 60ch; }
+  #mpage dt { padding-top: 2px; font-size: 9.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--gd); }
+  #mpage dd { margin: 0; font-size: 11px; line-height: 1.45; }
+  #mpage [role=button] { cursor: pointer; }
+  #mpage .clip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #mpage [role=button]:focus-visible { outline: 1px solid var(--g); outline-offset: 2px; }
+  #mpage .mall { margin-top: 10px; font: 500 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--g); background: none; border: 1px solid rgba(30,234,140,.42); padding: 8px 11px 7px; cursor: pointer; }
+  #mpage .mall:hover { background: var(--g); color: #04130c; }
+  /*PGCSS-END*/
+  @media (max-width: 820px) { .mwrap { grid-template-columns: 1fr; align-items: start; } #mmedia video, #mmedia img { max-height: 56vh; } }
+
+body{background:#050a08}
+#catpanel{position:relative;width:min(1120px,100%);height:100%;margin:0 auto;border:none;box-shadow:none;animation:none}
+#cathead{padding-top:max(env(safe-area-inset-top),16px)}
+#catcount{display:none}
+#catbody{padding-bottom:10vh}
+#catclose{flex-shrink:0}
+@media(max-width:540px){#cathead{gap:8px}#catlabel{font-size:11px;letter-spacing:.04em}#catmail,#catclose{font-size:10px;padding-inline:7px}}
+</style><link rel="stylesheet" href="/calebslain.comv4/secretgallerylab3/portfolio/layout.css?v=63">
+<script src="/calebslain.comv4/secretgallerylab3/portfolio/projects.js?v=101"></script>
+</head>
+<body>
+<div id="cat" role="dialog" aria-modal="true" aria-label="Portfolio view" hidden>
+  <div id="catpanel">
+    <div id="cathead">
+      <div id="catlabel"><span>Portfolio view</span><span id="catcount"></span></div>
+      <a id="catmail" href="mailto:yo@calebslain.com" title="yo@calebslain.com">
+        <svg width="17" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" aria-hidden="true"><rect x=".8" y="1.2" width="16.4" height="11.6" rx="1.2"/><path d="M1.2 2.1 9 8l7.8-5.9"/></svg>
+        <span>Email me</span>
+      </a>
+      <button id="catclose" type="button" aria-label="Close the portfolio and return to the gallery">Close</button>
+    </div>
+    <div id="catbody"></div>
+  </div>
+</div>
+<div id="about" role="dialog" aria-modal="true" aria-label="About Caleb Slain" hidden>
+  <button id="aclose" type="button" aria-label="Close and return to the train">Close</button>
+  <div class="awrap">
+    <div id="abiocol"><h3>Bio</h3><ul id="abio"></ul></div>
+    <div id="amid"><video id="avideo" muted loop playsinline aria-label="The portrait from behind the bar: a dithered black-and-white loop"></video>
+      <nav id="alinks" aria-label="Contact">
+        <a href="mailto:yo@calebslain.com" aria-label="Email" title="Email"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M3.5 7l8.5 6.5L20.5 7"/></svg></a>
+        <a href="https://www.instagram.com/calebslain/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.6" cy="7.4" r=".6"/></svg></a>
+        <a href="https://vimeo.com/calebslain" target="_blank" rel="noopener" aria-label="Vimeo" title="Vimeo"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg></a>
+        <a href="https://x.com/calebslain" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24"><path d="M5.5 5l13 14M18.5 5l-13 14"/></svg></a>
+      </nav></div>
+    <div id="aside"></div>
+  </div>
+  <section id="apress" aria-label="Press"></section>
+</div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle" hidden>
+  <button id="mclose" type="button" aria-label="Close and return to the gallery">Close</button>
+  <div class="mwrap">
+    <div id="mmedia"></div>
+    <div class="mtext">
+      <div class="mk" id="mclient"></div>
+      <h2 id="mtitle"></h2>
+      <p id="mdesc" hidden></p>
+      <dl id="mmeta"></dl>
+      <div id="mpage"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const De=id=>document.getElementById(id);
+var ul={clip:"media/films/about.mp4",bio:["3rd child of 9","Homeschooled at 10","iMovie at 11","Paperboy at 12","Skateboarder at 13","Guitarist at 14","Stage actor at 15","Sponsored gamer at 16","Theater director at 17","Film school at 18","Dropped out at 18","Short films at 19","Short docs at 20","biG tiMe fiLm fEsTs at 21","Global ads at 22","LA transplant at 23","Feature doc at 24","Flowstate app at 25","Virtual reality at 26","Oscar-qualified at 27","Scriptscriptscripts at 28","Pilot script at 29","PRIVATE citizen at 30"],email:"yo@calebslain.com",sections:[["Management",["Free agent."]],["Commercial reps",[["US: ","friendsandfamily.tv","https://friendsandfamily.tv"],["JAPAN: ","tobogganz.com","https://tobogganz.com"]]],["The paintings on the train",["Each is credited to its painter.","Write me if you want yours removed."]],["Press",["Haven\u2019t formed an opinion?",["","here are a few you can borrow.","#press"]]]],notable:["TIME","Variety","Rolling Stone","The Atlantic","NPR Fresh Air","Reuters","Business Insider","USA Today","Deadline","Entertainment Weekly","The Verge","Sundance","Tribeca","HuffPost","Slate","IndieWire","Mashable","Complex","Meta (Oculus)","Gawker","/Film","Lifehacker UK","Mirror UK","Metro UK","Bustle","Montreal Gazette","Short of the Week","No Film School","Directors Notes","MovieMaker","CinemaBlend","Austin Film Festival","Film School Rejects","The Film Stage","FirstShowing.net","Letterboxd","MetaFilter","Laughing Squid","VRScout","shots","LBB Online","Booooooom TV","1.4","Neowin"],press:[["Marshall From Detroit","/marshall/",[["Variety","Watch the Trailer for Felix & Paul Studios' New Eminem VR Doc 'Marshall From Detroit'","https://variety.com/2019/digital/news/eminem-marshall-from-detroit-trailer-1203113703/"],["Rolling Stone","Watch Eminem Tour Hometown in VR Film 'Marshall From Detroit'","https://www.rollingstone.com/music/music-news/eminem-virtual-reality-film-marshall-from-detroit-797315/"],["Deadline","Eminem's VR 'Marshall From Detroit' Sundance Title Hits Streets","https://deadline.com/2019/02/eminem-marshall-from-detroit-sundanc-release-date-1202561229/"],["Complex","'Marshall From Detroit' VR Doc Trailer Shows the City Through Eminem's Eyes","https://www.complex.com/music/a/cmplxtara-mahadevan/marshall-from-detroit-vr-doc-trailer-shows-the-city-through-eminem-eyes"],["Montreal Gazette","Dunlevy at Sundance: Felix and Paul join Eminem on VR ride through Detroit","https://montrealgazette.com/entertainment-life/dunlevy-sundance-felix-paul-join-eminem-on-virtual-reality-ride-through-detroit/"],["Meta (Oculus)","On the Move with Eminem: 'Marshall from Detroit' from Felix & Paul Studios Now Available","https://www.meta.com/blog/on-the-move-with-eminem-marshall-from-detroit-from-felix-and-paul-studios-now-available/"],["VRScout","Experiencing Detroit Through The Eyes Of Eminem","https://vrscout.com/news/marshall-from-detroit-vr"],["IONCINEMA","Interview: Caleb Slain, Marshall from Detroit (VR Documentary)","https://www.ioncinema.com/interviews/interview-caleb-slain-marshall-from-detroit-vr-documentary"],["YouTube","Sundance 2019 Interview","https://www.youtube.com/watch?v=FQxVFzyUffU"]]],["enough.","/enough/",[["Reuters","Music, marching and now a movie: How a young Black artist is pushing for justice in America","https://www.reuters.com/article/us-usa-race-film-idUSKBN2A91BM/"],["Film Shortage","Top 10 Short Films of 2021 (enough. at #1)","https://filmshortage.com/top-10-short-films-of-2021/"],["1.4","Good Enough: An Interview with Caleb Slain","https://onepointfour.co/2021/05/06/good-enough"],["Directors Notes","Enough by Caleb Slain // Music Video (interview)","https://directorsnotes.com/2021/02/26/caleb-slain-enough/"],["shots","Nathan Nzanga: now and then","https://magazine.shots.net/news/view/nathan-nzanga-now-and-then"],["LBB Online","Powerful Short Film Showcases Gen Z Craft and the Struggles of One Black Teen Coming of Age in America","https://lbbonline.com/news/powerful-short-film-showcases-gen-z-craft-and-the-struggles-of-one-black-teen-coming-of-age-in-america"],["Booooooom TV","enough. by Caleb Slain","https://tv.booooooom.com/2021/02/03/enough-caleb-slain/"],["FirstShowing.net","Watch: 'Enough' Short Film, A Hip-Hop Odyssey Spanning 10 Years","https://www.firstshowing.net/2021/watch-enough-short-film-a-hip-hop-odyssey-spanning-10-years/"],["David Reviews","enough. review","http://bit.ly/EnoughDavid"],["Reel360","'enough.' Showcases Gen Z, a Black Teen's Struggle","https://reel360.com/article/enough-showcases-gen-z-a-black-teens-struggle/"],["Beyond The Short","\"Enough.\" By Nathan Nzanga","https://www.beyondtheshort.com/music/enough-nathan-nzanga"],["adRuby","\"enough\" capture a young man's loss of innocence","https://www.adruby.com/unknown/enough-capture-young-mans-loss-innocence"],["Musings of a Streaming Junkie","Interview: Director Caleb Slain and Star Nathan Nzanga Talk Their New Short 'Enough' and Making Authentic Art","https://musingsofastreamingjunkie.com/2021/07/01/interview-director-caleb-slain-and-star-nathan-nzanga-talk-their-new-short-enough-and-making-authentic-art/"]]],["P.S. Hoffman","/hoffman/",[["TIME","Philip Seymour Hoffman's best performances (video)","https://time.com/12994/philip-seymour-hoffman-best-performances-video/"],["NPR Fresh Air","This fantastic and moving tribute to Philip Seymour Hoffman","https://nprfreshair.tumblr.com/post/78776511858/this-fantastic-and-moving-tribute-to-philip"],["Entertainment Weekly","Philip Seymour Hoffman supercut","https://ew.com/article/2014/03/04/philip-seymour-hoffman-supercut/"],["USA Today","P.S. Hoffman coverage","http://usat.ly/1cpdQpn"],["Slate","P.S. Hoffman coverage","http://slate.me/1q3UGbO"],["IndieWire","Watch: Emotional and Epic 22-Minute Video Tribute to the Genius of Philip Seymour Hoffman","https://www.indiewire.com/2015/02/watch-emotional-and-epic-22-minute-video-tribute-to-the-genius-of-philip-seymour-hoffman-267562/"],["IndieWire (2)","P.S. Hoffman coverage","http://bit.ly/NUVhh7"],["Mashable","P.S. Hoffman coverage","http://on.mash.to/1q8Mbwn"],["/Film","Philip Seymour Hoffman video tribute","https://www.slashfilm.com/530644/philip-seymour-hoffman-video-tribute/"],["Gawker","P.S. Hoffman coverage","http://bit.ly/1kvJNPe"],["The Film Stage","Watch: Take a Journey Through the Work of Philip Seymour Hoffman in Touching 20-Minute Tribute","https://thefilmstage.com/watch-take-a-journey-through-the-work-of-philip-seymour-hoffman-in-touching-20-minute-tribute/"],["Film School Rejects","Reflecting on Philip Seymour Hoffman's Enduring Legacy Four Years After His Death","https://filmschoolrejects.com/reflecting-philip-seymour-hoffmans-enduring-legacy-four-years-death/"],["Laughing Squid","P.S. Hoffman, A Tribute Featuring Scenes From Every Film Philip Seymour Hoffman Has Ever Done","https://laughingsquid.com/p-s-hoffman-a-tribute-a-short-film-featuring-scenes-from-every-film-philip-seymour-hoffman-has-ever-done/"],["Bustle","P.S. Hoffman coverage","http://bit.ly/1oJd2LK"],["Mirror UK","P.S. Hoffman coverage","http://bit.ly/1k10rDx"],["Metro UK","P.S. Hoffman coverage","http://bit.ly/1n1bYr6"],["International Business Times UK","Philip Seymour Hoffman: Caleb Slain's 20-Minute Tribute Video Hits the Web","https://www.ibtimes.co.uk/philip-seymour-hoffman-caleb-slains-20-minute-tribute-video-hits-web-1439121"],["BroadwayWorld","P.S. Hoffman coverage","http://bit.ly/1ngQyGF"],["Irish Mirror","P.S. Hoffman coverage","http://bit.ly/1gWZFVv"],["Devour","P.S. Hoffman coverage","http://bit.ly/1gbgoCD"],["FilmDrunk","P.S. Hoffman coverage","http://bit.ly/1lx8lYp"],["Cigarettes & Red Vines","P.S. Hoffman coverage","http://bit.ly/1gZyYPR"],["Daily Life","P.S. Hoffman coverage","http://bit.ly/1gWTHDP"],["iWatchStuff","P.S. Hoffman coverage","http://bit.ly/1gPsWBb"],["Zee News","P.S. Hoffman coverage","http://bit.ly/1cRhLpq"],["The Epoch Times","P.S. Hoffman coverage","http://bit.ly/1f8a56M"]]],["Demon","/demon/",[["Short of the Week","Demon","https://www.shortoftheweek.com/2018/10/31/demon/"],["Short of the Week","Best Genre Film of 2019 (Short of the Week Awards)","https://www.shortoftheweek.com/news/2019-short-week-awards/"],["Directors Notes","A Moonlight Lit Short Film by Caleb Slain","https://directorsnotes.com/2018/10/31/demon/"],["Sports Video Group","Panasonic VariCam 35 Tabbed for Production of 'Demon'","https://www.sportsvideo.org/2018/08/15/panasonic-varicam-35-tabbed-for-production-of-demon/"],["GR|MAG","West Michigan Filmmakers Head to Austin Film Festival","https://www.grmag.com/2017/10/27/west-michigan-filmmakers-head-austin-film-festival/"]]],["Free Pie","/freepie/",[["Tribeca","Sharon's Shorts: 'Free Pie' by Caleb Slain","https://tribecafilm.com/news/sharon-s-shorts-free-pie-by-caleb-slain-1-12"],["Short of the Week","Free Pie","https://www.shortoftheweek.com/2013/03/28/free-pie/"],["MetaFilter","Death is always a mistake","https://www.metafilter.com/126443/Death-is-always-a-mistake"],["GeekTyrant","FREE PIE: Captivating Dark Comedy Short Film","https://geektyrant.com/news/2013/4/1/free-pie-captivating-dark-comedy-short-film.html"],["The Awesomer","Free Pie","https://theawesomer.com/free-pie/225726/"],["FilmoFilia","Dark Comedy FREE PIE Short Film","https://www.filmofilia.com/?p=144883"],["Kuriositas","Free Pie","https://www.kuriositas.com/2013/03/free-pie.html"]]],["Frequencies","/frequencies/",[["CinemaBlend","5 Fascinating Things We Learned From The League Of Legends Documentary's Director","https://www.cinemablend.com/games/5-Fascinating-Things-We-Learned-From-League-Legends-Documentary-Director-70154.html"],["Laughing Squid","'Frequencies', A 45-Minute Documentary About the Music Creation Process for 'League of Legends'","https://laughingsquid.com/frequencies-a-45-minute-documentary-about-the-music-creation-process-for-the-video-game-league-of-legends/"],["Letterboxd","Frequencies: The Music of League of Legends (2015)","https://letterboxd.com/film/frequencies-the-music-of-league-of-legends/"],["Contently","How a Video Game Company Gained Ground with Documentary Filmmaking","https://contently.com/2015/03/16/how-a-video-game-company-gained-ground-with-documentary-filmmaking/"],["Trust Collective","Eskimo Director Caleb Slain Spotlights the Music of League of Legends with Acclaimed Documentary Frequencies","https://www.trustcollective.com/?p=22535"]]],["Microsoft Surface","/surface/",[["Business Insider","Microsoft Snubs Ad Agencies in Favor of This 22-Year-Old for Surface Tablet Launch Video","https://www.businessinsider.com/microsoft-snubs-ad-agencies-in-favor-of-this-22-year-old-for-surface-tablet-launch-video-2012-7"],["Business Insider","Microsoft Made A Super Epic, Slightly Crazy, Wildly Overwrought Techno-Industrial Video To Introduce The Surface 2","https://www.businessinsider.in/Microsoft-Made-A-Super-Epic-Slightly-Crazy-Wildly-Overwrought-Techno-Industrial-Video-To-Introduce-The-Surface-2/articleshow/22954069.cms"],["HuffPost","Caleb Slain Creates Promotional Video For New Windows Tablet, Surface","https://www.huffpost.com/entry/caleb-slain-creates-promo-video-for-surface_n_1662521"],["MLive","Meet the Grand Rapids man behind viral 'tech porn' ad for Microsoft's Surface","https://www.mlive.com/news/grand-rapids/2012/07/meet_the_grand_rapids_man_behi.html"],["Neowin","Microsoft's 'Meet the new Surface' video is classical, drops the dubstep","https://www.neowin.net/news/microsofts-meet-the-new-surface-video-is-classical-drops-the-dubstep"],["Rapid Growth","Grand Rapids native creates viral ad","https://www.rapidgrowthmedia.com/inthenews/07122012techporn.aspx"]]],["Flowstate","/flowstate-app/",[["The Verge","Flowstate writing app deletes everything","https://www.theverge.com/2016/1/28/10853534/flowstate-writing-app-mac-ios-delete-everything"],["HuffPost","Got Writer's Block? Get Flowstate","https://www.huffpost.com/entry/got-writers-block-get-flo_b_9128694"],["Mashable","Flowstate writing app","https://mashable.com/2016/02/02/flowstate-writing-app/"],["Lifehacker UK","Flowstate sets your words to self-destruct if you stop typing","http://www.lifehacker.co.uk/2016/03/18/flowstate-sets-your-words-to-self-destruct-if-you-stop-typing"],["Bustle","This App Erases Your Work If You Stop Writing For 5 Seconds","https://www.bustle.com/articles/139786-this-app-erases-your-work-if-you-stop-writing-for-5-seconds-which-isnt-stressful-at"],["No Film School","You Have Exactly Five Seconds: Writing App Flowstate Deletes Everything You Just Wrote","https://nofilmschool.com/2016/02/you-have-exactly-five-seconds-writing-app-flowstate-deletes-everything-you-just-wrote"],["Vox Magazine","Flowstate, the writing app that deletes your work","http://www.voxmagazine.com/news/science/flowstate-the-writing-app-that-deletes-your-work/article_11e9da5a-d60d-11e5-84f0-2f799bb3458d.html"]]],["Juggle & Cut","/jugglecut/",[["The Atlantic","'I Want to Make Stuff: That's All That Matters' (Juggle & Cut)","https://www.theatlantic.com/video/2013/05/i-want-to-make-stuff-thats-all-that-matters/466065/"],["Short of the Week","Juggle & Cut","https://www.shortoftheweek.com/2013/04/29/juggle-cut/"],["Beer Forum (The Brewing Network)","Beer Forum: Juggle & Cut","https://www.thebrewingnetwork.com/forum/viewtopic.php?t=30456"]]],["Lexus Next Chapter","/lexus-nextchapter/",[["1.4","Six of the best creative commercials (Lexus, Next Chapter)","https://onepointfour.co/2022/05/10/six-of-the-best-creative-commercials-56"]]],["Personal press",null,[["1.4","Interview","https://onepointfour.co/2021/05/06/good-enough"],["Directors Notes","Interview","https://directorsnotes.com/2021/02/26/caleb-slain-enough/"],["Sundance","2019 Interview","https://www.youtube.com/watch?v=FQxVFzyUffU"],["MovieMaker","Austin Film Festival's 25 Screenwriters to Watch","https://www.moviemaker.com/archives/moviemaking/screenwriting/austin-film-festival-25-screenwriters-to-watch-in-2018"],["CinemaBlend","Interview, 2015","https://www.cinemablend.com/games/5-Fascinating-Things-We-Learned-From-League-Legends-Documentary-Director-70154.html"],["Austin Film Festival","SW2W: Caleb Slain","https://austinfilmfestival.com/blog/sw2w-caleb-slain/"],["IONCINEMA","Working with Eminem Interview","https://www.ioncinema.com/interviews/interview-caleb-slain-marshall-from-detroit-vr-documentary"],["The Rapidian","Filmmaker Caleb Slain wants you to support UICA","https://therapidian.org/filmmaker-caleb-slain-wants-you-support-uica"],["The Exploring Diaries","Modern Cinematic Renaissance: Caleb Slain","https://exploringdiaries.wordpress.com/2015/06/14/modern-cinematic-renaissance-caleb-slain/"],["Business Insider","Microsoft Snubs Ad Agencies in Favor of This 22-Year-Old for Surface Tablet Launch Video","https://www.businessinsider.com/microsoft-snubs-ad-agencies-in-favor-of-this-22-year-old-for-surface-tablet-launch-video-2012-7"]]]]};
+var RM={about:!0,title:"About Caleb Slain"},Sl=!1;{let i=(s,o)=>Object.assign(document.createElement(s),{textContent:o}),e=De("abio");for(let s of ul.bio)e.append(i("li",s));let t=De("aside"),n=i("a",ul.email);n.href="mailto:"+ul.email,t.append(i("h3","Contact"),n);for(let[s,o]of ul.sections){t.append(i("h3",s));for(let a of o){if(typeof a=="string"){t.append(i("p",a));continue}let p=i("p",a[0]),l=i("a",a[1]);l.href=a[2];if(a[2]==="#press"){/* the letters of the link tumble down toward the press list, each lower and more tilted than the last; every "r" stays upright and the last word keeps small tilts, so "borrow" reads. Hovering lines them up again. From the 3.5 site's Bio page. */let tx=a[1],N=tx.length,w=tx.replace(/\W+$/,"").lastIndexOf(" ")+1,yw=0;l.textContent="",l.className="afall",l.setAttribute("aria-label",tx);for(let q=0;q<N;q++){let f=q/Math.max(1,N-1),r=Math.round((q*37%23-11)*Math.pow(f,1.5)*7),y=Math.pow(f,2.4)*230;q>=w&&(r=Math.max(-12,Math.min(12,r)));q>w?y=yw+(y-yw)*.6:yw=y;let c=i("span",tx[q]);c.className="fl",c.style.cssText="--y:"+Math.round(y)+"px;--x:"+Math.round(Math.sin(q*.45)*Math.pow(f,2)*14)+"px;--r:"+(tx[q]==="r"?0:r)+"deg;"+(tx[q]==="r"?"--s:0deg;":"")+"--d:"+(q*.09).toFixed(2)+"s",l.append(c)}l.addEventListener("click",e=>{e.preventDefault(),De("apress").scrollIntoView({behavior:"smooth"})})}else l.target="_blank",l.rel="noopener";p.append(l),t.append(p)}}
+/* the press list: personal coverage first (slab 00), then each project's press on its own numbered slab. Four articles show; a button opens the rest. The line under a slab names the well-known outlets waiting behind that button. */
+{let sec=De("apress"),M=4,gi=0,pad=v=>(v<10?"0":"")+v,G=ul.press.filter(g=>!g[1]).concat(ul.press.filter(g=>g[1]));for(let g of G){let it=g[2];if(!it.length)continue;let sn={},ou=[],len=0,full=0;it.forEach((x,k)=>{let o=x[0].replace(/ \(\d+\)$/,"");if(k<M){sn[o]=1;return}if(full||sn[o]||ul.notable.indexOf(o)<0)return;sn[o]=1;if(len+o.length+3>72){full=1;return}ou.push(o),len+=o.length+3});g[1]&&gi++;let box=i("div"),slab=i(g[1]?"a":"div");box.className="bp-g",slab.className="bp-n",g[1]&&(slab.href=window.CalebProjects.permalink(g[1].split("/")[1]),slab.target="_blank",slab.rel="noopener"),slab.append(i("b",pad(g[1]?gi:0)),i("span",g[0]),i("i",pad(it.length))),box.append(slab);if(ou.length){let o=i("p",ou.join(" · "));o.className="bp-o",box.append(o)}let rule=i("em");rule.className="bp-r",box.append(rule);let list=i("div");list.className="cp-press";it.forEach((x,j)=>{let l=i("a");l.href=x[2],l.target="_blank",l.rel="noopener",j>=M&&(l.className="more"),l.append(i("b",x[0]),i("span",x[1]),i("i","↗")),list.append(l)});box.append(list);if(it.length>M){let b=i("button",it.length-M+" more +");b.className="cp-more",b.type="button",b.addEventListener("click",()=>{box.classList.add("open"),b.remove()}),box.append(b)}sec.append(box)}}}
+/* a dotted trail falls from the end of "borrow." down to the first press slab. Drawn each time the page opens or the window changes size. In a narrow window the falling letters are pulled back so they do not run past the right edge. */
+function __atrail(){let ab=De("about"),a=ab.querySelector("a.afall"),sec=De("apress"),old=De("atrail");old&&old.remove();if(!a||ab.hidden)return;let fl=a.querySelectorAll(".fl"),n=fl.length,m=0;for(let k=0;k<n;k++)fl[k].csx==null&&(fl[k].csx=parseFloat(fl[k].style.getPropertyValue("--x"))||0),fl[k].style.setProperty("--x",fl[k].csx+"px");for(let k=0;k<n;k++){let b=fl[k].getBoundingClientRect();b.width&&b.right>m&&(m=b.right)}let o=m-(ab.clientWidth-14);if(o>0)for(let k=0;k<n;k++)fl[k].style.setProperty("--x",Math.round(fl[k].csx-o*k/Math.max(1,n-1))+"px");let last=fl[n-1],hd=sec.querySelector(".bp-n");if(!last||!hd)return;let p=last.getBoundingClientRect(),q=hd.getBoundingClientRect(),r=sec.getBoundingClientRect();if(!p.width&&!p.height)return;let x0=p.left+p.width/2-r.left,y0=p.bottom-22-r.top,x1=Math.min(q.right,ab.clientWidth-18)-4-r.left,y1=q.top-12-r.top;if(y1-y0<40)return;let cx=x0+18,cy=y0+(y1-y0)*.5,L=0,px=x0,py=y0,pts=[[x0,y0,0]];for(let k=1;k<=200;k++){let t=k/200,x=(1-t)*(1-t)*x0+2*(1-t)*t*cx+t*t*x1,y=(1-t)*(1-t)*y0+2*(1-t)*t*cy+t*t*y1;L+=Math.hypot(x-px,y-py),px=x,py=y,pts.push([x,y,L])}let N=Math.max(3,Math.min(60,Math.round(L/30))),c=document.createElement("div"),j=1;c.id="atrail",c.setAttribute("aria-hidden","true");for(let k=1;k<=N;k++){let d=L*k/(N+1);for(;j<pts.length-1&&pts[j][2]<d;)j++;let b=document.createElement("b");b.textContent=".",b.style.cssText="left:"+Math.round(pts[j][0])+"px;top:"+Math.round(pts[j][1])+"px;animation-delay:"+(k*.07).toFixed(2)+"s",c.append(b)}sec.append(c)}{let tt=0;window.addEventListener("resize",()=>{clearTimeout(tt),tt=setTimeout(__atrail,200)})}
+const site=window.CalebProjects;
+const params=()=>new URLSearchParams(location.search);
+const start=De("catclose"), catalog=De("cat"), modal=De("modal"), about=De("about");
+start.textContent="Gallery ↗";start.setAttribute("aria-label","Enter the gallery");
+start.onclick=()=>location.assign("/calebslain.comv4/secretgallerylab3/gallery/");
+De('catlabel').firstElementChild.textContent='Caleb Slain';
+De('aclose').setAttribute('aria-label','Return to portfolio');
+De('mclose').setAttribute('aria-label','Return to portfolio');
+let lastSection='',returnScroll=0;
+function go(url){
+ if(!catalog.hidden)returnScroll=De('catpanel').scrollTop;
+ history.pushState({portfolio:true},'',url);render();
+}
+function openProject(key){go(site.permalink(site.pages[key].slug))}
+function section(s){go('/calebslain.comv4/secretgallerylab3/portfolio/?section='+s)}
+function back(){
+ if(history.state?.portfolio){history.back();return}
+ history.replaceState(null,'','/calebslain.comv4/secretgallerylab3/portfolio/?section='+lastSection);render();
+}
+function render(){
+ const q=params(),slug=q.get('project'),key=site.fromSlug(slug),pg=site.pages[key];
+ const bio=q.get('view')==='bio';
+ const s=pg?.section||(Object.hasOwn(site.groups,q.get('section'))?q.get('section'):lastSection||'film');
+ if(s!==lastSection)returnScroll=0;
+ lastSection=s;
+ catalog.hidden=!!pg||bio;
+ if(catalog.hidden)for(const v of catalog.querySelectorAll('video'))v.pause();
+ if(!modal.hidden){site.stop();modal.hidden=true}
+ if(!about.hidden){De('avideo').pause();about.hidden=true;Sl=false}
+ document.title=(pg?.t||(bio?'Bio':site.groups[s]))+' · Caleb Slain';
+ if(pg){site.show(key,{slug,open:openProject,all:section});return}
+ if(bio){
+  const v=De('avideo');if(!v.src)v.src=ul.clip;
+  about.hidden=false;Sl=true;about.scrollTop=0;v.play()?.catch(()=>{});
+  De('aclose').focus();requestAnimationFrame(__atrail);
+  return;
+ }
+ site.tab(site.groups[s]);De('catpanel').scrollTop=returnScroll;
+}
+site.mount({open:openProject,bio:()=>go('/calebslain.comv4/secretgallerylab3/portfolio/?view=bio'),choose:section});
+De('aclose').onclick=De('mclose').onclick=back;
+window.addEventListener('popstate',render);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&catalog.hidden)back()});
+render();
+
+</script></body></html>

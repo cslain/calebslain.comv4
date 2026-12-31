@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caleb Slain · Gallery</title>
+<style>body{background:#050a08;color:#1eea8c;font:14px monospace;display:grid;place-items:center;height:100dvh;margin:0;letter-spacing:.14em}</style></head>
+<body>CALEB SLAIN
+<script>
+// Normal entry. No recording, session reset, trial overlay or forced bench position.
+const input=new URLSearchParams(location.search);
+const q=new URLSearchParams({full:1,v:4,outside:'lake',rain:1,batchCar:1,staged:1,solo:1,woodGlow:1,trial:1,doorReady:1,portrait:1,focusFilms:1,pace:1,portal:1,batchTrain:1,stream:1,bake:1,rev:'lab101',loops:'clips'});
+if(input.get('fps')!=='0')q.set('fps','1');
+if(input.get('fresh')==='1')q.set('fresh','1');
+if(['restore','night54'].includes(input.get('lighting')))q.set('lighting',input.get('lighting'));
+// Old review URLs use the same individual clips as a new walk.
+if(input.get('compare')==='1'&&['clips','half','full'].includes(input.get('loops'))){
+  q.set('compare','1');q.set('loops',input.get('loops'));
+  if(['room','split'].includes(input.get('pack')))q.set('pack',input.get('pack'));
+}
+if(['hallgate','whitegate','wash','outcrop','linen','documentary','jc','detroit','old','arch','lexus','doorway','ford-room','surface','uniqlo','nikon','curtains','r34','enough','hall','pendulum','pyramid','train','white','traindoor','gallery','forza','ford','boarding','campfire','tree','cabinet','entrance','waterworks','projector','ancient','closet','south','cabin','demon','truck','lantern'].includes(input.get('at')))q.set('at',input.get('at'));
+// Explicit sight review only. Ordinary desert visits start at the barrel.
+if(q.get('at')==='truck'&&input.get('sight')==='quill')q.set('sight','quill');
+if(['linen','curtains','enough'].includes(q.get('at'))&&input.get('projector')==='1')q.set('projector','1');
+if(['linen','white','train','curtains','enough'].includes(q.get('at'))&&input.get('cine')==='1')q.set('cine','1');
+if(['pass','doors','cover','room','lights','curtains','tree','white'].includes(input.get('tune')))q.set('tune',input.get('tune'));
+if(['carriage','atelier','tambour','library','salon'].includes(input.get('entry')))q.set('entry',input.get('entry'));
+if(['tower','aisle','glass'].includes(input.get('archive')))q.set('archive',input.get('archive'));
+if(input.get('sculptures')==='awake')q.set('sculptures','awake');
+if(input.get('at')==='piano'){q.set('at','train');q.set('seat','1');q.set('room','carriage')}
+if(['cabinet','entrance','closet'].includes(input.get('at'))&&input.get('exhibit')==='1')q.set('exhibit','1');
+if(input.has('project')||input.has('section')||input.get('view')==='portfolio')location.replace('/calebslain.comv4/secretgallerylab3/portfolio/?'+input);
+else location.replace('/calebslain.comv4/secretgallerylab3/lab/?'+q);
+</script></body></html>

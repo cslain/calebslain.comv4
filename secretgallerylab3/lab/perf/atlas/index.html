@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lexus wall | Gallery Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#131615;color:#f1f0e8;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;--dim:#afb6b1;--mint:#bcdfcc}
+body{max-width:1280px;margin:auto;padding:clamp(16px,4vw,60px)}
+header,.controls,.modes,.stats{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:28px}
+h1{font:normal clamp(30px,4vw,55px)/1 Georgia,serif;letter-spacing:-.035em;margin:0}
+button{cursor:pointer;font:inherit;color:inherit;background:none;border:1px solid #58615c;padding:9px 15px;border-radius:3px}
+button[aria-pressed=true]{color:#131615;background:var(--mint);border-color:var(--mint)}
+button:hover{border-color:var(--mint)}
+button:disabled{opacity:.5;cursor:default}
+.modes{gap:6px}
+canvas{width:100%;display:block}
+.wall{background:#242925;padding:clamp(12px,3vw,36px) clamp(8px,1vw,16px);border-radius:3px}
+.controls{margin-top:15px}
+#play{width:80px}
+input{accent-color:var(--mint);flex:1;min-width:0;height:30px}
+output{font:13px monospace;color:var(--dim);white-space:nowrap}
+p{max-width:760px;color:var(--dim);margin:12px 0}
+.stats{margin-top:22px;gap:28px;border-top:1px solid #3b453f;padding-top:18px;flex-wrap:wrap}
+strong{font-variant-numeric:tabular-nums;font-weight:500;color:var(--mint)}
+#status{color:#efd79a}
+#status:empty{display:none}
+@media(max-width:650px){.stats{font-size:13px;gap:10px 18px}.modes{width:100%}.modes button{flex:1;padding:9px 3px;font-size:14px}.wall{padding:8px}body{padding:16px}}
+</style>
+<a href="/calebslain.comv4/secretgallerylab3/" style="display:inline-block;padding:4px 0 18px;color:#bcdfcc;font-size:1rem">Back to Gallery Lab</a><header><h1>Lexus wall</h1><div class="modes" aria-label="Playback mode">
+<button id="matched" aria-pressed="false">Three clips</button><button id="atlas" aria-pressed="true">One atlas</button>
+</div></header>
+<div class="wall"><canvas id="screen" aria-label="LC 500, RZ and RX screens"></canvas></div>
+<div class="controls"><button disabled id="play">Play</button><input id="frame" type="range" min="0" max="115" value="0" aria-label="Preview frame" disabled><output id="clock">1 / 116</output></div>
+<p id="status" role="status">Loading previews…</p>
+<div class="stats"><span>Video streams <strong id="streams"></strong></span><span>File size <strong id="bytes"></strong></span><span>Pixels per second <strong id="pps"></strong></span></div>
+<p>Pause on any frame, then switch modes to compare the same moment. Both versions use the same 4.84-second loop. The center screen keeps its 960 × 540 image. Each side screen uses 480 × 270.</p>
+<p>The original three clips total 3.31 MB and 37.29 million pixels per second. Here the RX preview runs 8.6% faster to fit the shared loop. Pixel rates describe the encoded video. Actual phone performance depends on playback and rendering.</p>
+<script src="./wall.js"></script></html>

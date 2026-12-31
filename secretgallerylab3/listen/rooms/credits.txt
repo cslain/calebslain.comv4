@@ -1,0 +1,87 @@
+Piano Lab  /  Recording credits
+
+Piano
+Salamander Grand Piano V2, Alexander Holm. CC BY 3.0.
+https://creativecommons.org/licenses/by/3.0/
+Piano samples sequenced, transposed, filtered and processed with room acoustics and tape coloration.
+
+Beach
+Gentle Ocean Waves Mix (2018) — esh9419, with recordings by subtyrant and indieground
+https://freesound.org/people/esh9419/sounds/417797/
+A quiet seaside seagulls distant — selcukartut
+https://freesound.org/people/selcukartut/sounds/546565/
+
+Subway Station
+Passing conversations, scattered reflections and a distant crowd. Includes excerpts of the library chatter by Hano_van_Dalen and main hall by gaetanh credited below.
+Cafe ambiance — Marble Toast
+https://commons.wikimedia.org/wiki/File:Cafe_ambiance.ogg
+Group discussion - 1 — Ezwa / PDSounds, public domain
+https://commons.wikimedia.org/wiki/File:Group_discussion_1.ogg
+Child's laugh 1 — medyk3D
+https://freesound.org/people/medyk3D/sounds/616088/
+
+The field recordings are CC0 1.0 or public domain as noted. Edited excerpts were equalized, spatialized and layered for each room.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Traincar
+Train interior — Throndronis
+https://freesound.org/people/Throndronis/sounds/799526/
+quick rythmical train.wav — Naïma
+https://freesound.org/people/Na%C3%AFma/sounds/671515/
+
+Subway Station · additional library voices
+AMBPubl-Int_Idle Library Chatter_HvD_OwSFX_Loop — Hano_van_Dalen
+https://freesound.org/people/Hano_van_Dalen/sounds/767305/
+
+Peabody Library
+The modeled library combines field recordings and performed voices from several locations.
+Students at the Library, Oval Room of the Bibliothèque nationale de France — alberto_cendra_woodman
+https://freesound.org/people/alberto_cendra_woodman/sounds/742477/
+Paper and whispers, classroom in Putti, Uganda — kyles
+https://freesound.org/people/kyles/sounds/451008/
+G28-24-Whispering Crowd Walla — craigsmith
+https://freesound.org/people/craigsmith/sounds/438384/
+Four Voices Whispering 2 — geoneo0
+https://freesound.org/people/geoneo0/sounds/193811/
+Shocked Whispering — ShangusBurger
+https://freesound.org/people/ShangusBurger/sounds/763864/
+Girl's Laugh — tomattka
+https://freesound.org/people/tomattka/sounds/402395/
+Female giggles — mvVoiceActing
+https://freesound.org/people/mvVoiceActing/sounds/855464/
+
+Grand Central
+Grand Central Station — gaetanh
+https://freesound.org/people/gaetanh/sounds/462427/
+Morning rush hour in the main hall, New York City.
+
+These recordings are CC0 1.0. Excerpts were edited, layered, filtered and spatialized for the piano.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Ice Shelf
+Singing Lake — National Park Service / Jennifer Jerrett (2013)
+Yellowstone National Park sound library · public domain
+https://www.nps.gov/yell/learn/photosmultimedia/sounds-singinglake.htm
+https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm
+
+Iron Lake Ice Echoes — RedHatCreator
+https://freesound.org/people/RedHatCreator/sounds/716135/
+Ice – Lake fractures — Vrymaa
+https://freesound.org/people/Vrymaa/sounds/737896/
+Ice is melting and crisping at the surface of the lake — Félix Blume
+https://freesound.org/people/felix.blume/sounds/133754/
+winter wind in trees.wav — lwdickens
+https://freesound.org/people/lwdickens/sounds/261226/
+
+The Freesound recordings used for Ice Shelf are CC0. Wind and ice cracks were layered in stereo for a seamless loop. The sharp surface crackle is softened to bring out the falling tones of the lake ice.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Wires and Inchindown
+Each piano note produces a series of filtered stereo echoes. The Echoes slider changes their level and decay.
+
+Glass Choir and Event Horizon
+The optional sound beds use stretched high and low Salamander piano harmonics and filtered layers from the same distant ocean field recording as Beach. These two are designed spaces.
+
+Passing Notes is a new piano performance shaped by the timing and accents of a saved piano take. The Subway Station voices pass through five scenes over 72 seconds.
+
+The Moon Missed Its Stop takes its timing cues from the Guest Tape “y no train”. The harmony, melody and piano performance are new. No audio from the guest recording is used.

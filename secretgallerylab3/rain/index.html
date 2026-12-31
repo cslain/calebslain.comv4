@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train windows · Gallery Lab</title>
+<style>body{background:#060d0a;color:#b8ffda;font:16px/1.55 system-ui;margin:12vh 8vw}</style></head>
+<body>Opening gallery…<script>
+const start = new URLSearchParams(location.search);
+const legacy = start.get('v')==='3';
+const q = new URLSearchParams({at:['pie','truck','hall'].includes(start.get('at'))?start.get('at'):'train',windowView:'1',
+  v:legacy?'3':'4',rain:start.get('dry')==='1'?'0':'1',batchCar:'1',staged:'1',solo:'1',woodGlow:'1',trial:'1',trace:'1',auto:'1',fresh:'1',doorReady:'1',
+  portrait:'1',focusFilms:'1',pace:'1',portal:'1',batchTrain:'1',stream:'1',bake:'1',start:crypto.randomUUID()});
+if(!legacy)q.set('outside',start.get('lake')==='1'?'lake':'fog');
+if(q.get('v')==='4'){
+  q.set('rev','choir23');
+  if(start.get('at')==='piano'){
+    if(['full','compact'].includes(start.get('layout')))q.set('layout',start.get('layout'));
+    const room=start.get('room');
+    if(['carriage','grand-central','glass-choir','wire-room','beach','inchindown','ice-shelf','event-horizon','subway'].includes(room))q.set('room',room);
+    if(['keys','duet','quartet'].includes(start.get('check')))q.set('check',start.get('check'));
+  }
+  if(start.get('at')==='piano')q.set('seat','1');
+}
+q.delete('trace');q.delete('auto');q.set('full','1');q.set('fps','1');q.set('rev','lab101');location.replace('/calebslain.comv4/secretgallerylab3/lab/?'+q);
+</script></body></html>

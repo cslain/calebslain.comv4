@@ -1,0 +1,113 @@
+{
+  "names": [
+    "LC 500",
+    "RZ",
+    "RX"
+  ],
+  "rects": [
+    [
+      960,
+      0,
+      480,
+      270
+    ],
+    [
+      0,
+      0,
+      960,
+      540
+    ],
+    [
+      960,
+      272,
+      480,
+      270
+    ]
+  ],
+  "rate": [
+    24000,
+    1001
+  ],
+  "frames": 116,
+  "sources": {
+    "files": [
+      {
+        "file": "lc500.mp4",
+        "width": 960,
+        "height": 540,
+        "frames": 116,
+        "bytes": 989254
+      },
+      {
+        "file": "rz.mp4",
+        "width": 960,
+        "height": 540,
+        "frames": 116,
+        "bytes": 861661
+      },
+      {
+        "file": "rx.mp4",
+        "width": 960,
+        "height": 540,
+        "frames": 126,
+        "bytes": 1461963
+      }
+    ],
+    "bytes": 3312878,
+    "nominalMPs": 37.288
+  },
+  "matched": {
+    "files": [
+      {
+        "file": "lc500-matched.mp4",
+        "width": 480,
+        "height": 270,
+        "frames": 116,
+        "bytes": 515876
+      },
+      {
+        "file": "rz-matched.mp4",
+        "width": 960,
+        "height": 540,
+        "frames": 116,
+        "bytes": 1151611
+      },
+      {
+        "file": "rx-matched.mp4",
+        "width": 480,
+        "height": 270,
+        "frames": 116,
+        "bytes": 744620
+      }
+    ],
+    "bytes": 2412107,
+    "nominalMPs": 18.644
+  },
+  "atlas": {
+    "files": [
+      {
+        "file": "lexus-atlas.mp4",
+        "width": 1440,
+        "height": 544,
+        "frames": 116,
+        "bytes": 2337727
+      }
+    ],
+    "bytes": 2337727,
+    "nominalMPs": 18.782
+  },
+  "ssim": {
+    "lc500": {
+      "atlas": 0.98963,
+      "matched": 0.990837
+    },
+    "rz": {
+      "atlas": 0.994428,
+      "matched": 0.995671
+    },
+    "rx": {
+      "atlas": 0.987499,
+      "matched": 0.988601
+    }
+  }
+}

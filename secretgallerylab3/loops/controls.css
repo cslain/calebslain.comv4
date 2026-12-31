@@ -1,0 +1,36 @@
+#sheetControls{position:relative;pointer-events:auto;max-width:100%;box-sizing:border-box;z-index:16;display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:6px 15px 6px 9px;border:1px solid #22ee986e;background:rgba(3,13,10,.91);color:#b4ead6;white-space:nowrap;font:500 12px/1.4 var(--mono,monospace);font-variant-numeric:tabular-nums;box-shadow:0 5px 18px #0002}
+#sheetControls[hidden]{display:none}
+#sheetControls div{display:flex}
+#sheetControls a,#sheetControls button{font:inherit;color:#b6ebd4;text-decoration:none;cursor:pointer;letter-spacing:.05em;text-transform:uppercase;border:0;background:none;min-height:34px;padding:7px 11px}
+#sheetControls a{font-size:17px;padding:6px;color:#1eea8c}
+#sheetControls kbd{opacity:.63;margin-right:7px;font:inherit}
+#sheetControls button[aria-pressed=true]{background:#1eea8c;color:#052719;font-weight:700}
+#sheetControls button:hover,#sheetControls a:hover{outline:1px solid #1eea8c}
+#sheetControls output{min-width:23ch;text-align:center}
+@media(max-width:700px),(pointer:coarse){
+ #sheetControls{gap:5px;padding:4px 7px;bottom:0}
+ #sheetControls kbd{display:none}
+ #sheetControls button{padding:4px 9px;min-height:40px}
+}
+@media(max-width:480px){
+ #sheetControls{display:grid;grid-template-columns:auto auto 1fr;padding:3px 12px}
+ #sheetControls button{padding:5px clamp(6px,2vw,12px)}
+ #sheetControls output{grid-column:1/-1;padding-bottom:5px}
+}
+#sheetControls #sheetPack{color:#1eea8c;border-right:1px solid #1eea8c61}
+@media (min-width:481px) and (max-width:640px){#sheetControls{display:grid;grid-template-columns:auto auto 1fr}#sheetControls output{grid-column:1/-1;padding-bottom:4px}}
+@media (max-width:360px){#sheetControls{gap:1px;padding:3px}#sheetControls button{padding:5px}}
+
+#sheetControls #sheetSplit{margin-right:5px;border-right:1px solid #1eea8c61}
+@media(max-width:790px){
+ #sheetControls{display:grid;grid-template-columns:auto auto 1fr;gap:4px;padding:4px 8px}
+ #sheetControls output{grid-column:1/-1;padding-bottom:4px}
+}
+@media(max-width:425px){
+ #sheetControls{font-size:11px;gap:1px;padding-inline:3px}
+ #sheetControls button{padding-inline:clamp(4px,1.6vw,7px);letter-spacing:0}
+ #sheetControls #sheetSplit{margin:0}
+}
+
+#sheetControls output{text-align:left}
+@media(max-width:365px){#sheetControls div{flex-wrap:wrap}#sheetControls a{padding:4px}}

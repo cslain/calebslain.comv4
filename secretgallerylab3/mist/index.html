@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caleb Slain · Gallery Lab</title>
+<style>body{background:#060d0a;color:#b8ffda;font:16px/1.55 system-ui;margin:12vh 8vw}</style></head>
+<body>Opening gallery…<script>
+const start = new URLSearchParams(location.search);
+const q = new URLSearchParams({at:['pie','truck','grove','demon','cabin','hall','gallery','lockdoor','art','wall','lantern','table','lean','forza','sill'].includes(start.get('at'))?start.get('at'):'train',windowView:'1',
+  v:'4',outside:'lake',rain:start.get('dry')==='1'?'0':'1',batchCar:'1',staged:'1',solo:'1',woodGlow:'1',trial:'1',trace:'1',auto:'1',fresh:'1',doorReady:'1',
+  portrait:'1',focusFilms:'1',pace:'1',portal:'1',batchTrain:'1',stream:'1',bake:'1',start:crypto.randomUUID()});
+if(q.get('v')==='4'){
+  q.set('rev','lab68');
+  if(q.get('at')==='gallery'&&['original','satin','polish','honed'].includes(start.get('floor')))
+    q.set('floor',start.get('floor'));
+  if(['demon','truck','grove','cabin'].includes(q.get('at'))&&['quill','wedge'].includes(start.get('sight')))
+    q.set('sight',start.get('sight'));
+  if(start.get('at')==='piano'){
+    if(start.get('restore')==='eh200')q.set('restore','eh200');
+    if(start.get('signal')==='1')q.set('signal','1');
+    if(start.get('quietTrain')==='1')q.set('quietTrain','1');
+    if(start.get('soloTrial')==='1'){q.set('soloTrial','1');q.set('room','carriage')}
+    if(['full','compact'].includes(start.get('layout')))q.set('layout',start.get('layout'));
+    if(['mine','guest'].includes(start.get('tapes')))q.set('tapes',start.get('tapes'));
+    if(start.get('stand')==='1')q.set('stand','1');
+    if(start.get('soloRange')==='low')q.set('soloRange','low');
+    if(['clean','light','worn','warped','frayed'].includes(start.get('tape')))q.set('tape',start.get('tape'));
+    const mix=start.get('mix');
+    if(mix&&/^(?:1(?:\.\d{1,3}){20}|2(?:\.\d{1,3}){30})$/.test(mix))q.set('mix',mix);
+    const room=start.get('room');
+    if(['wire-room','inchindown','peabody-library','grand-central'].includes(room)&&start.get('audition')==='1')q.set('audition','1');
+    if(room==='ice-shelf'&&start.get('icePreview')==='1')q.set('icePreview','1');
+    if(['carriage','peabody-library','grand-central','glass-choir','wire-room','beach','inchindown','ice-shelf','event-horizon','subway'].includes(room))q.set('room',room);
+    if(start.get('spare')==='1'&&['soloC','traincar','beach','hijaz'].includes(start.get('check')))q.set('spare','1');
+    if(['soloC','traincar','beach','hijaz','pair','keys','duet','quartet','aminor','flydian'].includes(start.get('check')))q.set('check',start.get('check'));
+  }
+  if(start.get('at')==='piano'){q.set('seat','1');if(['ebmajor','hijaz','mixolydian','phrygian','aminor','flydian'].includes(start.get('scale')))q.set('scale',start.get('scale'))}
+}
+q.delete('trace');q.delete('auto');q.set('full','1');q.set('fps','1');q.set('rev','lab101');location.replace('/calebslain.comv4/secretgallerylab3/lab/?'+q);
+</script></body></html>
