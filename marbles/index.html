@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!--FORK--><base href="../"><meta name="robots" content="noindex"><style>#forktag{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;font:600 9px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#04130c;background:#1eea8c;padding:4px 7px 3px;opacity:.85}</style><script>addEventListener("DOMContentLoaded",()=>{let t=document.createElement("div");t.id="forktag";t.textContent="4.1 + marbles, test 1 (not live)";{let q=new URLSearchParams(location.search);t.textContent+=" \u00b7 speed-ups "+(q.get("lod")==="0"?"off":"on")+(q.get("car")==="1"?" \u00b7 gangway":"")}document.body.append(t)})</script><!--/FORK-->
+<!--FORK--><base href="../"><meta name="robots" content="noindex"><style>#forktag{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;font:600 9px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#04130c;background:#1eea8c;padding:4px 7px 3px;opacity:.85}</style><script>addEventListener("DOMContentLoaded",()=>{let t=document.createElement("div");t.id="forktag";t.textContent="4.1 + marbles, test 2 (not live)";{let q=new URLSearchParams(location.search);t.textContent+=" \u00b7 speed-ups "+(q.get("lod")==="0"?"off":"on")+(q.get("car")==="1"?" \u00b7 gangway":"")}document.body.append(t)})</script><!--/FORK-->
 <meta charset="utf-8">
 <script>/* Cloudflare switch. Heavy files (media/, sphere/, data/gallery2.json) load from the bucket below when on. ON by default since Dec 27, 2026, through media.slainfilms.com (Slain's domain on Cloudflare); ?cdn=0 loads them from this site. Every media/sphere URL goes through __cdn() or __cfetch() (a failed bucket request retries once from this site). The glyph atlas stays local (set in lab/worx/doors.js). */
 (function(){var B="https://media.slainfilms.com/",q=new URLSearchParams(location.search).get("cdn"),on=q!=="0";
@@ -8207,6 +8207,120 @@ uniform sampler2D uBrush; uniform sampler2D uCrack; uniform sampler2D uBase; uni
    Ported from the standalone room (artifact 8d0b0fb8). Room-local coordinates: sphere centre axis at x=0,z=0,
    catwalk runs +z to the door. Shaders work in display-referred colour and convert at the end (OUT). */
 var __sph=null,__SPH={sphere:!0,title:""},__sphT=null,__sphRay=t=>(sp.setFromCamera({x:t.clientX/window.innerWidth*2-1,y:-(t.clientY/window.innerHeight)*2+1},Mn),sp);
+/* From Orson's finished room (src/stage.js in its artifact, Rev 20), unchanged but for the fallback in get(). Keep the two in step. */
+/* ----- the sound stage: the whole film, on one clock -----
+   Music is plain stereo. Turning your head never changes its level or its tone.
+   Voices are clean mono objects at a place in the picture. A plain head model puts them there: the far ear hears a voice up to .66 ms
+   later, quieter and duller, and the near ear hears it untouched. Look away and the direct voice steps back about 4 dB and loses a
+   little top, while the room it stands in comes up around it, so it moves off without going missing.
+   Scene 1's voices travel round you on the path of the 2015 corner mix, over its sound design in four corners.
+   In scene 2 each man is whole in his own room. In the other room he is in the receiver, at the place of the man holding it.
+   Every piece is decoded whole and laid on a single clock that follows the picture, so no two sounds can slide against each other.
+   Shared by the radio room and the 360 player. o: {base} */
+function soundStage(o){
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)),cl=(a,b,x)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl(0,1,(x-a)/(b-a));return x*x*(3-2*x)},dB=x=>10**(x/20);
+  /* The newest six files of his room sit beside its page on calebslain.com, where another site may not read them. Each is asked for in the bucket first;
+     until it is there, the bucket's own earlier copy of the same piece plays */
+  const OLD={"s2-os-r18.mp3":"s2-os-r7.mp3","s2-wp-r18.mp3":"s2-wp-r7.mp3","s2-ph-r18.mp3":"s2-ph-r7.mp3","mus3-r18.mp3":"mus3-r9.mp3","rad3-front-r18.mp3":"rad3-front-r9.mp3","rad3-back-r18.mp3":"rad3-back-r9.mp3"};
+  const get=async u=>{if(OLD[u]){try{const r=await fetch(o.base+u);if(r.ok)return await r.arrayBuffer()}catch(e){}u=OLD[u];o.old=(o.old||0)+1}for(let k=0;;k++){try{const r=await fetch(o.base+u);if(!r.ok)throw new Error(u);return await r.arrayBuffer()}catch(e){if(k>=12)throw e;await wait(Math.min(8e3,600*2**k))}}};
+  const OA=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  /* where each voice stands: [film second, how far across the picture]. .5 is the middle, .75 a quarter turn to the right, 1 behind */
+  const VOICE1=[[9.5,0.69],[10.3,0.653],[11.1,0.656],[11.9,0.708],[12.7,0.75],[16.7,0.762],[17.5,0.813],[18.3,0.85],[19.1,0.874],[19.9,0.908],[20.7,0.954],[22.3,0.965],[23.1,1.32],[23.9,1.337],[24.7,1.326],[25.5,1.295],[26.3,1.255],[27.1,1.224],[27.9,1.194],[28.7,1.156],[29.5,1.127],[30.3,1.113],[31.1,1.07],[31.9,1.047],[32.7,1.029],[33.5,1.018],[35.1,1.065]],
+    ORSON=[[42,.44],[77,.455],[84,.445],[93,.46],[96,.455],[98,.405],[101,.33],[103,.315],[118,.33],[121,.295]],
+    SHORES=[[78,.41],[84,.40],[87,.5],[90,.555],[99,.56],[103,.52],[107,.47],[121,.5]],WISE=[[42,.80]],FRONT=[[0,.5]],FACE=[[0,.588]];
+  const at=(K,t)=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return K[K.length-1][1]};
+  /* f0: the film second a piece's file starts on. music: this zone is score, played as it is. */
+  const Z=[{t0:0,end:43.8,f0:0,files:["v1-r6.mp3","d1-front-r6.mp3","d1-back-r6.mp3"]},
+    {t0:42,end:126.5,f0:42,files:["s2-os-r18.mp3","s2-wp-r18.mp3","s2-ph-r18.mp3","s2-rio-r7.mp3","s2-booth-r7.mp3"]},
+    {t0:126.2,end:193.6,f0:125.95,files:["v3-r6.mp3"]},{t0:193.6,end:251.4,f0:193.35,files:["v4-r7.mp3"]},
+    {t0:0,end:48,f0:0,music:1,files:["mus1-r7.mp3"]},{t0:48,end:126.2,f0:47.75,music:1,files:["mus2-r7.mp3"]},
+    {t0:126.2,end:193.6,f0:125.95,music:1,files:["mus3-r18.mp3"]},{t0:193.6,end:251.4,f0:193.35,music:1,files:["mus4-r9.mp3"]},
+    /* scene 3: the music as a broadcast, from four places round the hall. It takes over from the plain score with his voice and hands back as he signs off */
+    {t0:126.2,end:193.6,f0:125.95,hall:1,files:["rad3-front-r18.mp3","rad3-back-r18.mp3"]}];
+  const z1=Z[0],z2=Z[1],z3=Z[2],z4=Z[3],m1=Z[4],C={on:!1,t:0,v:0,rate:1,d:0,seen:0,jump:0,jumps:0,pv:0};
+  const S={ok:!1,bad:!1,zones:Z,clock:C,w:0};
+  for(const z of Z)Object.assign(z,{bytes:null,buf:null,busy:!1,src:null,shut:!1,pts:[],L:[],R:[]});
+  let ctx,out,rooms=null,irs=null;
+  const decode=(x,rate)=>new Promise((y,n)=>{const p=new OA(2,1,rate).decodeAudioData(x.slice(0),y,n);p&&p.catch&&p.catch(n)});
+  /* the rooms, simulated from their size and walls: the void, Orson's hotel room, Wise's projection booth */
+  S.wire=(c,to)=>{ctx=c;out=to;rooms=[0,1,2].map(()=>{const g=c.createGain();g.gain.value=1;return g});
+    irs=irs||Promise.all(["ir-void.wav","ir-rio.wav","ir-booth.wav"].map(get));
+    irs.then(b=>Promise.all(b.map(x=>decode(x,c.sampleRate)))).then(b=>b.forEach((h,i)=>{const v=c.createConvolver();v.normalize=!1;v.buffer=h;rooms[i].connect(v);v.connect(to)})).catch(()=>{irs=null})};
+  const fetchZ=z=>z.bytes||(z.bytes=Promise.all(z.files.map(get)).catch(e=>{z.bytes=null;throw e}));
+  const need=async z=>{if(z.buf||z.busy)return;z.busy=!0;try{const b=await fetchZ(z),rate=ctx?ctx.sampleRate:48e3;z.buf=await Promise.all(b.map(x=>decode(x,rate)))}catch(e){await wait(3e3);if((z===z1||z===m1)&&!S.ok)S.bad=!0}z.busy=!1};
+  S.ready=OA?Promise.all([need(z1),need(m1)]).then(()=>{S.ok=!!(z1.buf&&m1.buf);(async()=>{for(const z of Z)await fetchZ(z).catch(()=>{})})()}):Promise.resolve(S.bad=!0);
+  const gain=(v,to)=>{const g=ctx.createGain();g.gain.value=v;to&&g.connect(to);return g},shelf=f=>{const n=ctx.createBiquadFilter();n.type="highshelf";n.frequency.value=f;return n};
+  function stop(z){if(!z.src)return;const t=ctx.currentTime,g=z.env.gain;g.cancelScheduledValues(t+.05);g.setTargetAtTime(0,t+.05,.018);for(const s of z.src)try{s.stop(t+.2)}catch(e){}z.src=null}   /* a little ahead of now, so a busy page never turns a fade into a cut */
+  /* a voice at a place. wet: how much of the room it carries when you face it, in dB */
+  function point(z,K,to,wet){
+    const g=gain(0),dry=gain(1),air=shelf(3200),mg=ctx.createChannelMerger(2),send=gain(0,z.wetEnv[to||0]);g.connect(dry);dry.connect(air);g.connect(send);
+    const ear=[0,1].map(ch=>{const d=ctx.createDelay(.01),h=shelf(1700),e=gain(1);air.connect(d);d.connect(h);h.connect(e);e.connect(mg,0,ch);return{d:d.delayTime,h:h.gain,e:e.gain}});
+    mg.connect(z.env);const p={g:g.gain,in:g,K,wet,dry:dry.gain,air:air.gain,send:send.gain,ear};z.pts.push(p);return p}
+  function placeAll(z,vt,yaw,t){
+    const set=(p,v,k)=>z.fresh?p.setValueAtTime(v,t):p.setTargetAtTime(v,t,k||.04);
+    for(const p of z.pts){const th=2*Math.PI*(at(p.K,vt)-.5)-yaw*Math.PI/2,s=Math.sin(th),a=Math.pow((1-Math.cos(th))/2,1.25),f=Math.asin(s),itd=.000255*(f+s);
+      set(p.dry,dB(-4.2*a));set(p.air,-3.5*a);set(p.send,dB(p.wet+8*a));
+      p.ear.forEach((e,c)=>{const far=c?-s:s,k=Math.max(0,far);set(e.d,.001+(far>0?Math.abs(itd):0),.06);set(e.h,-11*Math.pow(k,1.3));set(e.e,dB(far>0?-3*k:1.2*-far))})}}
+  /* one corner: a channel that each ear picks up by the way you face */
+  const corner=(z,mg,from,ch,k)=>{const l=gain(0),r=gain(0);from.connect(l,ch);from.connect(r,ch);l.connect(mg,0,0);r.connect(mg,0,1);z.L[k]=l.gain;z.R[k]=r.gain};
+  /* c: the film second the sound clock is on at context time t */
+  function start(z,c,t){
+    const early=c+.07<z.t0,v0=early?Math.max(z.f0,z.t0-.03):c+.07,when=t+(v0-c)/C.rate,g=z.env=ctx.createGain(),e=g.gain,seam=t+(z.t0-c)/C.rate;e.value=0;g.connect(out);
+    e.setValueAtTime(0,t);early?(e.setValueAtTime(0,Math.max(t,seam-.01)),e.linearRampToValueAtTime(1,seam+.01)):(e.setValueAtTime(0,when),e.linearRampToValueAtTime(1,when+.03));
+    z.src=z.buf.map(b=>{const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=C.rate;return s});z.pts=[];
+    const split=n=>{const sp=ctx.createChannelSplitter(2);z.src[n].connect(sp);return sp};
+    if(z.music)z.src[0].connect(g);
+    else{z.wetEnv=z===z2?[rooms[1],rooms[2]]:[rooms[0]];
+      if(z===z1){z.src[0].connect(point(z,VOICE1,0,-11).in);const mg=ctx.createChannelMerger(2),f=split(1),b=split(2);mg.connect(g);corner(z,mg,f,0,0);corner(z,mg,f,1,1);corner(z,mg,b,0,2);corner(z,mg,b,1,3)}
+      else if(z===z2){const os=split(0),wp=split(1);
+        z.orson=point(z,ORSON,0,-12.5);z.shores=point(z,SHORES,0,-10);z.inO=point(z,ORSON,0,-19);z.wise=point(z,WISE,1,-11);z.inW=point(z,WISE,1,-19);
+        os.connect(z.orson.in,0);os.connect(z.shores.in,1);wp.connect(z.wise.in,0);wp.connect(z.inO.in,1);z.src[2].connect(z.inW.in);
+        z.rio=gain(0,g);z.src[3].connect(z.rio);z.booth=gain(0,g);z.src[4].connect(z.booth);
+        z.rioFar=point(z,[[0,.42]],0,-14);z.src[3].connect(z.rioFar.in);z.boothFar=point(z,[[0,.8]],1,-14);z.src[4].connect(z.boothFar.in)}   /* the other room, small and over there */
+      else if(z.hall){const f=split(0),b=split(1);[[f,0,.375,-10.5],[f,1,.625,-10.5],[b,0,.875,-6.5],[b,1,1.125,-6.5]].forEach(([s,c,u,w])=>s.connect(point(z,[[0,u]],0,w).in,c))}
+      else z.src[0].connect(point(z,z===z3?FRONT:FACE,0,z===z3?-16:-14).in)}
+    for(const s of z.src)s.start(when,v0-z.f0);z.fresh=!0;z.shut=!1}
+  /* vt: the picture's time. run: is it moving. stalled: it stopped by itself. yaw: quarter turns to the right of the picture's middle */
+  S.tick=(vt,run,stalled,yaw)=>{
+    if(!ctx)return;const t=ctx.currentTime,want=vt+(ctx.outputLatency||0)+(ctx.baseLatency||0);
+    for(const z of Z){if(vt>z.t0-25&&vt<z.end)need(z);else if(z!==z1&&z!==m1&&z.buf&&!z.src&&(vt<z.t0-40||vt>z.end+8))z.buf=null}
+    if(!run&&stalled&&vt>C.pv&&vt-C.pv<.5)run=!0;C.pv=vt;                    /* the picture is still moving, whatever the player reports */
+    if(run)C.seen=t;else if(C.on&&stalled&&t-C.seen<.3)return;            /* a hiccup under a third of a second does not break the sound */
+    if(!run){if(C.on)for(const z of Z)stop(z);C.on=!1;return}
+    if(!C.on)Object.assign(C,{on:!0,t,v:want,rate:1,d:0});
+    else{C.v+=(t-C.t)*C.rate;C.t=t;const e=C.v-want;C.d+=(e-C.d)*.05;
+      if(Math.abs(e)>.35||Math.abs(C.d)>.055&&t-C.jump>2){for(const z of Z)stop(z);C.v=want;C.d=0;C.rate=1;C.jump=t;C.jumps++}
+      else{const q=Math.abs(C.d)>.025?1-Math.sign(C.d)*.005:Math.abs(C.d)<.006?1:C.rate;if(q!==C.rate){C.rate=q;for(const z of Z)if(z.src)for(const s of z.src)s.playbackRate.setValueAtTime(q,t)}}}
+    const c=C.v;
+    for(const z of Z){
+      if(z.src&&(c>=z.end+.06||c<z.t0-.3))z.shut?z.src=null:stop(z);
+      if(!z.src){if(!z.buf||c<z.t0-.25||c>z.end-.12)continue;start(z,c,t)}
+      if(!z.shut&&c>z.end-.2){z.shut=!0;const te=t+(z.end-c)/C.rate,g=z.env.gain;g.setValueAtTime(1,Math.max(t,te-.01));g.linearRampToValueAtTime(0,te+.01);for(const s of z.src)s.stop(te+.05)}
+      if(z.music){z.fresh=!1;continue}
+      const set=(p,v)=>z.fresh?p.setValueAtTime(v,t):p.setTargetAtTime(v,t,.04);
+      if(z===z2){let u=(.5+yaw/4)%1;u<0&&(u+=1);u<.3&&(u+=1);const w=S.w=ss(.55,.735,u)*(1-ss(.955,1.185,u));   /* 0 in Orson's room, 1 in Wise's */
+        const h=ss(.22,.78,w);   /* voices change hands in the middle of the turn, rooms take the whole of it */
+        set(z.orson.g,1-h);set(z.shores.g,1-h);set(z.inO.g,1-h);set(z.wise.g,h);set(z.inW.g,h);
+        set(z.rio.gain,Math.cos(w*Math.PI/2));set(z.booth.gain,Math.sin(w*Math.PI/2));set(z.rioFar.g,.2*w);set(z.boothFar.g,.2*(1-w))}
+      else{if(z===z1){const w=j=>{let a=(yaw-j)%4;a=a>2?a-4:a<-2?a+4:a;return Math.abs(a)<1?Math.cos(a*Math.PI/2):0};for(let k=0;k<4;k++){set(z.L[k],w(k));set(z.R[k],w(k-1))}}
+        for(const p of z.pts)set(p.g,1)}
+      placeAll(z,vt,yaw,t);z.fresh=!1}};
+  S.slip=vt=>ctx&&C.on?C.v+(ctx.currentTime-C.t)*C.rate-vt-(ctx.outputLatency||0)-(ctx.baseLatency||0):0;
+  return S}
+/* The film's pieces were joined with their clocks up to 70 ms off. Every one-second fragment is laid down at its true time instead, counted from
+   the start of the film, so picture and sound meet from the first frame to the last. FIRST: each part's first fragment. */
+const FIRST=[0,10,42,63,81,98,113,148,171,191,206,223],GOP=1.001;
+function fragments(buf,part){
+  const b=new Uint8Array(buf),v=new DataView(buf),out=[];let i=0,head=0,k=FIRST[part];
+  const type=p=>String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7]),size=p=>v.getUint32(p)===1?Number(v.getBigUint64(p+8)):v.getUint32(p)||b.length-p;
+  const find=(p,end,name)=>{while(p<end){if(type(p)===name)return p;p+=size(p)}return-1};
+  while(i<b.length){const n=size(i),T=type(i);
+    if(T==="moof"){const tr=find(i+8,i+n,"traf"),te=tr+size(tr),td=find(tr+8,te,"tfdt"),ru=find(tr+8,te,"trun"),ver=b[td+8];
+      const dts=ver?Number(v.getBigUint64(td+12)):v.getUint32(td+12),fl=v.getUint32(ru+8)&0xffffff;let p=ru+16;fl&1&&(p+=4);fl&4&&(p+=4);fl&0x100&&(p+=4);fl&0x200&&(p+=4);fl&0x400&&(p+=4);
+      const first=(dts+(fl&0x800?v.getInt32(p):0))/3e4,m=i+n,end=m+size(m);
+      const sh=k++*GOP-first+1e-4;out.push({data:buf.slice(head,end),shift:Math.abs(sh)<.5?sh:0});head=i=end;continue}
+    i+=n}
+  return out}
 function __sphBuild(scene,zd,cv){
   const CubeCamera=Vl,WebGLCubeRenderTarget=Xl,Vector4=jt,LatheGeometry=Pi,Matrix3=Gt,Matrix4=ot,Quaternion=kn,Points=C0,coarse=matchMedia("(pointer: coarse)").matches;
   const R=8.4,DROP=1.7,DECK=2.5,WALK_W=1.4,TUN=4.5,CUT=Math.sqrt(R*R-DROP*DROP),WALK_END=CUT+TUN,CONSOLE_Z=-.62;
@@ -8228,7 +8342,8 @@ function __sphBuild(scene,zd,cv){
   /* the real films' home. null: every world plays its short clip (a Claude artifact cannot load from Cloudflare) */
   const REAL="";
   const FILMS={driverless:{dir:"sphere/",start:21,seconds:290.03,/* name, parts, bytes, type, sharp, and the second of film each part begins on (read from the files) */
-    list:[["hevc2",19,183119768,'video/mp4; codecs="hvc1.1.6.L150.90, mp4a.40.2"',1,[20,30,44,62,77,87,97,114,136,158,170,177,184,205,213,219,225,231,240]],["avc2",19,189471097,'video/mp4; codecs="avc1.640033, mp4a.40.2"',1,[20,30,43,58,74,86,97,113,129,143,160,170,178,187,206,214,222,230,238]],["lite2",8,74454341,'video/mp4; codecs="avc1.640028, mp4a.40.2"',0,[0,30,66,98,133,168,204,233]]]}};
+    list:[["hevc2",19,183119768,'video/mp4; codecs="hvc1.1.6.L150.90, mp4a.40.2"',1,[20,30,44,62,77,87,97,114,136,158,170,177,184,205,213,219,225,231,240]],["avc2",19,189471097,'video/mp4; codecs="avc1.640033, mp4a.40.2"',1,[20,30,43,58,74,86,97,113,129,143,160,170,178,187,206,214,222,230,238]],["lite2",8,74454341,'video/mp4; codecs="avc1.640028, mp4a.40.2"',0,[0,30,66,98,133,168,204,233]]]},
+    orson:{dir:"",start:0,seconds:251.46,stage:1,lead:90,name:i=>(window.__MG||"https://media.slainfilms.com/magnificent/")+"film/film-mag"+(i<6?4:5)+"-"+i+".mp4",list:[["mag",12,104942768,'video/mp4; codecs="avc1.640033"',0,FIRST.map(k=>k*GOP)]]}};
   /* the marbles' own pictures are in the bucket already (rooms/marbles/f/). "?g" keeps the gallery's copies apart from the marbles page's
      in Cloudflare's store, so a copy kept without the cross-site header is never handed to this page */
   const MB=u=>(window.__MB||"https://media.slainfilms.com/rooms/marbles/f/")+u+"?g";
@@ -8236,7 +8351,7 @@ function __sphBuild(scene,zd,cv){
     const c=document.createElement("canvas");c.width=im.width,c.height=im.height,c.getContext("2d").drawImage(im,0,0),im.close&&im.close(),tex.dispose(),tex.image=c,tex.needsUpdate=!0,Rn.initTexture(tex)});
   const N=KIT.length,wrap=i=>(i%N+N)%N;
   for(const k of KIT){
-    if(REAL!==null&&FILMS[k.id]){const q=k.real={...FILMS[k.id],load:"idle",gen:0,loaded:0,total:0,bad:new Set};k.cold=!0;q.srcs=q.list.map(([name,n,bytes,mime,hi,t])=>({name,hi:!!hi,mime,bytes,t,parts:Array.from({length:n},(e,i)=>REAL+q.dir+"film-"+name+"-"+i+".mp4")}))}
+    if(REAL!==null&&FILMS[k.id]){const q=k.real={...FILMS[k.id],load:"idle",gen:0,loaded:0,total:0,bad:new Set};k.cold=!0;q.srcs=q.list.map(([name,n,bytes,mime,hi,t])=>({name,hi:!!hi,mime,bytes,t,parts:Array.from({length:n},(e,i)=>q.name?q.name(i):REAL+q.dir+"film-"+name+"-"+i+".mp4")}))}
     k.tint=new W(...k.tint);
     const c=document.createElement("canvas");c.width=c.height=2;k.still=new oi(c);k.still.minFilter=1008,k.still.anisotropy=4;
     k.load=()=>{k.asked||(k.asked=!0,pic(k.rest,k.still).then(()=>{k.ready=!0;ready++},()=>{k.asked=!1}))};
@@ -8251,23 +8366,23 @@ function __sphBuild(scene,zd,cv){
   }
   let ready=0,cdirty=!0,at=0,playing=!1,hot=null;
   const SOFT=.22,HAL=.16;let fov=0,peek=0;
-  const U={map:{value:null},rest:{value:null},prev:{value:null},sw:{value:1},src:{value:new W(0,-.12,-1).normalize()},fade:{value:0},center:{value:center},lit:{value:0},org:{value:org}},NIGHT={value:0};Object.assign(U,{live:{value:0},pc:{value:null},nx:{value:null},nxm:{value:0},pch:{value:null},pcm:{value:0},nxh:{value:null},nxk:{value:0},lk:{value:.85},nlk:{value:.85},ok:{value:0},grain:{value:null},goff:{value:new Se},gnorm:{value:1},expo:{value:1}});
+  const U={map:{value:null},rest:{value:null},prev:{value:null},sw:{value:1},src:{value:new W(0,-.12,-1).normalize()},fade:{value:0},center:{value:center},lit:{value:0},org:{value:org}},NIGHT={value:0};Object.assign(U,{live:{value:0},pc:{value:null},nx:{value:null},nxm:{value:0},pch:{value:null},pcm:{value:0},nxh:{value:null},nxk:{value:0},lk:{value:.85},nlk:{value:.85},ok:{value:0},grain:{value:null},goff:{value:new Se},gnorm:{value:1},expo:{value:1},dk:{value:1},sh:{value:new W},bld:{value:0}});
   /* prev = what the sphere showed before, rest = the next film's still, map = the film. `sw` runs the flood from src round to the back */
   const FILM=`uniform sampler2D map;uniform sampler2D rest;uniform sampler2D prev;uniform float fade;uniform float sw;uniform vec3 src;
 vec4 smp(sampler2D t,vec2 uv){vec2 dx=dFdx(uv),dy=dFdy(uv);dx.x-=floor(dx.x+0.5);dy.x-=floor(dy.x+0.5);return texture2DGradEXT(t,uv,dx,dy);}
 /* the next film fills the sphere like water: everything under the level is new */
 vec2 flood(vec2 uv){if(sw>=1.0)return vec2(1.0,0.0);float y=1.7+8.4*sin((uv.y-0.5)*3.141592654),e=sw*sw*(3.0-2.0*sw)*10.4-0.1;float k=(e-y)/0.05;return vec2(smoothstep(-1.0,1.0,k),0.5*exp(-k*k*0.5));}
-uniform sampler2D pc;uniform float live;uniform sampler2D nx;uniform float nxm;uniform sampler2D pch;uniform float pcm;uniform sampler2D nxh;uniform float nxk;uniform float lk;uniform float nlk;
+uniform sampler2D pc;uniform float live;uniform sampler2D nx;uniform float nxm;uniform sampler2D pch;uniform float pcm;uniform sampler2D nxh;uniform float nxk;uniform float lk;uniform float nlk;uniform float dk;
 float hl(sampler2D t,float l){return max(l+log2(float(textureSize(t,0).x)/3840.0),0.0);}
 vec3 film(vec2 uv){vec2 k=flood(uv);vec3 b=live<1.0?smp(rest,uv).rgb:vec3(0.0);if(live>0.0){vec3 p=pcm<1.0?smp(pc,uv).rgb:vec3(0.0);if(pcm>0.0)p=mix(p,smp(pch,uv).rgb,pcm);b=mix(b,p*lk,live);}if(fade>0.0)b=mix(b,smp(map,uv).rgb,fade);if(nxm>0.0){vec3 p=smp(nx,uv).rgb;if(nxk>0.0)p=mix(p,smp(nxh,uv).rgb,nxk);b=mix(b,p*nlk,nxm);}
-  if(k.x<1.0)b=mix(smp(prev,uv).rgb,b,k.x);return b+vec3(0.8,0.9,1.0)*k.y*0.35;}
+  if(k.x<1.0)b=mix(smp(prev,uv).rgb,b,k.x);return (b+vec3(0.8,0.9,1.0)*k.y*0.35)*mix(dk,1.0,nxm);}
 vec3 filmL(vec2 uv,float l){float z=l+log2(float(textureSize(rest,0).x)/3840.0);vec2 k=flood(uv);vec3 b=live<1.0?texture2DLodEXT(rest,uv,z).rgb:vec3(0.0);if(live>0.0){vec3 p=pcm<1.0?texture2DLodEXT(pc,uv,max(l-1.2,0.0)).rgb:vec3(0.0);if(pcm>0.0)p=mix(p,texture2DLodEXT(pch,uv,hl(pch,l)).rgb,pcm);b=mix(b,p*lk,live);}if(fade>0.0)b=mix(b,texture2DLodEXT(map,uv,l+log2(float(textureSize(map,0).x)/3840.0)).rgb,fade);if(nxm>0.0){vec3 p=texture2DLodEXT(nx,uv,max(l-1.2,0.0)).rgb;if(nxk>0.0)p=mix(p,texture2DLodEXT(nxh,uv,hl(nxh,l)).rgb,nxk);b=mix(b,p*nlk,nxm);}
-  if(k.x<1.0)b=mix(texture2DLodEXT(prev,uv,z).rgb,b,k.x);return b;}
+  if(k.x<1.0)b=mix(texture2DLodEXT(prev,uv,z).rgb,b,k.x);return b*mix(dk,1.0,nxm);}
 `;
   /* Orson Welles VR, the finished look (claude/orson-look-for-4.0.md). f is the film here; b1, b2, b3 are blurs of 1.3, 2.1 and 3 levels of a
      3840-wide film, h45 and h65 of 4.5 and 6.5. Softened 2015 edges, a touch of sharpness, smoothed 8-bit darks, halation, exposure flicker,
      the S-curve and soft shoulder, and the 35mm scan twice: none in pure black, most in the middle greys, a quarter more in the whites */
-  const OLOOK=`uniform sampler2D grain;uniform vec2 goff;uniform float gnorm;uniform float expo;
+  const OLOOK=`uniform sampler2D grain;uniform vec2 goff;uniform float gnorm;uniform float expo;uniform vec3 sh;uniform float bld;
 vec3 olook(vec3 f,vec3 b1,vec3 b2,vec3 b3,vec3 h45,vec3 h65,vec2 uv){float L0=dot(f,vec3(0.333));
   float ed=smoothstep(0.04,0.16,max(abs(L0-dot(b1,vec3(0.333))),0.7*abs(L0-dot(b2,vec3(0.333)))));f=mix(f,mix(b1,b2,0.45),ed*0.8);
   f+=(f-b1)*0.3*(1.0-ed)*smoothstep(0.07,0.22,L0);
@@ -8276,7 +8391,8 @@ vec3 olook(vec3 f,vec3 b1,vec3 b2,vec3 b3,vec3 h45,vec3 h65,vec2 uv){float L0=do
   f*=expo;f=mix(f,f*f*(3.0-2.0*f),0.22);f=mix(f,0.8+0.2*(1.0-exp(-(f-0.8)/0.2)),step(0.8,f));
   float L=dot(f,vec3(0.299,0.587,0.114));
   float g=(texture2D(grain,uv*vec2(7.5,3.75)+goff).r-0.5)*gnorm,g2=(texture2D(grain,uv*vec2(3.125,1.5625)+goff.yx).r-0.5)*gnorm;
-  f+=(g*0.7+g2*0.6)*0.15*(1.0+0.25*smoothstep(0.45,0.8,L))*smoothstep(0.01,0.07,L)*(0.85+0.8*sin(3.1416*clamp(L,0.0,1.0)));
+  if(sh.z>0.5){float y_=0.54-uv.y;f*=smoothstep(sh.x,sh.y,uv.x-0.9*y_*y_);}
+  f+=(g*(0.7+0.35*bld)+g2*(0.6+0.75*bld))*0.15*(1.0+0.25*smoothstep(0.45,0.8,L))*smoothstep(0.01,0.07,L)*(0.85+0.8*sin(3.1416*clamp(L,0.0,1.0)));
   return max(f,vec3(0.0));}
 `;
   const VERT="uniform vec3 org;varying vec3 vWorld;varying vec3 vNormal;void main(){vec4 w=modelMatrix*vec4(position,1.0);vWorld=w.xyz-org;vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}";
@@ -8300,13 +8416,13 @@ void main(){
   vec3 glow=texture2DLodEXT(env,uv,0.0).rgb*0.55+texture2DLodEXT(env,uv,2.0).rgb*0.45;
   f=1.0-(1.0-f)*(1.0-glow*vec3(1.0,0.8,0.72)*HAL);}
   vec3 col=mix(vec3(0.017,0.018,0.022)+seam*0.013,f,lit);
-  ${OUT("1.0")}}`.replace("SOFT",SOFT.toFixed(3)).replace("HAL",HAL.toFixed(3)),{map:U.map,rest:U.rest,prev:U.prev,sw:U.sw,src:U.src,live:U.live,pc:U.pc,pch:U.pch,pcm:U.pcm,nxh:U.nxh,nxk:U.nxk,lk:U.lk,nlk:U.nlk,nx:U.nx,nxm:{value:0},fade:U.fade,center:U.center,lit:U.lit,ok:U.ok,grain:U.grain,goff:U.goff,gnorm:U.gnorm,expo:U.expo,env:{value:null}},{side:1}));
+  ${OUT("1.0")}}`.replace("SOFT",SOFT.toFixed(3)).replace("HAL",HAL.toFixed(3)),{map:U.map,rest:U.rest,prev:U.prev,sw:U.sw,src:U.src,live:U.live,pc:U.pc,dk:U.dk,pch:U.pch,pcm:U.pcm,nxh:U.nxh,nxk:U.nxk,lk:U.lk,nlk:U.nlk,nx:U.nx,nxm:{value:0},fade:U.fade,center:U.center,lit:U.lit,ok:U.ok,grain:U.grain,goff:U.goff,gnorm:U.gnorm,expo:U.expo,sh:U.sh,bld:U.bld,env:{value:null}},{side:1}));
   screen.position.copy(center),G.add(screen);
 
   /* small blurred copy of the picture: floor sheen, ambient light and the hallway's reflections read it */
   const envRT=new Zt(256,128,{minFilter:1008,magFilter:1006,generateMipmaps:!0,wrapS:1e3,wrapT:1001,depthBuffer:!1,stencilBuffer:!1});
   const envScene=new Nr,envCam=new oa(-1,1,1,-1,0,1);
-  const envQuad=new nt(new Mt(2,2),new pt({uniforms:{acc:{value:RED},map:U.map,rest:U.rest,prev:U.prev,sw:U.sw,src:U.src,live:U.live,pc:U.pc,pch:U.pch,pcm:U.pcm,nxh:U.nxh,nxk:U.nxk,lk:U.lk,nlk:U.nlk,nx:U.nx,nxm:U.nxm,fade:U.fade,lit:U.lit},depthTest:!1,depthWrite:!1,
+  const envQuad=new nt(new Mt(2,2),new pt({uniforms:{acc:{value:RED},map:U.map,rest:U.rest,prev:U.prev,sw:U.sw,src:U.src,live:U.live,pc:U.pc,dk:U.dk,pch:U.pch,pcm:U.pcm,nxh:U.nxh,nxk:U.nxk,lk:U.lk,nlk:U.nlk,nx:U.nx,nxm:U.nxm,fade:U.fade,lit:U.lit},depthTest:!1,depthWrite:!1,
     vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}",
     fragmentShader:"uniform vec3 acc;\n"+FILM+"uniform float lit;varying vec2 vUv;void main(){gl_FragColor=vec4(film(vUv)*lit,1.0);}"}));
   envQuad.frustumCulled=!1,envScene.add(envQuad);
@@ -8341,7 +8457,7 @@ void main(){
   col+=vec3(0.62,0.66,0.72)*glow*smoothstep(-0.05,0.4,r.z)*mix(0.1,0.55,F);
   col+=lamp*(strip(vWorld,r,0.686)+strip(vWorld,r,-0.686))*mix(0.15,0.55,F);
   col+=lamp*0.12*exp(-abs(vWorld.y)*2.0);
-  ${OUT("1.0")}}`,{env:ENV,map:U.map,rest:U.rest,prev:U.prev,sw:U.sw,src:U.src,live:U.live,pc:U.pc,pch:U.pch,pcm:U.pcm,nxh:U.nxh,nxk:U.nxk,lk:U.lk,nlk:U.nlk,nx:U.nx,nxm:U.nxm,fade:U.fade,lit:U.lit,center:U.center,lamp:{value:RED},glow:doorGlow,lim:{value:new Se(DECK-.02,WALK_END)}},{side:2});
+  ${OUT("1.0")}}`,{env:ENV,map:U.map,rest:U.rest,prev:U.prev,sw:U.sw,src:U.src,live:U.live,pc:U.pc,dk:U.dk,pch:U.pch,pcm:U.pcm,nxh:U.nxh,nxk:U.nxk,lk:U.lk,nlk:U.nlk,nx:U.nx,nxm:U.nxm,fade:U.fade,lit:U.lit,center:U.center,lamp:{value:RED},glow:doorGlow,lim:{value:new Se(DECK-.02,WALK_END)}},{side:2});
   const MAT={white:matte(.93,.93,.91,.9,NIGHT),dark:matte(.12,.125,.14,.22),gloss,lamp:mat(`void main(){vec3 col=acc*mix(1.0,0.36,hk);${OUT("1.0")}}`)};
 
   /* ----- static geometry, merged into one mesh per material ----- */
@@ -8647,13 +8763,15 @@ void main(){vec3 N=normalize(bc-vWorld);vec3 a=texture2DLodEXT(f0,vec2(0.5,0.56)
            it lands in, not everything before it. The first part arrives as soon as the world is yours, so play starts at once; the rest only
            while its film plays, 40 s ahead of where it is. A browser short on memory drops film already played: if the part you are in has
            gone, it loads again. The loop runs for as long as the film is this one */
+        /* a browser short on memory is given room by dropping film already played */
+        const lay=async(buf,i)=>{for(const f of fragments(buf.buffer,i))for(;;){try{sb.timestampOffset=f.shift;await append(f.data);break}catch(e){const keep=Math.max(0,v.currentTime-20);if(keep<1||ms.readyState!=="open")throw e;await new Promise(r=>{sb.addEventListener("updateend",r,{once:!0});sb.remove(0,keep)})}}};
         const n=parts.length,T=pick.s.t,have=new Set,ev=[],partAt=t=>{let i=0;while(i+1<n&&T[i+1]<=t)i++;return i};
         for(;;){
           if(g!==q.gen)return;
           const t=k.jump!=null?k.jump:k.cold?q.start:v.currentTime,i0=have.has(0)?partAt(t):0,a=ahead(v,t);
           if(a>1)ev[i0]=0;else if(have.has(i0)&&!v.seeking&&(i0===n-1||t<T[i0+1]-1)&&(ev[i0]=(ev[i0]||0)+1)<=4)have.delete(i0);
           let i=-1;for(let j=i0;j<n;j++)if(!have.has(j)){i=j;break}
-          if(i<0||i>0&&(!(playing&&KIT[at]===k)||i>i0&&a>40)){
+          if(i<0||i>0&&(!(playing&&KIT[at]===k)||i>i0&&a>(q.lead||40))){
             /* nothing to fetch for now. The film's sound ends some seconds before its picture, and the browser only plays that tail once it
                is told the last part is in, so it is told whenever the last part is. Adding a part later opens the stream again */
             have.has(n-1)&&ms.readyState==="open"&&!sb.updating&&ms.endOfStream();
@@ -8662,10 +8780,10 @@ void main(){vec3 N=normalize(bc-vWorld);vec3 a=texture2DLodEXT(f0,vec2(0.5,0.56)
           q.load="loading";
           let r=null;for(let tr=0;;tr++){try{r=await __cfetch(parts[i]);if(r.ok)break}catch(e){r=null}if(tr>=2||r&&r.status<500)throw new Error(parts[i].split("/").pop()+" "+(r?r.status:"unreachable"));await wait(1500)}
           const rd=r.body.getReader();let batch=[],size=0;
-          const flush=async()=>{if(!size)return;const buf=new Uint8Array(size);let o=0;for(const c of batch)buf.set(c,o),o+=c.byteLength;batch=[],size=0;await append(buf),q.loaded+=buf.byteLength,cdirty=!0};
+          const flush=async()=>{if(!size)return;const buf=new Uint8Array(size);let o=0;for(const c of batch)buf.set(c,o),o+=c.byteLength;batch=[],size=0;await(q.stage?lay(buf,i):append(buf)),q.loaded+=buf.byteLength,cdirty=!0};
           /* a jump to a part that is not in yet drops the part on its way, so the wait is for one part and not two */
           let left=!1;const away=()=>{if(i===0)return!1;const t=k.jump!=null?k.jump:k.cold?q.start:v.currentTime,j=partAt(t);return j!==i&&!have.has(j)&&!(j<i&&ahead(v,t)>1)};
-          for(;;){const{done,value}=await rd.read();if(done||g!==q.gen)break;if(away()){left=!0;try{rd.cancel()}catch(e){}break}batch.push(value),size+=value.byteLength;(size>=1048576||q.loaded<262144)&&await flush()}
+          for(;;){const{done,value}=await rd.read();if(done||g!==q.gen)break;if(away()){left=!0;try{rd.cancel()}catch(e){}break}batch.push(value),size+=value.byteLength;!q.stage&&(size>=1048576||q.loaded<262144)&&await flush()}
           if(g!==q.gen)return;
           if(left){batch=[],size=0;try{sb.abort()}catch(e){}continue}
           await flush();have.add(i);
@@ -8680,6 +8798,7 @@ void main(){vec3 N=normalize(bc-vWorld);vec3 a=texture2DLodEXT(f0,vec2(0.5,0.56)
   /* the film's sound: two virtual speakers on the sphere, left and right of the film's front, plus the plain stereo track */
   let actx=null;const setPos=(n,x,y,z)=>{n.positionX?(n.positionX.value=x,n.positionY.value=y,n.positionZ.value=z):n.setPosition(x,y,z)};
   function wire(k){
+    if(k.real&&k.real.stage)return oWire(k);
     actx=vp();if(!actx||k.wired||actx.state!=="running")return;let node=null;
     try{node=actx.createMediaElementSource(k.video);k.wired=!0;k.fg=actx.createGain();k.fg.gain.value=0;k.fg.connect(actx.destination);
       const stereo=actx.createGain();stereo.channelCount=2,stereo.channelCountMode="explicit",stereo.channelInterpretation="speakers",node.connect(stereo);
@@ -8695,7 +8814,7 @@ void main(){vec3 N=normalize(bc-vWorld);vec3 a=texture2DLodEXT(f0,vec2(0.5,0.56)
       :(L.setPosition(p.x,p.y,p.z),L.setOrientation(-sy*cp,sp,-cy*cp,sy*sp,cp,cy*sp));
   }
   const run=k=>{const v=k.video;
-    if(k.real){/* the film itself starts in the step, once it has a source: the first press may come before the first part has arrived */loadReal(k);wire(k);k.go=!0;cdirty=!0;return}
+    if(k.real){/* the film itself starts in the step, once it has a source: the first press may come before the first part has arrived */k.real.stage&&oLoad();loadReal(k);wire(k);k.go=!0;k.real.stage&&k.cold&&k.jump==null&&titles(!0);cdirty=!0;return}
     if(!v.getAttribute("src"))v.src=MB(k.id+".mp4");const p=v.play();p&&p.catch&&p.catch(()=>{});cdirty=!0};
   const swap=(i,flood)=>{const old=KIT[at],k=KIT[i];if(flood){const o=1-rtI;paint(prevRT[o]);rtI=o;U.prev.value=prevRT[o].texture;U.sw.value=0}
     old.video.pause();at=i;U.ok.value=k.look?1:0;U.lk.value=k.look?1:.85;U.rest.value=k.still;U.map.value=k.tex;U.fade.value=0;U.pc.value=k.small;U.live.value=1;cdirty=!0};
@@ -8786,22 +8905,101 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
   /* a star lets go, and slows as it nears, until it is a marble a hand's width over the bowl */
   /* a marble comes up through the hatch with a small toss toward its side, and the bowl does the rest */
   const drop=(g,side,wait)=>{fresh(g);g.st="pop";g.t=-wait;g.side=side;g.q.set(.3*side,.5,.2,.7).normalize();g.rung=!1;g.w=1;g.p.set(BC.x,FLOORY-.2,BC.z)};let hatO=0;
-  function lift(i){const g=marb[i];if(fly||g.st!=="rest"&&g.st!=="air")return;scrub=null;if(playing)press();fly=g;g.st="fly";cdirty=!0;g.from.copy(g.p);flyT=0;rise=0;cubeOK=!1;hold=null;g.u.roomc.value=CUBE.texture;g.u.envn.value=env2.texture;const s=snd();s&&s.lift(i,RISE+TUNE.lift)}
+  function lift(i){const g=marb[i];if(fly||g.st!=="rest"&&g.st!=="air")return;scrub=null;if(playing)press(!0);KIT[i].real&&KIT[i].real.stage&&oLoad();fly=g;g.st="fly";cdirty=!0;g.from.copy(g.p);flyT=0;rise=0;cubeOK=!1;hold=null;g.u.roomc.value=CUBE.texture;g.u.envn.value=env2.texture;const s=snd();s&&s.lift(i,RISE+TUNE.lift)}
   function pick(i){i=wrap(i);if(i===at)return;open=!0;lift(i)}
-  const press=()=>{const k=KIT[at];if(k.lost||k.soon||fly)return;playing=!playing;playing?(k.done=!1,k.id==="driverless"&&!k.found&&(k.found=!0,mv("driverless")),run(k)):(k.video.pause(),open=!0);keyDown=1;cdirty=!0};
+  const press=hard=>{const k=KIT[at];if(k.lost||k.soon||fly)return;if(playing&&hard!==!0&&(TT.on||over)){TT.on&&TT.open?TT.skip=!0:oEnd();keyDown=1;return}playing=!playing;playing?(k.done=!1,k.id==="driverless"&&!k.found&&(k.found=!0,mv("driverless")),run(k)):(titlesOff(),over?oEnd():(k.video.pause(),open=!0));keyDown=1;cdirty=!0};
   /* jump first, then play: a film that has run out would otherwise start again from the top */
-  const seek=u=>{const k=KIT[at];if(k.lost||k.soon||fly)return;k.done=!1;const v=k.video,go=()=>{try{v.currentTime=f0(k)+Math.min(u,.995)*fdur(k)}catch(e){}};k.real?v.getAttribute("src")&&!k.cold?go():(k.jump=f0(k)+Math.min(u,.995)*fdur(k)):fdur(k)?go():v.addEventListener("loadedmetadata",go,{once:!0});playing||press()};
+  const seek=u=>{const k=KIT[at];if(k.lost||k.soon||fly)return;titlesOff();over=!1;k.done=!1;const v=k.video,go=()=>{try{v.currentTime=f0(k)+Math.min(u,.995)*fdur(k)}catch(e){}};k.real?v.getAttribute("src")&&!k.cold?go():(k.jump=f0(k)+Math.min(u,.995)*fdur(k)):fdur(k)?go():v.addEventListener("loadedmetadata",go,{once:!0});playing||press()};
   /* a film that has run out goes back to the start of its bar and offers to play again, as the Driverless room does */
-  KIT.forEach(k=>k.video.addEventListener("ended",()=>{k.cold=!0;if(KIT[at]!==k)return;playing=!1;open=!0;k.done=!0;scrub=null;cdirty=!0}));
+  KIT.forEach(k=>k.video.addEventListener("ended",()=>{if(k.real&&k.real.stage){over=!0;TT.on||oEnd();return}k.cold=!0;if(KIT[at]!==k)return;playing=!1;open=!0;k.done=!0;scrub=null;cdirty=!0}));
   const prog=k=>{const du=fdur(k);return k.done||!du?0:Math.min(1,ftime(k)/du)};
   /* where a line of sight meets the deck's top, as a place along the time bar. While the bar is held, how near the line it lands does not matter */
   const barAt=ray=>{const o=ray.ray.origin,d=ray.ray.direction;if(d.y>-.02)return null;const t=(org.y+TOP-o.y)/d.y;return t>0&&t<4?Math.max(0,Math.min(1,(o.x+d.x*t-org.x-BAR.x0)/(BAR.x1-BAR.x0))):null};
+    /* ----- Orson's whole film: titles, sound and credits, from his finished room (/magnificent-vr/, Rev 20). Its microphone, ON AIR sign and beam
+     of light are that room's set and stay there. The picture is silent and is the clock; all sound follows it (orson-stage.js) ----- */
+  const ORSON=KIT.findIndex(k=>k.real&&k.real.stage),OK_=KIT[ORSON],MG=u=>(window.__MG||"https://media.slainfilms.com/magnificent/")+u;
+  const TT={on:!1,open:!1,t0:null,last:-1,wait:!1},PRE=7.8,END_LEN=18,CREDITS_AT=242.7;let STG=null,credited=!1,over=!1,oAsked=!1,gReel=null,leadG=null,reelRaw=null,leadRaw=null,reelBuf=null,reelSrc=null,leadSrc=null;
+  const ss_=(t,a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};
+  /* asked for when his marble is lifted: about 16 MB of sound, the lettering and the titles' grain */
+  function oLoad(){if(oAsked)return;oAsked=!0;STG=soundStage({base:MG("film/")});
+    reelRaw=fetch(MG("film/reel.mp3")).then(r=>r.ok?r.arrayBuffer():Promise.reject());leadRaw=fetch(MG("film/lead-r17.mp3")).then(r=>r.ok?r.arrayBuffer():Promise.reject());reelRaw.catch(()=>{}),leadRaw.catch(()=>{});
+    if(window.FontFace&&document.fonts)for(const[n,f,w]of[["OBC","barlow-condensed",700],["OBC","barlow-condensed",500],["OBS","barlow-semi-condensed",400],["OB","barlow",600]])
+      new FontFace(n,"url("+MG("fonts/"+f+"-latin-"+w+"-normal.woff2")+")",{weight:w+""}).load().then(f=>{document.fonts.add(f);TT.last=-1},()=>{});
+    const v=TT.v=document.createElement("video");v.crossOrigin="anonymous";v.muted=v.loop=v.playsInline=!0;v.preload="auto";v.addEventListener("playing",()=>{const t=new mo(v);t.wrapS=t.wrapT=1e3;t.generateMipmaps=!1;t.minFilter=1006;TU.grain.value=t;TU.real.value=1},{once:!0});v.src=MG("film/grain16.mp4")}
+  /* everything he sounds goes through k.fg, which the deck already opens and shuts with the film, the mute and the distance */
+  function oWire(k){actx=vp();if(!actx||k.wired||actx.state!=="running"||!STG)return;k.wired=!0;k.pan=null;k.fg=actx.createGain();k.fg.gain.value=0;k.fg.connect(actx.destination);
+    const m=actx.createGain(),l=actx.createDynamicsCompressor();m.gain.value=2.95;l.threshold.value=-2,l.knee.value=0,l.ratio.value=20,l.attack.value=.003,l.release.value=.12;m.connect(l),l.connect(k.fg);STG.wire(actx,m);
+    gReel=actx.createGain();gReel.gain.value=0;const p=gReel.pan_=actx.createPanner();p.panningModel="HRTF",p.rolloffFactor=0,p.distanceModel="linear";gReel.connect(p),p.connect(k.fg);leadG=actx.createGain();leadG.gain.value=0;leadG.connect(k.fg);
+    reelRaw.then(b=>actx.decodeAudioData(b.slice(0))).then(b=>{reelBuf=b}).catch(()=>{})}
+  const hush=s=>{if(!gReel)return;const t=actx.currentTime;for(const g of[gReel,leadG])g.gain.cancelScheduledValues(t),g.gain.setTargetAtTime(0,t,s);for(const q of[reelSrc,leadSrc])if(q)try{q.stop(t+s*6)}catch(e){}};
+  /* the projector under the titles, behind you where a booth would be, and under the opening a chord that swells into the song */
+  function reel(open,tries=0){if(!OK_.wired||!reelBuf){tries<60&&TT.on&&TT.open===open&&setTimeout(()=>{oWire(OK_);reel(open,tries+1)},80);return}
+    const t=actx.currentTime,g=gReel.gain,v=open?2:.55,p=Mn.position;try{reelSrc&&reelSrc.stop()}catch(e){}reelSrc=actx.createBufferSource();reelSrc.buffer=reelBuf;reelSrc.connect(gReel);setPos(gReel.pan_,p.x+Math.sin(et.yaw)*.8,p.y+.1,p.z+Math.cos(et.yaw)*.8);
+    g.cancelScheduledValues(t),g.setValueAtTime(0,t),g.linearRampToValueAtTime(v,t+.15);open||(g.setValueAtTime(v,t+END_LEN-2.5),g.linearRampToValueAtTime(0,t+END_LEN+1.5));reelSrc.start(t,.62);open||reelSrc.stop(t+END_LEN+2);
+    if(open)leadRaw.then(b=>actx.decodeAudioData(b.slice(0))).then(d=>{const late=actx.currentTime-t;if(!TT.on||!TT.open||late>7)return;leadG.gain.cancelScheduledValues(0),leadG.gain.setValueAtTime(1,actx.currentTime);leadSrc=actx.createBufferSource();leadSrc.buffer=d;leadSrc.connect(leadG);leadSrc.start(actx.currentTime,late)}).catch(()=>{})}
+  const OPENC=[[2.2,6.6,{kind:"title",a:"MAGNIFICENT VR",b:"TEST SHOOT"}]];
+  const ENDC=[[1.2,6.2,{kind:"cast",dir:"CALEB SLAIN",rows:[["DAVID HENRY GERSON","ORSON WELLES"],["MICHAEL JUDE MURPHY","BOB WISE"],["TIM REDMOND","LYNN SHORES"]]}],
+    [6.6,11.4,{kind:"crew",rows:[["DIRECTOR OF PHOTOGRAPHY","DREW DAWSON"],["PRODUCTION DESIGNER","TRAE KING"],["SET DECORATOR","CLARE KUTSKO"],["STYLIST","CHRISTOPHER ORRELL"],["HAIR AND MAKEUP","LAURIE HALLAK"],["GAFFER","JOSH DAY"],["KEY GRIP","DAVE HOFFMAN"],["SOUND MIXER","LANDON ORSILLO"]]}],
+    [11.8,16.4,{kind:"credit",rows:[["PRODUCED BY","JENNETTE MacLACHLAN"],["EXECUTIVE PRODUCER","RHEA SCOTT"],["PRODUCTION COMPANY","LITTLE MINX"]]}]];
+  const tcan=document.createElement("canvas");tcan.width=1600,tcan.height=1000;const tg=tcan.getContext("2d"),ttex=new oi(tcan);ttex.generateMipmaps=!0,ttex.minFilter=1008;ttex.userData.live=!0;
+  function drawCard(c){
+    tg.fillStyle="#000",tg.fillRect(0,0,1600,1000),tg.fillStyle="#f2f0ea",tg.textAlign="center",tg.textBaseline="alphabetic";if(!c)return;
+    if(c.kind==="title"){tg.font="700 196px OBC",tg.letterSpacing="0.04em",tg.fillText(c.a,800,520),tg.fillRect(470,566,660,4),tg.font="400 64px OBS",tg.letterSpacing="0.42em",tg.fillText(c.b,814,672)}
+    else if(c.kind==="credit"){const n=c.rows.length,top=500-(n-1)*120;c.rows.forEach(([k,v],i)=>{const y=top+i*240;tg.font="400 44px OBS",tg.letterSpacing="0.32em",tg.fillStyle="#bdbab2",tg.fillText(k,806,y-46);tg.font="600 78px OB",tg.letterSpacing="0.08em",tg.fillStyle="#f2f0ea",tg.fillText(v,800,y+36)})}
+    else if(c.kind==="cast"){
+      tg.font="400 40px OBS",tg.letterSpacing="0.32em",tg.fillStyle="#bdbab2",tg.fillText("DIRECTED BY",806,150),tg.font="700 104px OBC",tg.letterSpacing="0.05em",tg.fillStyle="#f2f0ea",tg.fillText(c.dir,803,252);
+      tg.font="400 40px OBS",tg.letterSpacing="0.32em",tg.fillStyle="#bdbab2",tg.fillText("STARRING",806,392);
+      c.rows.forEach(([a,b],i)=>{const y=482+i*166;tg.font="600 66px OB",tg.letterSpacing="0.06em",tg.fillStyle="#f2f0ea",tg.fillText(a,802,y),tg.font="500 44px OBC",tg.letterSpacing="0.2em",tg.fillStyle="#bdbab2",tg.fillText("AS "+b,804,y+54)})}
+    else{const role=()=>{tg.font="400 38px OBS",tg.letterSpacing="0.2em",tg.fillStyle="#bdbab2"},name=()=>{tg.font="600 50px OB",tg.letterSpacing="0.06em",tg.fillStyle="#f2f0ea"};
+      let wl=0,wr=0;for(const[k,v]of c.rows)role(),wl=Math.max(wl,tg.measureText(k).width-7.6),name(),wr=Math.max(wr,tg.measureText(v).width-3);const x=800+(wl-wr)/2;
+      c.rows.forEach(([k,v],i)=>{const y=196+i*88;tg.textAlign="right",role(),tg.fillText(k,x-31+7.6,y),tg.textAlign="left",name(),tg.fillText(v,x+31,y+2)});tg.textAlign="center"}
+    tg.letterSpacing="0px"}
+  const TU={map:{value:ttex},grain:{value:U.grain.value},real:{value:0},goff:{value:new Se},bright:{value:0},weave:{value:new Se},dust:{value:0},seed:{value:0}};
+  /* the card is thrown on the sphere itself: 53 by 33 degrees, raised 20 so it clears the deck. Written in the linear light the finishing chain expects */
+  const CW=.93,CH=CW/1.6,UP=.35,card=new nt(new Vt(R-.04,64,40,1.5*Math.PI-CW/2,CW,Math.PI/2-CH/2-UP,CH),new pt({uniforms:TU,transparent:!0,depthWrite:!1,blending:2,side:1,
+    vertexShader:"varying vec2 vUv;void main(){vUv=vec2(1.-uv.x,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:`uniform sampler2D map,grain;uniform float bright,dust,seed,real;uniform vec2 goff,weave;varying vec2 vUv;
+ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+seed)*43758.5453);}
+ void main(){vec2 uv=vUv+weave;vec3 t=mix(texture2D(map,uv).rgb,texture2DLodEXT(map,uv,1.2).rgb,.5);
+  vec2 q=(vUv-.5)*vec2(2.,1.6);float glow=1.-smoothstep(.15,.95,length(q));
+  vec3 h1=texture2DLodEXT(map,uv,3.5).rgb,h2=texture2DLodEXT(map,uv,5.5).rgb;
+  float g=texture2D(grain,vUv*vec2(1.1,.69)+goff).r-.5,g2=texture2D(grain,vUv*vec2(.55,.34)+goff.yx).r-.5;
+  float gg=g*.75+g2*.65;if(real>.5)gg=(texture2D(grain,vUv).r-.5)*4.6;
+  vec3 L=t*(.78+gg*1.45)+gg*.35*t;vec3 hal=h1*.45+h2*.4;
+  vec3 base=L+hal*(.85+gg*.9)+vec3(.045)*glow*(1.+gg*2.2);
+  float sp=step(.9998,h(floor(vUv*vec2(900.,560.))))*dust,sw=step(.99993,h(floor(vUv*vec2(700.,440.))+3.1))*dust;
+  base+=(sw*.9-sp*.7)*glow*(1.-real);
+  gl_FragColor=vec4(pow(clamp(base*bright,0.,1.),vec3(2.2))*1.25,1.);}`}));
+  card.renderOrder=3,card.visible=!1,card.position.copy(center),G.add(card);
+  function titles(open){TT.on=!0;TT.open=open;TT.t0=null;TT.last=-1;TT.wait=TT.skip=!1;let y=et.yaw;if(!open){const d=Math.atan2(Math.sin(y),Math.cos(y));Math.abs(d)<1.1&&(y=0)}card.rotation.y=y;card.visible=!0;TT.v&&TT.v.play().catch(()=>{});oWire(OK_);reel(open);cdirty=!0}
+  function titlesOff(){TT.wait=!1;if(!TT.on)return;TT.on=!1;card.visible=!1;TT.v&&TT.v.pause();hush(.12);credited=!1;cdirty=!0}
+  /* the film and its credits are done: back to the start of the bar, as the other films do */
+  function oEnd(){titlesOff();const k=OK_;over=!1;credited=!1;k.video.pause();k.cold=!0;playing=!1;open=!0;k.done=!0;scrub=null;U.fade.value=0;U.dk.value=0;cdirty=!0}
+  const oStop=()=>{titlesOff();STG&&STG.tick(0,!1,!1,0)};
+  function oTick(dt,now){const k=OK_,v=k.video;if(KIT[at]!==k){U.dk.value=1;U.sh.value.z=0;U.bld.value=0;return}
+    oLoad();
+    if(TT.on){if(TT.t0===null)TT.t0=now;const q=now-TT.t0,len=TT.open?PRE:END_LEN,ft=Math.floor(now*24);
+      if(ft!==TT.last){TT.last=ft;const c=(TT.open?OPENC:ENDC).find(x=>q>=x[0]&&q<x[1]);drawCard(c&&c[2]);ttex.needsUpdate=!0;
+        const inC=c?Math.min(1,(q-c[0])/.5,(c[1]-q)/.6):0,lead=TT.open&&q<2?(Math.random()<.5?.9:.15)*Math.min(1,q/.4):0,fd=q>len-1.2?Math.max(0,(len-q)/1.2):1;
+        TU.bright.value=Math.max(lead,.45+inC*.55)*(.9+Math.random()*.12)*fd*Math.min(1,q/.25);TU.weave.value.set((Math.random()-.5)*.0025,(Math.random()-.5)*.004+(Math.random()<.03?.012:0));TU.goff.value.set(Math.random(),Math.random());TU.seed.value=Math.random()*100;TU.dust.value=Math.random()<.6?1:0}
+      /* the film waits for its first sounds */
+      if((q>=len||TT.skip)&&(!TT.open||STG.ok||STG.bad)){if(TT.open){TT.on=!1;card.visible=!1;TT.v&&TT.v.pause();TT.wait=!0}else oEnd()}}
+    const vt=v.currentTime,run=playing&&!(TT.on&&TT.open)&&!k.cold&&!scrub,on=run&&!v.paused&&v.readyState>=2;
+    if(run&&!v.seeking){if(vt<CREDITS_AT-.4){if(credited&&TT.on)titlesOff();credited=!1}else if(vt>=CREDITS_AT&&!credited)credited=!0,titles(!1);
+      /* after a jump along the bar a browser may never say the film ended */if(vt>=k.real.seconds-.3){over=!0;v.paused||v.pause();TT.on||oEnd()}}
+    /* the sphere goes black for the titles, and the film comes up out of it */
+    if(TT.wait&&on){TT.wait=!1;U.fade.value=1;if(reelSrc&&actx){const t=actx.currentTime;gReel.gain.cancelScheduledValues(t),gReel.gain.setTargetAtTime(0,t+.3,1);try{reelSrc.stop(t+7)}catch(e){}}}
+    const dark=TT.on&&TT.open||TT.wait||over,end=run?1-ss_(vt,240.5,245.1):1;U.dk.value=dark?Math.max(0,U.dk.value-dt/.9):Math.min(end,U.dk.value+dt/(U.fade.value>.99?2.4:1.2));
+    /* 2:03 to 2:10, a shadow closes over him and hides the 2015 edit's hard cut. Scene 4's grain thickens */
+    if(run&&vt>123.2&&vt<130)U.sh.value.set(-.06+.447*ss_(vt,123.2,125.42),.10+.337*ss_(vt,123.2,125.36),1);else U.sh.value.z=0;U.bld.value=run?ss_(vt,196,238):0;
+    RED.copy(k.tint).multiplyScalar(1-.2*NIGHT.value);
+    k.wired||playing&&oWire(k);const go=run&&!over&&!v.paused&&!v.seeking;STG.tick(vt,go&&v.readyState>=3,go,-et.yaw/(Math.PI/2))}
   U.rest.value=KIT[0].still;U.map.value=KIT[0].tex;look(0);
 
   const depth=()=>Math.max(0,Math.min(1,(zd+1.5-Mn.position.z)/5));     /* 0 on the walkway, 1 once well inside the hallway */
   let dopen=0,warmed=!1,vis=!1,away=0;const doorO=()=>dopen;
   /* the visitor has gone: every film of this room stops */
-  const halt=()=>{if(playing){playing=!1,KIT[at].video.pause(),open=!0,cdirty=!0}scrub=null;for(const k of KIT)k.sv.paused||k.sv.pause(),k.hv.paused||k.hv.pause();KIT.grainV.paused||KIT.grainV.pause()};
+  const halt=()=>{ORSON>=0&&oStop();if(playing){playing=!1,KIT[at].video.pause(),open=!0,cdirty=!0}scrub=null;for(const k of KIT)k.sv.paused||k.sv.pause(),k.hv.paused||k.hv.pause();KIT.grainV.paused||KIT.grainV.pause()};
   G.traverse(o=>{o.userData.noReflect=!0,o.frustumCulled=!1});
   return{
     use:press,pick,lift,seek,TUNE,marb,KEY,BAR,TOP,show(){open=!0},step:d=>pick(at+d),mkSound,
@@ -8858,13 +9056,13 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
       if(k.real){const v=k.video,q=k.real;
         /* the first part of the film is fetched as soon as this world is yours; the film starts once it has a source */
         open&&!k.lost&&q.load==="idle"&&loadReal(k);
-        if(playing&&k.go&&v.getAttribute("src")){k.go=!1;
+        if(playing&&k.go&&!(TT.on&&TT.open)&&v.getAttribute("src")){k.go=!1;
           if(k.cold||k.jump!=null){try{v.currentTime=k.jump!=null?k.jump:q.start}catch(e){}k.jump=null;k.cold=!1}
-          v.muted=!1;const pr=v.play();pr&&pr.catch&&pr.catch(()=>{})}}
+          v.muted=!!q.stage;const pr=v.play();pr&&pr.catch&&pr.catch(()=>{})}}
       for(const w of KIT)if(w.wired){w.fg.gain.setTargetAtTime(quiet||!(playing&&w===k)?0:depth(),actx.currentTime,.2);w.pan&&listener()}else if(w.real)w.video.muted=quiet||!(playing&&w===k);
       const on=playing&&k.video.readyState>=2&&!k.video.paused;
       U.fade.value=on?Math.min(1,U.fade.value+dt/1.4):playing?U.fade.value:Math.max(.0,U.fade.value-dt/1.2);
-      NIGHT.value=ease(NIGHT.value,playing?1:0,1.6);
+      NIGHT.value=ease(NIGHT.value,playing?1:0,1.6);ORSON>=0&&oTick(dt,now);
       /* nothing shows until the first film has been stopped or has run out */
       DT.value=(DT.value+dt)%3600;
       const s=snd(),up=open&&!playing;CAMR.copy(p).sub(org);s&&s.level(quiet?0:depth());
@@ -8907,7 +9105,7 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
           /* by the end the rim is well outside the view on every side. The ball backs off as it swells, so its near wall never reaches the eye */
           const dd=Math.max(d,1.16*Mn.near/(1-Math.sin(th)));
           g.p.copy(CAMR).addScaledVector(dirA,dd);g.p.y+=.035*Math.sin(Math.PI*Math.min(1,q*1.6))*(1-es);g.r=dd*Math.sin(th);g.u.m.value=Math.max(0,Math.min(1,(e-.26)/.64));
-          if(flyT>=1){const was=marb[at],o=marb.find(m=>m!==g&&m!==was);swap(g.i,!1);look(g.i);kw=KIT[g.i].soon||KIT[g.i].lost?0:1;NIGHT.value=0;SNOW.on.value=KIT[g.i].id==="marshall"?1:0;U.sw.value=1;U.nxm.value=0;g.st="off";g.o.visible=!1;g.o.material.depthWrite=!0;fresh(g);g.u.scr.value=g.u.roomc.value=null;fly=null;fresh(was);was.st="back";was.t=-.06;was.side=o&&o.p.x<BC.x?1:-1;was.pw.set(BC.x+was.side*.034,RIMY+.085,BC.z);was.q.copy(TIP)}}
+          if(flyT>=1){const was=marb[at],o=marb.find(m=>m!==g&&m!==was);swap(g.i,!1);look(g.i);kw=KIT[g.i].soon||KIT[g.i].lost?0:1;NIGHT.value=0;SNOW.on.value=KIT[g.i].id==="marshall"?1:0;U.sw.value=1;U.nxm.value=0;U.dk.value=1;g.st="off";g.o.visible=!1;g.o.material.depthWrite=!0;fresh(g);g.u.scr.value=g.u.roomc.value=null;fly=null;fresh(was);was.st="back";was.t=-.06;was.side=o&&o.p.x<BC.x?1:-1;was.pw.set(BC.x+was.side*.034,RIMY+.085,BC.z);was.q.copy(TIP)}}
         if(g.st==="out"){g.p.copy(CAMR).addScaledVector(TMP.set(0,0,-1).applyQuaternion(Mn.quaternion),.63);g.r=.63*Math.sin(1.13);g.u.al.value-=dt/1.1;if(g.u.al.value<=0){g.st="off";g.u.al.value=1}}
         const on=g.st!=="off";g.o.visible=on&&g.w>.01&&!((g.st==="star"||g.st==="pop")&&g.t<=0);if(!on){g.s.visible=!1;continue}
         g.h=ease(g.h,hot===g.i?1:0,9);g.u.hot.value=g.h;g.u.dim.value=1-.86*NIGHT.value;g.u.bend.value=TUNE.bend;
@@ -8950,8 +9148,8 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
         /* the key breathes while it waits to be pressed, and a ring of its light opens and closes on the glass round it */
         kw=ease(kw,!playing&&!k.soon&&!k.lost?1:0,3);brT=(brT+dt*2.2)%(2*Math.PI);ku.br.value=kw*(.5-.5*Math.cos(brT));
         keyDown=Math.max(0,keyDown-dt/.18);const ky=-.0035*Math.sin(Math.PI*keyDown);keyCap.position.y=TOP+.0092+ky;keyCol.position.y=TOP+.0045+ky;
-        ku.hov.value=ease(ku.hov.value,hot==="play"&&!k.soon?1:0,10);ku.run.value=on?1:playing?2:0;ku.off.value=k.soon?1:0;gu.kb.value=Math.max(ku.br.value,ku.hov.value)}
-      const key=[at,U.live.value&&!playing?DT.value:0,U.sw.value,U.fade.value,U.lit.value,on?k.video.currentTime:0].join();
+        ku.hov.value=ease(ku.hov.value,hot==="play"&&!k.soon?1:0,10);ku.run.value=on||TT.on||over?1:playing?2:0;ku.off.value=k.soon?1:0;gu.kb.value=Math.max(ku.br.value,ku.hov.value)}
+      const key=[at,U.live.value&&!playing?DT.value:0,U.sw.value,U.fade.value,U.dk.value,U.lit.value,on?k.video.currentTime:0].join();
       key!==lastKey&&(lastKey=key,paint(envRT));
       /* the next world's room, drawn aside for the inside of the marble: once all round as it lifts, then every frame at the eye's own view as it arrives */
       if(fly){const k2=KIT[fly.i];U.nx.value=k2.small;U.nxh.value=k2.hi;U.nxk.value=k2.hm;U.nlk.value=k2.look?1:.85;U.nxm.value=1;paint(env2);U.nxm.value=0;fly.u.fh.value=k2.hm;const scrDraw=()=>{DB.set(gs.renderTarget1.width,gs.renderTarget1.height);if(!SCR||SCR.width!==DB.x||SCR.height!==DB.y){SCR&&SCR.dispose();SCR=new Zt(DB.x,DB.y,{samples:coarse?2:4,minFilter:1003,magFilter:1003,generateMipmaps:!1,type:1016})}alone(()=>{Rn.setRenderTarget(SCR);Rn.clear();Rn.render(scene,Mn)})};if(!cubeOK){cubeOK=!0;drawPanel(cx2,ctex2,fly.i,null);aside(fly,0,()=>{cubeCam.position.copy(Mn.position);alone(()=>cubeCam.update(Rn,scene))})}
@@ -8962,7 +9160,7 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
     /* the room's sound follows the gallery's sound switch and fades with distance from the hallway; the waterfall fades the other way */
     sound(off){quiet=off||!ys();if(!ys()&&away<1e9)away=1e9,halt();if(quiet||!vis){SND&&SND.level(0);for(const w of KIT)w.wired&&w.fg.gain.setTargetAtTime(0,actx.currentTime,.2)}return 1-.9*depth()},
     inside:()=>Mn.position.z<zd,get video(){return KIT[at].video},get fov(){return fov},get SCR(){return SCR},grainHold(v){gHold=v},get scrub(){return scrub&&scrub.u},loops:()=>KIT.map(k=>[k.id,+k.hm.toFixed(2),k.hf,k.hv.readyState,+k.hv.currentTime.toFixed(2),+k.sv.currentTime.toFixed(2)]),vid:()=>KIT[at].video,
-    filmPaused:i=>KIT[i].video.paused,state:()=>({dopen:+dopen.toFixed(2),visible:vis,z0:Z0,real:KIT[at].real?{load:KIT[at].real.load,mb:+(KIT[at].real.loaded/1048576).toFixed(1),src:KIT[at].real.cur&&KIT[at].real.cur.name,wired:!!KIT[at].wired,why:KIT[at].real.why,ft:+ftime(KIT[at]).toFixed(1),buf:+bufEnd(KIT[at].video).toFixed(1),muted:KIT[at].video.muted}:null,fq:fly?fly.q.toArray().map(v=>+v.toFixed(3)):null,at:KIT[at].id,scrub:scrub&&+scrub.u.toFixed(2),done:!!KIT[at].done,playing,ready,fade:+U.fade.value.toFixed(2),hot,barU:+barU.toFixed(2),t:+KIT[at].video.currentTime.toFixed(2),open,marb:marb.map(g=>g.st+" "+(g.p.x-BC.x).toFixed(3)+","+(g.p.y-RIMY).toFixed(3)+","+(g.p.z-BC.z).toFixed(3)),fly:+flyT.toFixed(2),live:U.live.value,snd:!!SND})
+    filmPaused:i=>KIT[i].video.paused,state:()=>({or:{on:TT.on,open:TT.open,wait:TT.wait,over,cred:credited,dk:+U.dk.value.toFixed(2),pt:TT.t0,sh:U.sh.value.z,bld:+U.bld.value.toFixed(2),reel:!!reelBuf,stg:STG&&[STG.ok,STG.bad,STG.zones.map(z=>+!!z.src).join(""),STG.zones.map(z=>+!!z.buf).join(""),+STG.slip(OK_.video.currentTime).toFixed(3),STG.clock.jumps]},dopen:+dopen.toFixed(2),visible:vis,z0:Z0,real:KIT[at].real?{load:KIT[at].real.load,mb:+(KIT[at].real.loaded/1048576).toFixed(1),src:KIT[at].real.cur&&KIT[at].real.cur.name,wired:!!KIT[at].wired,why:KIT[at].real.why,ft:+ftime(KIT[at]).toFixed(1),buf:+bufEnd(KIT[at].video).toFixed(1),muted:KIT[at].video.muted}:null,fq:fly?fly.q.toArray().map(v=>+v.toFixed(3)):null,at:KIT[at].id,scrub:scrub&&+scrub.u.toFixed(2),done:!!KIT[at].done,playing,ready,fade:+U.fade.value.toFixed(2),hot,barU:+barU.toFixed(2),t:+KIT[at].video.currentTime.toFixed(2),open,marb:marb.map(g=>g.st+" "+(g.p.x-BC.x).toFixed(3)+","+(g.p.y-RIMY).toFixed(3)+","+(g.p.z-BC.z).toFixed(3)),fly:+flyT.toFixed(2),live:U.live.value,snd:!!SND})
   };
 }
 function M1(i,e,t,n,s){s.t=(s.t||0)+i;let __k1=0;/* Dec 17: one new film picture per call, and below one film started per call, so the first seconds in the hall do not start eight at once */for(let l of ko){if(!l.live&&!l.dead&&l.video.readyState>=2&&l.video.currentTime>0&&__k1++<1){let h=new mo(l.video);h.colorSpace=Yt,h.generateMipmaps=!s.plain,h.minFilter=s.plain?ln:Ei,h.anisotropy=4,l.mat.userData.crt?(l.mat.uniforms.map.value=h,l.mat.uniforms.uVid.value=1):l.mat.userData.plain?l.mat.emissiveMap=h:(l.mat.map=h,l.mat.needsUpdate=!0),l.live=!0}l.mat.userData.crt&&(l.mat.uniforms.uT.value=s.t),l.mat.userData.dissolve&&(l.mat.userData.U.uMix.value=Math.min(1,Math.max(0,(n-.12)/.8)))}let o=performance.now();if(o-(s.last||0)<200)return;s.last=o;let a=[];for(let l of ko){let h=l.pos.x-e.x,c=l.pos.y-e.y,f=l.pos.z-e.z,u=Math.hypot(h,c,f)||1,__c=(h*t.x+c*t.y+f*t.z)/u,d=!l.dead&&u<26&&__c>.2&&-(h*l.normal.x+f*l.normal.z)>.05;if(d&&l.gate){let g=l.gate,m=g.axis==="x"?e.x:e.z,p=g.axis==="x"?l.pos.x:l.pos.z;if(!(g.axis==="x"?m>g.plane:m<g.plane)){let y=(g.plane-m)/(p-m),w=g.axis==="x"?e.z+y*f:e.x+y*h;d=Math.abs(w-g.centre)<g.half}}l.want=d,l.d=u,l.c=__c,d&&a.push(l)}a.sort((l,h)=>h.c-l.c);let r=new Set(a.slice(0,s.max||8)),__nw=o,__ex=[],__pl=0;/* at most two films are started in one pass (every 200 ms), so a return does not start eight at once. Dec 17 (Slain's phone log, about 150 "film starting" in 190 s): a film that left the facing set was paused at once and started again when the head turned back, so every turn of the head was a pause and a play. Now a film that is out of the set keeps playing for 5 s, and where the set is five (phones, Safari) at most three such films are kept at a time (the newest to leave); on a computer all wait out the 5 s (Enter starts all thirteen, and pausing eleven of them at once only to start some again as the head turned was most of the 30 starts in the 15 s after Enter); the count playing stays within the set plus two */for(let l of ko)if(r.has(l)){l.out=0;if(l.video.paused&&__pl++<1){let h=l.video.play();h&&h.catch&&h.catch(()=>{})}}else if(l.video.paused)l.out=0;else l.out||(l.out=__nw),__ex.push(l);__ex.sort((p,q)=>q.out-p.out);let __kp=0;for(let l of __ex)if(__nw-l.out>5e3||__kp++>=(s.max<8?3:99))l.video.pause(),l.out=0}function A1(i,e){let t=Is(i);for(let[n,s,o,a,r]of HT){let c=Math.round(1310.72/r),f=Ot(2048,c),u=f.getContext("2d"),d=Ot(2048,c),g=d.getContext("2d");g.fillStyle="#000",g.fillRect(0,0,2048,c);let m=u.createLinearGradient(0,0,0,c);m.addColorStop(0,"#3a2a17"),m.addColorStop(.5,"#2a1d10"),m.addColorStop(1,"#1d140b"),u.fillStyle=m,u.fillRect(0,0,2048,c);let p=new hn(77),v=u.getImageData(0,0,2048,c);for(let R=0;R<2048*c;R++){let I=.82+.36*p.n(R%2048*.02,Math.floor(R/2048)*.5,256,256);v.data[R*4]*=I,v.data[R*4+1]*=I,v.data[R*4+2]*=I}u.putImageData(v,0,0);let y=u.createLinearGradient(0,c*.25,0,c*.75);y.addColorStop(0,"#f1d48a"),y.addColorStop(.5,"#d2a34c"),y.addColorStop(1,"#a87a2e");for(let[R,I,H]of[[u,y,5],[g,"#888",5]])R.strokeStyle=I,R.lineWidth=H,R.strokeRect(c*.14,c*.14,2048-c*.28,c*.72),R.lineWidth=H*.4,R.strokeRect(c*.2,c*.2,2048-c*.4,c*.6);let w=c*.5,x=R=>`600 ${R}px "Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif`,A=R=>{u.font=x(R);let I=0;for(let H of a)I+=u.measureText(H).width+R*.2;return I-R*.2};for(;A(w)>2048-c*1.1&&w>20;)w-=2;let M=(2048-A(w))/2;for(let R of[u,g])R.font=x(w),R.textBaseline="middle",R.textAlign="left";for(let R of a)u.fillStyle="rgba(0,0,0,0.5)",u.fillText(R,M+3,c*.53+4),u.fillStyle=y,u.fillText(R,M,c*.53),g.fillStyle="#fff",g.fillText(R,M,c*.53),M+=u.measureText(R).width+w*.2;for(let R of[-1,1]){let I=1024+R*(1024-c*.42);for(let[H,U]of[[u,y],[g,"#fff"]])H.fillStyle=U,H.beginPath(),H.arc(I,c/2,c*.07,0,6.2832),H.fill()}let T=rn(f,{repeat:!1,aniso:8}),E=Jn(zo(jr(d),2048,c,2,!1),2048,c,5,{repeat:!1}),b=new at({map:T,normalMap:E,normalScale:new Se(1.2,1.2),roughness:.38,metalness:.75,envMapIntensity:.9});b.userData.cast=!1,t(X(r+.1,.64+.1,.035),e.giltPlain[1],n,s,o,.03),t(gt(r,.64,!0),b,n,s,o,.05);for(let R of[-1,1]){let I=new Vt(.022,10,8);t(I,e.brass,n,s+R*(r/2+.02),o,.05)}}}var yt=Math.PI,os=(i,e=i)=>new Se(i,e),Ps={half:1.55,len:19,door:.72},HA=19/12,Zn=1.9,no=.95,mh=9,Yi=1.25,eo=.95,to=1.95,Bo=.92,as=2.14,wo=.72,$s=2.36,bo=2.8,Xi=[[-.04,0],[-.036,.008],[-.028,.016],[-.016,.02],[-.007,.014],[0,0]],al=no+4*Zn,qi={x0:1.65,rise:.19,going:.26,n:14,hw:.45},ol=qi.rise/qi.going,ut=-(Ue.HZ+Xt.depth)-al,At=-qi.rise*qi.n,Un=qi.x0+qi.going*qi.n,ci=11.4,Ci=3,Wo=2.5,xa=[[2.85,.42,ut-.37,0,0,0],[4.45,-.76,ut+.37,0,0,0],[7.55,At+1.93,ut,8,6.1,3.8],[8.65,At+1.93,ut,8,6.1,3.8],[ci-.3,At+1.06,ut+.5,1.5,1.2,.75],[8.35,At+2.24,ut+Ci-.3,3.4,2.7,1.8],[ci-.3,At+2.24,ut,2.8,2.25,1.5],[ci-.6,At+1.5,ut-Ci+.85,3.2,2.4,1.4]],Vd=[ci-.52,ut-.3],Xd=1.54,gc=17,BT=-2.8,gh=18,zn={per:760,river:[140,46],field:[420,190],truss:5.75},WT=[.8004,.5003,.3302],D1=`

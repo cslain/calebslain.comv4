@@ -151,13 +151,14 @@ C('    sound(off){quiet=off},', '''    /* the room's sound follows the gallery's
     inside:()=>Mn.position.z<zd,get video(){return KIT[at].video},''')
 C('state:()=>({', 'state:()=>({dopen:+dopen.toFixed(2),visible:vis,z0:Z0,')
 C('let quiet=!1;', 'let quiet=!0;')
+exec((D / 'orson.py').read_text(), globals())
 i = s.index('  G.traverse(o=>{o.userData')
 s = s[:i] + ctl.rstrip()
 assert s.endswith('}'), s[-40:]
 # the page's own short names for the classes the marbles page imported by their full ones
 names = ','.join('%s=%s' % (k, cls(k)) for k in ('CubeCamera', 'WebGLCubeRenderTarget', 'Vector4', 'LatheGeometry', 'Matrix3', 'Matrix4', 'Quaternion', 'Points'))
 one('function __sphBuild(scene,zd,cv){', 'function __sphBuild(scene,zd,cv){\n  const %s,coarse=matchMedia("(pointer: coarse)").matches;' % names)
-page = page[:a] + s + page[b:]
+page = page[:a] + stage + s + page[b:]
 
 
 def pg(x, y, n=1):
@@ -176,5 +177,5 @@ pg('let i=e=>{for(let t of e.changedTouches)__pf.has(t.identifier)&&', 'let i=e=
 pg('sphere:()=>__sph&&__sph.state(),', 'sphere:()=>__sph&&__sph.state(),sphereRoom:()=>__sph,eyeCam:()=>Mn,')
 pg('</head>', '<meta name="robots" content="noindex,nofollow">\n<style>@font-face{font-family:"Cormorant Marbles";font-style:italic;font-weight:500;src:url(data:font/woff2;base64,%s) format("woff2")}</style>\n</head>' % (D / 'corm.b64').read_text())
 for t in ('t.textContent="LAB.1"', 't.textContent="Lab build"'):
-    if page.count(t) == 1: pg(t, 't.textContent="4.1 + marbles, test 1 (not live)"')
+    if page.count(t) == 1: pg(t, 't.textContent="4.1 + marbles, test 2 (not live)"')
 OUT.parent.mkdir(exist_ok=True); OUT.write_text(page); print('wrote', OUT.relative_to(ROOT), len(page))
