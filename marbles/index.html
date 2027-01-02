@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!--FORK--><base href="../"><meta name="robots" content="noindex"><style>#forktag{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;font:600 9px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#04130c;background:#1eea8c;padding:4px 7px 3px;opacity:.85}</style><script>addEventListener("DOMContentLoaded",()=>{let t=document.createElement("div");t.id="forktag";t.textContent="4.1 + marbles, test 2 (not live)";{let q=new URLSearchParams(location.search);t.textContent+=" \u00b7 speed-ups "+(q.get("lod")==="0"?"off":"on")+(q.get("car")==="1"?" \u00b7 gangway":"")}document.body.append(t)})</script><!--/FORK-->
+<!--FORK--><base href="../"><meta name="robots" content="noindex"><style>#forktag{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;font:600 9px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#04130c;background:#1eea8c;padding:4px 7px 3px;opacity:.85}</style><script>addEventListener("DOMContentLoaded",()=>{let t=document.createElement("div");t.id="forktag";t.textContent="4.1 + marbles, test 3 (not live)";{let q=new URLSearchParams(location.search);t.textContent+=" \u00b7 speed-ups "+(q.get("lod")==="0"?"off":"on")+(q.get("car")==="1"?" \u00b7 gangway":"")}document.body.append(t)})</script><!--/FORK-->
 <meta charset="utf-8">
 <script>/* Cloudflare switch. Heavy files (media/, sphere/, data/gallery2.json) load from the bucket below when on. ON by default since Dec 27, 2026, through media.slainfilms.com (Slain's domain on Cloudflare); ?cdn=0 loads them from this site. Every media/sphere URL goes through __cdn() or __cfetch() (a failed bucket request retries once from this site). The glyph atlas stays local (set in lab/worx/doors.js). */
 (function(){var B="https://media.slainfilms.com/",q=new URLSearchParams(location.search).get("cdn"),on=q!=="0";
@@ -8220,9 +8220,9 @@ var __sph=null,__SPH={sphere:!0,title:""},__sphT=null,__sphRay=t=>(sp.setFromCam
 function soundStage(o){
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),cl=(a,b,x)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl(0,1,(x-a)/(b-a));return x*x*(3-2*x)},dB=x=>10**(x/20);
   /* The newest six files of his room sit beside its page on calebslain.com, where another site may not read them. Each is asked for in the bucket first;
-     until it is there, the bucket's own earlier copy of the same piece plays */
+     until it is there, the bucket's own earlier copy of the same piece plays. "?2": a browser that asked before they were uploaded (Jan 2, 2027) keeps its "not found" for hours */
   const OLD={"s2-os-r18.mp3":"s2-os-r7.mp3","s2-wp-r18.mp3":"s2-wp-r7.mp3","s2-ph-r18.mp3":"s2-ph-r7.mp3","mus3-r18.mp3":"mus3-r9.mp3","rad3-front-r18.mp3":"rad3-front-r9.mp3","rad3-back-r18.mp3":"rad3-back-r9.mp3"};
-  const get=async u=>{if(OLD[u]){try{const r=await fetch(o.base+u);if(r.ok)return await r.arrayBuffer()}catch(e){}u=OLD[u];o.old=(o.old||0)+1}for(let k=0;;k++){try{const r=await fetch(o.base+u);if(!r.ok)throw new Error(u);return await r.arrayBuffer()}catch(e){if(k>=12)throw e;await wait(Math.min(8e3,600*2**k))}}};
+  const get=async u=>{if(OLD[u]){try{const r=await fetch(o.base+u+"?2");if(r.ok)return await r.arrayBuffer()}catch(e){}u=OLD[u];o.old=(o.old||0)+1}for(let k=0;;k++){try{const r=await fetch(o.base+u);if(!r.ok)throw new Error(u);return await r.arrayBuffer()}catch(e){if(k>=12)throw e;await wait(Math.min(8e3,600*2**k))}}};
   const OA=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   /* where each voice stands: [film second, how far across the picture]. .5 is the middle, .75 a quarter turn to the right, 1 behind */
   const VOICE1=[[9.5,0.69],[10.3,0.653],[11.1,0.656],[11.9,0.708],[12.7,0.75],[16.7,0.762],[17.5,0.813],[18.3,0.85],[19.1,0.874],[19.9,0.908],[20.7,0.954],[22.3,0.965],[23.1,1.32],[23.9,1.337],[24.7,1.326],[25.5,1.295],[26.3,1.255],[27.1,1.224],[27.9,1.194],[28.7,1.156],[29.5,1.127],[30.3,1.113],[31.1,1.07],[31.9,1.047],[32.7,1.029],[33.5,1.018],[35.1,1.065]],
@@ -8922,7 +8922,7 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
   const ss_=(t,a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};
   /* asked for when his marble is lifted: about 16 MB of sound, the lettering and the titles' grain */
   function oLoad(){if(oAsked)return;oAsked=!0;STG=soundStage({base:MG("film/")});
-    reelRaw=fetch(MG("film/reel.mp3")).then(r=>r.ok?r.arrayBuffer():Promise.reject());leadRaw=fetch(MG("film/lead-r17.mp3")).then(r=>r.ok?r.arrayBuffer():Promise.reject());reelRaw.catch(()=>{}),leadRaw.catch(()=>{});
+    reelRaw=fetch(MG("film/reel.mp3")).then(r=>r.ok?r.arrayBuffer():Promise.reject());leadRaw=fetch(MG("film/lead-r17.mp3?2")).then(r=>r.ok?r.arrayBuffer():Promise.reject());reelRaw.catch(()=>{}),leadRaw.catch(()=>{});
     if(window.FontFace&&document.fonts)for(const[n,f,w]of[["OBC","barlow-condensed",700],["OBC","barlow-condensed",500],["OBS","barlow-semi-condensed",400],["OB","barlow",600]])
       new FontFace(n,"url("+MG("fonts/"+f+"-latin-"+w+"-normal.woff2")+")",{weight:w+""}).load().then(f=>{document.fonts.add(f);TT.last=-1},()=>{});
     const v=TT.v=document.createElement("video");v.crossOrigin="anonymous";v.muted=v.loop=v.playsInline=!0;v.preload="auto";v.addEventListener("playing",()=>{const t=new mo(v);t.wrapS=t.wrapT=1e3;t.generateMipmaps=!1;t.minFilter=1006;TU.grain.value=t;TU.real.value=1},{once:!0});v.src=MG("film/grain16.mp4")}
@@ -9059,7 +9059,7 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
         if(playing&&k.go&&!(TT.on&&TT.open)&&v.getAttribute("src")){k.go=!1;
           if(k.cold||k.jump!=null){try{v.currentTime=k.jump!=null?k.jump:q.start}catch(e){}k.jump=null;k.cold=!1}
           v.muted=!!q.stage;const pr=v.play();pr&&pr.catch&&pr.catch(()=>{})}}
-      for(const w of KIT)if(w.wired){w.fg.gain.setTargetAtTime(quiet||!(playing&&w===k)?0:depth(),actx.currentTime,.2);w.pan&&listener()}else if(w.real)w.video.muted=quiet||!(playing&&w===k);
+      for(const w of KIT)if(w.wired){w.fg.gain.setTargetAtTime(quiet||!(playing&&w===k)?0:depth(),actx.currentTime,.2);w.pan&&listener()}else if(w.real)w.video.muted=!!w.real.stage||quiet||!(playing&&w===k);
       const on=playing&&k.video.readyState>=2&&!k.video.paused;
       U.fade.value=on?Math.min(1,U.fade.value+dt/1.4):playing?U.fade.value:Math.max(.0,U.fade.value-dt/1.2);
       NIGHT.value=ease(NIGHT.value,playing?1:0,1.6);ORSON>=0&&oTick(dt,now);

@@ -5,7 +5,7 @@
   const ss_=(t,a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};
   /* asked for when his marble is lifted: about 16 MB of sound, the lettering and the titles' grain */
   function oLoad(){if(oAsked)return;oAsked=!0;STG=soundStage({base:MG("film/")});
-    reelRaw=fetch(MG("film/reel.mp3")).then(r=>r.ok?r.arrayBuffer():Promise.reject());leadRaw=fetch(MG("film/lead-r17.mp3")).then(r=>r.ok?r.arrayBuffer():Promise.reject());reelRaw.catch(()=>{}),leadRaw.catch(()=>{});
+    reelRaw=fetch(MG("film/reel.mp3")).then(r=>r.ok?r.arrayBuffer():Promise.reject());leadRaw=fetch(MG("film/lead-r17.mp3?2")).then(r=>r.ok?r.arrayBuffer():Promise.reject());reelRaw.catch(()=>{}),leadRaw.catch(()=>{});
     if(window.FontFace&&document.fonts)for(const[n,f,w]of[["OBC","barlow-condensed",700],["OBC","barlow-condensed",500],["OBS","barlow-semi-condensed",400],["OB","barlow",600]])
       new FontFace(n,"url("+MG("fonts/"+f+"-latin-"+w+"-normal.woff2")+")",{weight:w+""}).load().then(f=>{document.fonts.add(f);TT.last=-1},()=>{});
     const v=TT.v=document.createElement("video");v.crossOrigin="anonymous";v.muted=v.loop=v.playsInline=!0;v.preload="auto";v.addEventListener("playing",()=>{const t=new mo(v);t.wrapS=t.wrapT=1e3;t.generateMipmaps=!1;t.minFilter=1006;TU.grain.value=t;TU.real.value=1},{once:!0});v.src=MG("film/grain16.mp4")}

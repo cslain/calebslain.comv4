@@ -177,5 +177,5 @@ pg('let i=e=>{for(let t of e.changedTouches)__pf.has(t.identifier)&&', 'let i=e=
 pg('sphere:()=>__sph&&__sph.state(),', 'sphere:()=>__sph&&__sph.state(),sphereRoom:()=>__sph,eyeCam:()=>Mn,')
 pg('</head>', '<meta name="robots" content="noindex,nofollow">\n<style>@font-face{font-family:"Cormorant Marbles";font-style:italic;font-weight:500;src:url(data:font/woff2;base64,%s) format("woff2")}</style>\n</head>' % (D / 'corm.b64').read_text())
 for t in ('t.textContent="LAB.1"', 't.textContent="Lab build"'):
-    if page.count(t) == 1: pg(t, 't.textContent="4.1 + marbles, test 2 (not live)"')
+    if page.count(t) == 1: pg(t, 't.textContent="4.1 + marbles, test 3 (not live)"')
 OUT.parent.mkdir(exist_ok=True); OUT.write_text(page); print('wrote', OUT.relative_to(ROOT), len(page))

@@ -11,9 +11,9 @@
 function soundStage(o){
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),cl=(a,b,x)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl(0,1,(x-a)/(b-a));return x*x*(3-2*x)},dB=x=>10**(x/20);
   /* The newest six files of his room sit beside its page on calebslain.com, where another site may not read them. Each is asked for in the bucket first;
-     until it is there, the bucket's own earlier copy of the same piece plays */
+     until it is there, the bucket's own earlier copy of the same piece plays. "?2": a browser that asked before they were uploaded (Jan 2, 2027) keeps its "not found" for hours */
   const OLD={"s2-os-r18.mp3":"s2-os-r7.mp3","s2-wp-r18.mp3":"s2-wp-r7.mp3","s2-ph-r18.mp3":"s2-ph-r7.mp3","mus3-r18.mp3":"mus3-r9.mp3","rad3-front-r18.mp3":"rad3-front-r9.mp3","rad3-back-r18.mp3":"rad3-back-r9.mp3"};
-  const get=async u=>{if(OLD[u]){try{const r=await fetch(o.base+u);if(r.ok)return await r.arrayBuffer()}catch(e){}u=OLD[u];o.old=(o.old||0)+1}for(let k=0;;k++){try{const r=await fetch(o.base+u);if(!r.ok)throw new Error(u);return await r.arrayBuffer()}catch(e){if(k>=12)throw e;await wait(Math.min(8e3,600*2**k))}}};
+  const get=async u=>{if(OLD[u]){try{const r=await fetch(o.base+u+"?2");if(r.ok)return await r.arrayBuffer()}catch(e){}u=OLD[u];o.old=(o.old||0)+1}for(let k=0;;k++){try{const r=await fetch(o.base+u);if(!r.ok)throw new Error(u);return await r.arrayBuffer()}catch(e){if(k>=12)throw e;await wait(Math.min(8e3,600*2**k))}}};
   const OA=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   /* where each voice stands: [film second, how far across the picture]. .5 is the middle, .75 a quarter turn to the right, 1 behind */
   const VOICE1=[[9.5,0.69],[10.3,0.653],[11.1,0.656],[11.9,0.708],[12.7,0.75],[16.7,0.762],[17.5,0.813],[18.3,0.85],[19.1,0.874],[19.9,0.908],[20.7,0.954],[22.3,0.965],[23.1,1.32],[23.9,1.337],[24.7,1.326],[25.5,1.295],[26.3,1.255],[27.1,1.224],[27.9,1.194],[28.7,1.156],[29.5,1.127],[30.3,1.113],[31.1,1.07],[31.9,1.047],[32.7,1.029],[33.5,1.018],[35.1,1.065]],

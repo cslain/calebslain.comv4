@@ -36,3 +36,5 @@ C('U.nxm.value=0;g.st="off"', 'U.nxm.value=0;U.dk.value=1;g.st="off"')
 C('const halt=()=>{', 'const halt=()=>{ORSON>=0&&oStop();')
 C('U.rest.value=KIT[0].still;U.map.value=KIT[0].tex;look(0);', (D / 'orson.js').read_text() + '  U.rest.value=KIT[0].still;U.map.value=KIT[0].tex;look(0);')
 C('state:()=>({', 'state:()=>({or:{on:TT.on,open:TT.open,wait:TT.wait,over,cred:credited,dk:+U.dk.value.toFixed(2),pt:TT.t0,sh:U.sh.value.z,bld:+U.bld.value.toFixed(2),reel:!!reelBuf,stg:STG&&[STG.ok,STG.bad,STG.zones.map(z=>+!!z.src).join(""),STG.zones.map(z=>+!!z.buf).join(""),+STG.slip(OK_.video.currentTime).toFixed(3),STG.clock.jumps]},')
+# his film has no sound of its own: unmuting it before the visitor has clicked makes a browser pause it
+C('else if(w.real)w.video.muted=quiet||', 'else if(w.real)w.video.muted=!!w.real.stage||quiet||')
