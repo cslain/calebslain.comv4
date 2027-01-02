@@ -1,7 +1,7 @@
   /* ----- Orson's whole film: titles, sound and credits, from his finished room (/magnificent-vr/, Rev 20). Its microphone, ON AIR sign and beam
      of light are that room's set and stay there. The picture is silent and is the clock; all sound follows it (orson-stage.js) ----- */
   const ORSON=KIT.findIndex(k=>k.real&&k.real.stage),OK_=KIT[ORSON],MG=u=>(window.__MG||"https://media.slainfilms.com/magnificent/")+u;
-  const TT={on:!1,open:!1,t0:null,last:-1,wait:!1},PRE=7.8,END_LEN=18,CREDITS_AT=242.7;let STG=null,credited=!1,over=!1,oAsked=!1,gReel=null,leadG=null,reelRaw=null,leadRaw=null,reelBuf=null,reelSrc=null,leadSrc=null;
+  const TT={on:!1,open:!1,t0:null,last:-1,wait:!1},PRE=7.8,END_LEN=18,CREDITS_AT=242.7;let STG=null,credited=!1,over=!1,oAsked=!1,ld=0,gReel=null,leadG=null,reelRaw=null,leadRaw=null,reelBuf=null,reelSrc=null,leadSrc=null;
   const ss_=(t,a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};
   /* asked for when his marble is lifted: about 16 MB of sound, the lettering and the titles' grain */
   function oLoad(){if(oAsked)return;oAsked=!0;STG=soundStage({base:MG("film/")});
@@ -62,9 +62,11 @@
   function oTick(dt,now){const k=OK_,v=k.video;if(KIT[at]!==k){U.dk.value=1;U.sh.value.z=0;U.bld.value=0;return}
     oLoad();
     if(TT.on){if(TT.t0===null)TT.t0=now;const q=now-TT.t0,len=TT.open?PRE:END_LEN,ft=Math.floor(now*24);
-      if(ft!==TT.last){TT.last=ft;const c=(TT.open?OPENC:ENDC).find(x=>q>=x[0]&&q<x[1]);drawCard(c&&c[2]);ttex.needsUpdate=!0;
-        const inC=c?Math.min(1,(q-c[0])/.5,(c[1]-q)/.6):0,lead=TT.open&&q<2?(Math.random()<.5?.9:.15)*Math.min(1,q/.4):0,fd=q>len-1.2?Math.max(0,(len-q)/1.2):1;
-        TU.bright.value=Math.max(lead,.45+inC*.55)*(.9+Math.random()*.12)*fd*Math.min(1,q/.25);TU.weave.value.set((Math.random()-.5)*.0025,(Math.random()-.5)*.004+(Math.random()<.03?.012:0));TU.goff.value.set(Math.random(),Math.random());TU.seed.value=Math.random()*100;TU.dust.value=Math.random()<.6?1:0}
+      /* a thin bar while his first sounds are still on their way. On a quick line they are here before it would show */
+      const wt=TT.open&&q>.8&&!STG.ok&&!STG.bad;ld=wt?ld+(STG.part-ld)*Math.min(1,dt*4):0;
+      if(ft!==TT.last){TT.last=ft;const c=(TT.open?OPENC:ENDC).find(x=>q>=x[0]&&q<x[1]);drawCard(c&&c[2]);if(wt)tg.fillStyle="#7d7b75",tg.fillRect(500,796,600,4),tg.fillStyle="#f2f0ea",tg.fillRect(500,790,600*ld,16);ttex.needsUpdate=!0;
+        const inC=c?Math.min(1,(q-c[0])/.5,(c[1]-q)/.6):0,lead=TT.open&&q<2?(Math.random()<.5?.9:.15)*Math.min(1,q/.4):0,fd=wt?1:q>len-1.2?Math.max(0,(len-q)/1.2):1;
+        TU.bright.value=Math.max(lead,wt?1:.45+inC*.55)*(.9+Math.random()*.12)*fd*Math.min(1,q/.25);TU.weave.value.set((Math.random()-.5)*.0025,(Math.random()-.5)*.004+(Math.random()<.03?.012:0));TU.goff.value.set(Math.random(),Math.random());TU.seed.value=Math.random()*100;TU.dust.value=Math.random()<.6?1:0}
       /* the film waits for its first sounds */
       if((q>=len||TT.skip)&&(!TT.open||STG.ok||STG.bad)){if(TT.open){TT.on=!1;card.visible=!1;TT.v&&TT.v.pause();TT.wait=!0}else oEnd()}}
     const vt=v.currentTime,run=playing&&!(TT.on&&TT.open)&&!k.cold&&!scrub,on=run&&!v.paused&&v.readyState>=2;

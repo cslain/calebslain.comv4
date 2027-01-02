@@ -70,6 +70,7 @@ P = (ROOT / 'tools/marbles/shaders.py').read_text()
 exec(P, globals())
 
 one('  let open=0;\n', '')
+one('G.visible=!1,scene.add(G);', 'G.visible=!1;')
 # ---------- the deck, in place of the console and everything after it
 ctl = (D / 'ctl.js').read_text()
 C = lambda x, y, n=1: globals().__setitem__('ctl', sub(ctl, x, y, n))
@@ -78,7 +79,9 @@ C('"f/"+k.id+".mp4"', 'MB(k.id+".mp4")')
 C('"f/"+k.id+(k.v||"")+"-s.mp4"', 'MB(k.id+(k.v||"")+"-s.mp4")', 2)
 # a phone keeps to the small loops: two 3840-wide films at once is more than it should be asked for
 C('"f/"+k.id+(k.v||"")+"-l.mp4"', 'MB(k.id+(k.v||"")+(coarse?"-s.mp4":"-l.mp4"))')
-C('gv.src="f/grain35.mp4"', 'gv.src=MB("grain35.mp4")')
+C('if(open&&!gv.getAttribute("src"))gv.src="f/grain35.mp4"', 'if(need&&!gv.getAttribute("src"))gv.src=MB("grain35.mp4")')
+# a world's full loop is fetched when it is yours or its marble is lifted. In the bowl a marble shows its small one
+C('if(open&&!h.getAttribute("src"))', 'if(open&&(cur||fl)&&!h.getAttribute("src"))')
 C('const gv=document.createElement("video");gv.muted', 'const gv=document.createElement("video");gv.crossOrigin="anonymous";gv.muted')
 C('if(open&&!k.im){const im=k.im=new Image;im.onload=()=>{k.hi.dispose();k.hi.image=im;k.hi.needsUpdate=!0;Rn.initTexture(k.hi);k.hf=!0};im.src="f/"+(coarse?k.rest:k.img)}',
   'if(open&&!k.im){k.im=!0;pic(coarse?k.rest:k.img,k.hi).then(()=>{k.hf=!0},()=>{k.im=!1})}')
@@ -115,7 +118,7 @@ C('playing?(k.done=!1,run(k))', 'playing?(k.done=!1,k.id==="driverless"&&!k.foun
 
 # the gallery's door, walk and sound
 C('  return{\n    use:press', '''  const depth=()=>Math.max(0,Math.min(1,(zd+1.5-Mn.position.z)/5));     /* 0 on the walkway, 1 once well inside the hallway */
-  let dopen=0,warmed=!1,vis=!1,away=0;const doorO=()=>dopen;
+  let dopen=0,warmed=!1,built=!1,vis=!1,away=0;const doorO=()=>dopen;
   /* the visitor has gone: every film of this room stops */
   const halt=()=>{if(playing){playing=!1,KIT[at].video.pause(),open=!0,cdirty=!0}scrub=null;for(const k of KIT)k.sv.paused||k.sv.pause(),k.hv.paused||k.hv.pause();KIT.grainV.paused||KIT.grainV.pause()};
   G.traverse(o=>{o.userData.noReflect=!0,o.frustumCulled=!1});
@@ -129,12 +132,14 @@ wk = sub(wk, 'open<.9', 'dopen<.9', 2)
 ctl = ctl[:i] + wk.lstrip('\n') + ctl[j:]
 C('''      if(!warm&&ready){warm=!0;paint(prevRT[1])}
       G.visible=!0;fov+=(Math.min(1,Math.max(0,-p.z/6))*16-fov)*Math.min(1,dt*3);
-''', '''      if(!warmed){warmed=!0;const rt=Rn.getRenderTarget(),was=G.visible;G.visible=!0;
-        try{Rn.setRenderTarget(envRT),Rn.render(envScene,envCam),Rn.compile(G,Mn,scene),Rn.initTexture(ctex)}catch(e){}
-        Rn.setRenderTarget(rt),G.visible=was}
+''', '''      /* the room stays out of the gallery's own loading. Its shaders are built one at a time once the visitor is in the white gallery, and its door stays shut until they are */
+      if(!warmed){if(!(Ki&&ys()))return;warmed=!0;scene.add(G);const rt=Rn.getRenderTarget(),done=()=>{built=!0};
+        try{Rn.setRenderTarget(envRT),Rn.render(envScene,envCam),Rn.initTexture(ctex);
+          __PR.on&&(!Ma||__PR.car)?__prep(scene,Mn,__prWhite(),"sphere room").then(done,done):(G.visible=!0,Rn.compileAsync(G,Mn,scene).then(done,done),G.visible=!1)}catch(e){done()}
+        Rn.setRenderTarget(rt)}
       const dd=Math.hypot(p.x,p.z-zd),inside=p.z<zd;
       /* door: slides open as the visitor comes near, from either side */
-      const tgt=dd<3.45?1:0;dopen=Math.max(0,Math.min(1,dopen+(tgt>dopen?1:-1)*dt/.9));
+      const tgt=built&&dd<3.45?1:0;dopen=Math.max(0,Math.min(1,dopen+(tgt>dopen?1:-1)*dt/.9));
       const o=dopen*dopen*(3-2*dopen);leaves[0].position.x=-.375-.775*o,leaves[1].position.x=.375+.775*o;
       vis=dopen>.001||inside;G.visible=vis,doorGlow.value=o;
       fov+=((inside?Math.min(1,(zd-p.z)/6):0)*16-fov)*Math.min(1,dt*3);
@@ -149,7 +154,7 @@ C('s&&s.level(quiet?0:1);', 's&&s.level(quiet?0:depth());')
 C('    sound(off){quiet=off},', '''    /* the room's sound follows the gallery's sound switch and fades with distance from the hallway; the waterfall fades the other way */
     sound(off){quiet=off||!ys();if(!ys()&&away<1e9)away=1e9,halt();if(quiet||!vis){SND&&SND.level(0);for(const w of KIT)w.wired&&w.fg.gain.setTargetAtTime(0,actx.currentTime,.2)}return 1-.9*depth()},
     inside:()=>Mn.position.z<zd,get video(){return KIT[at].video},''')
-C('state:()=>({', 'state:()=>({dopen:+dopen.toFixed(2),visible:vis,z0:Z0,')
+C('state:()=>({', 'state:()=>({built,dopen:+dopen.toFixed(2),visible:vis,z0:Z0,')
 C('let quiet=!1;', 'let quiet=!0;')
 exec((D / 'orson.py').read_text(), globals())
 i = s.index('  G.traverse(o=>{o.userData')
@@ -177,5 +182,5 @@ pg('let i=e=>{for(let t of e.changedTouches)__pf.has(t.identifier)&&', 'let i=e=
 pg('sphere:()=>__sph&&__sph.state(),', 'sphere:()=>__sph&&__sph.state(),sphereRoom:()=>__sph,eyeCam:()=>Mn,')
 pg('</head>', '<meta name="robots" content="noindex,nofollow">\n<style>@font-face{font-family:"Cormorant Marbles";font-style:italic;font-weight:500;src:url(data:font/woff2;base64,%s) format("woff2")}</style>\n</head>' % (D / 'corm.b64').read_text())
 for t in ('t.textContent="LAB.1"', 't.textContent="Lab build"'):
-    if page.count(t) == 1: pg(t, 't.textContent="4.1 + marbles, test 3 (not live)"')
+    if page.count(t) == 1: pg(t, 't.textContent="4.1 + marbles, test 4 (not live)"')
 OUT.parent.mkdir(exist_ok=True); OUT.write_text(page); print('wrote', OUT.relative_to(ROOT), len(page))

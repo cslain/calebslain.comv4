@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!--FORK--><base href="../"><meta name="robots" content="noindex"><style>#forktag{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;font:600 9px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#04130c;background:#1eea8c;padding:4px 7px 3px;opacity:.85}</style><script>addEventListener("DOMContentLoaded",()=>{let t=document.createElement("div");t.id="forktag";t.textContent="4.1 + marbles, test 3 (not live)";{let q=new URLSearchParams(location.search);t.textContent+=" \u00b7 speed-ups "+(q.get("lod")==="0"?"off":"on")+(q.get("car")==="1"?" \u00b7 gangway":"")}document.body.append(t)})</script><!--/FORK-->
+<!--FORK--><base href="../"><meta name="robots" content="noindex"><style>#forktag{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;pointer-events:none;font:600 9px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#04130c;background:#1eea8c;padding:4px 7px 3px;opacity:.85}</style><script>addEventListener("DOMContentLoaded",()=>{let t=document.createElement("div");t.id="forktag";t.textContent="4.1 + marbles, test 4 (not live)";{let q=new URLSearchParams(location.search);t.textContent+=" \u00b7 speed-ups "+(q.get("lod")==="0"?"off":"on")+(q.get("car")==="1"?" \u00b7 gangway":"")}document.body.append(t)})</script><!--/FORK-->
 <meta charset="utf-8">
 <script>/* Cloudflare switch. Heavy files (media/, sphere/, data/gallery2.json) load from the bucket below when on. ON by default since Dec 27, 2026, through media.slainfilms.com (Slain's domain on Cloudflare); ?cdn=0 loads them from this site. Every media/sphere URL goes through __cdn() or __cfetch() (a failed bucket request retries once from this site). The glyph atlas stays local (set in lab/worx/doors.js). */
 (function(){var B="https://media.slainfilms.com/",q=new URLSearchParams(location.search).get("cdn"),on=q!=="0";
@@ -8222,7 +8222,7 @@ function soundStage(o){
   /* The newest six files of his room sit beside its page on calebslain.com, where another site may not read them. Each is asked for in the bucket first;
      until it is there, the bucket's own earlier copy of the same piece plays. "?2": a browser that asked before they were uploaded (Jan 2, 2027) keeps its "not found" for hours */
   const OLD={"s2-os-r18.mp3":"s2-os-r7.mp3","s2-wp-r18.mp3":"s2-wp-r7.mp3","s2-ph-r18.mp3":"s2-ph-r7.mp3","mus3-r18.mp3":"mus3-r9.mp3","rad3-front-r18.mp3":"rad3-front-r9.mp3","rad3-back-r18.mp3":"rad3-back-r9.mp3"};
-  const get=async u=>{if(OLD[u]){try{const r=await fetch(o.base+u+"?2");if(r.ok)return await r.arrayBuffer()}catch(e){}u=OLD[u];o.old=(o.old||0)+1}for(let k=0;;k++){try{const r=await fetch(o.base+u);if(!r.ok)throw new Error(u);return await r.arrayBuffer()}catch(e){if(k>=12)throw e;await wait(Math.min(8e3,600*2**k))}}};
+  const get=async u=>{o.ask=(o.ask||0)+1;const b=await get_(u);o.got=(o.got||0)+1;return b},get_=async u=>{if(OLD[u]){try{const r=await fetch(o.base+u+"?2");if(r.ok)return await r.arrayBuffer()}catch(e){}u=OLD[u];o.old=(o.old||0)+1}for(let k=0;;k++){try{const r=await fetch(o.base+u);if(!r.ok)throw new Error(u);return await r.arrayBuffer()}catch(e){if(k>=12)throw e;await wait(Math.min(8e3,600*2**k))}}};
   const OA=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   /* where each voice stands: [film second, how far across the picture]. .5 is the middle, .75 a quarter turn to the right, 1 behind */
   const VOICE1=[[9.5,0.69],[10.3,0.653],[11.1,0.656],[11.9,0.708],[12.7,0.75],[16.7,0.762],[17.5,0.813],[18.3,0.85],[19.1,0.874],[19.9,0.908],[20.7,0.954],[22.3,0.965],[23.1,1.32],[23.9,1.337],[24.7,1.326],[25.5,1.295],[26.3,1.255],[27.1,1.224],[27.9,1.194],[28.7,1.156],[29.5,1.127],[30.3,1.113],[31.1,1.07],[31.9,1.047],[32.7,1.029],[33.5,1.018],[35.1,1.065]],
@@ -8238,7 +8238,7 @@ function soundStage(o){
     /* scene 3: the music as a broadcast, from four places round the hall. It takes over from the plain score with his voice and hands back as he signs off */
     {t0:126.2,end:193.6,f0:125.95,hall:1,files:["rad3-front-r18.mp3","rad3-back-r18.mp3"]}];
   const z1=Z[0],z2=Z[1],z3=Z[2],z4=Z[3],m1=Z[4],C={on:!1,t:0,v:0,rate:1,d:0,seen:0,jump:0,jumps:0,pv:0};
-  const S={ok:!1,bad:!1,zones:Z,clock:C,w:0};
+  const S={ok:!1,bad:!1,zones:Z,clock:C,w:0,get part(){return(o.got||0)/Math.max(1,o.ask||1)}};
   for(const z of Z)Object.assign(z,{bytes:null,buf:null,busy:!1,src:null,shut:!1,pts:[],L:[],R:[]});
   let ctx,out,rooms=null,irs=null;
   const decode=(x,rate)=>new Promise((y,n)=>{const p=new OA(2,1,rate).decodeAudioData(x.slice(0),y,n);p&&p.catch&&p.catch(n)});
@@ -8326,7 +8326,7 @@ function __sphBuild(scene,zd,cv){
   const R=8.4,DROP=1.7,DECK=2.5,WALK_W=1.4,TUN=4.5,CUT=Math.sqrt(R*R-DROP*DROP),WALK_END=CUT+TUN,CONSOLE_Z=-.62;
   const Z0=zd-.3-WALK_END,DOOR=zd-Z0;                       /* room origin in gallery z; the door plane in room z */
   const org=new W(0,0,Z0),center=new W(0,DROP,0),RED=new W(.282,.069,.074),HK={value:0};
-  const G=new fn;G.position.copy(org),G.visible=!1,scene.add(G);
+  const G=new fn;G.position.copy(org),G.visible=!1;
 
   /* ----- the two door leaves: the engraving splits down the middle and slides into the pillars ----- */
   const leaves=[-1,1].map(sx=>{
@@ -8918,7 +8918,7 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
     /* ----- Orson's whole film: titles, sound and credits, from his finished room (/magnificent-vr/, Rev 20). Its microphone, ON AIR sign and beam
      of light are that room's set and stay there. The picture is silent and is the clock; all sound follows it (orson-stage.js) ----- */
   const ORSON=KIT.findIndex(k=>k.real&&k.real.stage),OK_=KIT[ORSON],MG=u=>(window.__MG||"https://media.slainfilms.com/magnificent/")+u;
-  const TT={on:!1,open:!1,t0:null,last:-1,wait:!1},PRE=7.8,END_LEN=18,CREDITS_AT=242.7;let STG=null,credited=!1,over=!1,oAsked=!1,gReel=null,leadG=null,reelRaw=null,leadRaw=null,reelBuf=null,reelSrc=null,leadSrc=null;
+  const TT={on:!1,open:!1,t0:null,last:-1,wait:!1},PRE=7.8,END_LEN=18,CREDITS_AT=242.7;let STG=null,credited=!1,over=!1,oAsked=!1,ld=0,gReel=null,leadG=null,reelRaw=null,leadRaw=null,reelBuf=null,reelSrc=null,leadSrc=null;
   const ss_=(t,a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};
   /* asked for when his marble is lifted: about 16 MB of sound, the lettering and the titles' grain */
   function oLoad(){if(oAsked)return;oAsked=!0;STG=soundStage({base:MG("film/")});
@@ -8979,9 +8979,11 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
   function oTick(dt,now){const k=OK_,v=k.video;if(KIT[at]!==k){U.dk.value=1;U.sh.value.z=0;U.bld.value=0;return}
     oLoad();
     if(TT.on){if(TT.t0===null)TT.t0=now;const q=now-TT.t0,len=TT.open?PRE:END_LEN,ft=Math.floor(now*24);
-      if(ft!==TT.last){TT.last=ft;const c=(TT.open?OPENC:ENDC).find(x=>q>=x[0]&&q<x[1]);drawCard(c&&c[2]);ttex.needsUpdate=!0;
-        const inC=c?Math.min(1,(q-c[0])/.5,(c[1]-q)/.6):0,lead=TT.open&&q<2?(Math.random()<.5?.9:.15)*Math.min(1,q/.4):0,fd=q>len-1.2?Math.max(0,(len-q)/1.2):1;
-        TU.bright.value=Math.max(lead,.45+inC*.55)*(.9+Math.random()*.12)*fd*Math.min(1,q/.25);TU.weave.value.set((Math.random()-.5)*.0025,(Math.random()-.5)*.004+(Math.random()<.03?.012:0));TU.goff.value.set(Math.random(),Math.random());TU.seed.value=Math.random()*100;TU.dust.value=Math.random()<.6?1:0}
+      /* a thin bar while his first sounds are still on their way. On a quick line they are here before it would show */
+      const wt=TT.open&&q>.8&&!STG.ok&&!STG.bad;ld=wt?ld+(STG.part-ld)*Math.min(1,dt*4):0;
+      if(ft!==TT.last){TT.last=ft;const c=(TT.open?OPENC:ENDC).find(x=>q>=x[0]&&q<x[1]);drawCard(c&&c[2]);if(wt)tg.fillStyle="#7d7b75",tg.fillRect(500,796,600,4),tg.fillStyle="#f2f0ea",tg.fillRect(500,790,600*ld,16);ttex.needsUpdate=!0;
+        const inC=c?Math.min(1,(q-c[0])/.5,(c[1]-q)/.6):0,lead=TT.open&&q<2?(Math.random()<.5?.9:.15)*Math.min(1,q/.4):0,fd=wt?1:q>len-1.2?Math.max(0,(len-q)/1.2):1;
+        TU.bright.value=Math.max(lead,wt?1:.45+inC*.55)*(.9+Math.random()*.12)*fd*Math.min(1,q/.25);TU.weave.value.set((Math.random()-.5)*.0025,(Math.random()-.5)*.004+(Math.random()<.03?.012:0));TU.goff.value.set(Math.random(),Math.random());TU.seed.value=Math.random()*100;TU.dust.value=Math.random()<.6?1:0}
       /* the film waits for its first sounds */
       if((q>=len||TT.skip)&&(!TT.open||STG.ok||STG.bad)){if(TT.open){TT.on=!1;card.visible=!1;TT.v&&TT.v.pause();TT.wait=!0}else oEnd()}}
     const vt=v.currentTime,run=playing&&!(TT.on&&TT.open)&&!k.cold&&!scrub,on=run&&!v.paused&&v.readyState>=2;
@@ -8997,7 +8999,7 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
   U.rest.value=KIT[0].still;U.map.value=KIT[0].tex;look(0);
 
   const depth=()=>Math.max(0,Math.min(1,(zd+1.5-Mn.position.z)/5));     /* 0 on the walkway, 1 once well inside the hallway */
-  let dopen=0,warmed=!1,vis=!1,away=0;const doorO=()=>dopen;
+  let dopen=0,warmed=!1,built=!1,vis=!1,away=0;const doorO=()=>dopen;
   /* the visitor has gone: every film of this room stops */
   const halt=()=>{ORSON>=0&&oStop();if(playing){playing=!1,KIT[at].video.pause(),open=!0,cdirty=!0}scrub=null;for(const k of KIT)k.sv.paused||k.sv.pause(),k.hv.paused||k.hv.pause();KIT.grainV.paused||KIT.grainV.pause()};
   G.traverse(o=>{o.userData.noReflect=!0,o.frustumCulled=!1});
@@ -9038,12 +9040,14 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
     },
     tick(dt,now){
       const p=Mn.position,k=KIT[at],ease=(a,b,s)=>a+(b-a)*(1-Math.exp(-dt*s));
-      if(!warmed){warmed=!0;const rt=Rn.getRenderTarget(),was=G.visible;G.visible=!0;
-        try{Rn.setRenderTarget(envRT),Rn.render(envScene,envCam),Rn.compile(G,Mn,scene),Rn.initTexture(ctex)}catch(e){}
-        Rn.setRenderTarget(rt),G.visible=was}
+      /* the room stays out of the gallery's own loading. Its shaders are built one at a time once the visitor is in the white gallery, and its door stays shut until they are */
+      if(!warmed){if(!(Ki&&ys()))return;warmed=!0;scene.add(G);const rt=Rn.getRenderTarget(),done=()=>{built=!0};
+        try{Rn.setRenderTarget(envRT),Rn.render(envScene,envCam),Rn.initTexture(ctex);
+          __PR.on&&(!Ma||__PR.car)?__prep(scene,Mn,__prWhite(),"sphere room").then(done,done):(G.visible=!0,Rn.compileAsync(G,Mn,scene).then(done,done),G.visible=!1)}catch(e){done()}
+        Rn.setRenderTarget(rt)}
       const dd=Math.hypot(p.x,p.z-zd),inside=p.z<zd;
       /* door: slides open as the visitor comes near, from either side */
-      const tgt=dd<3.45?1:0;dopen=Math.max(0,Math.min(1,dopen+(tgt>dopen?1:-1)*dt/.9));
+      const tgt=built&&dd<3.45?1:0;dopen=Math.max(0,Math.min(1,dopen+(tgt>dopen?1:-1)*dt/.9));
       const o=dopen*dopen*(3-2*dopen);leaves[0].position.x=-.375-.775*o,leaves[1].position.x=.375+.775*o;
       vis=dopen>.001||inside;G.visible=vis,doorGlow.value=o;
       fov+=((inside?Math.min(1,(zd-p.z)/6):0)*16-fov)*Math.min(1,dt*3);
@@ -9125,7 +9129,7 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
           if(!cur&&!fl)k.hm=0;else if(k.hf)k.hm=Math.min(1,k.hm+dt/.4);return}
         /* the small loops are fetched on the way in, so a marble has its picture the moment it comes up */
         k.sv.getAttribute("src")||(k.sv.src=MB(k.id+(k.v||"")+"-s.mp4"),k.sv.preload="auto");
-        if(open&&!h.getAttribute("src"))h.src=MB(k.id+(k.v||"")+(coarse?"-s.mp4":"-l.mp4")),h.preload="auto";
+        if(open&&(cur||fl)&&!h.getAttribute("src"))h.src=MB(k.id+(k.v||"")+(coarse?"-s.mp4":"-l.mp4")),h.preload="auto";
         if(want&&h.paused){if(!cur||!k.hf){k.hf=!1;try{const D=h.duration;D>0&&isFinite(D)&&(h.currentTime=(k.sv.currentTime+.1)%D)}catch(e){}}h.play().catch(()=>{})}
         if(!want&&!h.paused)h.pause();
         if(!cur&&!fl)k.hm=0,k.hf=!1;else if(k.hf)k.hm=Math.min(1,k.hm+dt/.4)});
@@ -9134,7 +9138,7 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
       SNOW.t.value+=dt;SNOW.on.value=ease(SNOW.on.value,k.id==="marshall"&&!playing?1:0,k.id==="marshall"&&!playing?.7:1.4);snow.visible=SNOW.on.value>.01;SNOW.px.value=gs.renderTarget1.height/(2*Math.tan(Mn.fov*Math.PI/360));
       /* Orson's grains. The scan is fetched when the marbles first appear and runs only while his film is in sight. 24 times a second the
          film's grain jumps to a new place and its exposure flickers by 2.25% either way; the room's two layers take turns to move */
-      {const gv=KIT.grainV,need=KIT[at].look||!!(fly&&KIT[fly.i].look);if(open&&!gv.getAttribute("src"))gv.src=MB("grain35.mp4"),gv.preload="auto";
+      {const gv=KIT.grainV,need=KIT[at].look||!!(fly&&KIT[fly.i].look);if(need&&!gv.getAttribute("src"))gv.src=MB("grain35.mp4"),gv.preload="auto";
         if(need&&gv.paused&&gv.getAttribute("src"))gv.play().catch(()=>{});else if(!need&&!gv.paused)gv.pause();
         const ft=Math.floor(now*24);gHold||window.__gh||(GT.value=ft%4096);if(need&&ft!==gFr&&!gHold&&!window.__gh){gFr=ft;U.goff.value.set(Math.random(),Math.random());U.expo.value=1+(Math.random()-.5)*.045;(ft%2?GR.a:GR.b).value.set(Math.floor(Math.random()*512)/512,Math.floor(Math.random()*512)/512)}
         const tn=Math.tan(Mn.fov*Math.PI/360);GR.t.value.set(tn*Mn.aspect,tn);GR.gPx.value=gs.renderTarget1.height/2/tn;GR.R.value.setFromMatrix4(Mn.matrixWorld);GR.ball.value.set(org.x,org.y+1.7,org.z,R);GR.k.value=TUNE.rgrain/100;
@@ -9160,7 +9164,7 @@ void main(){vec3 e=vec3(v*t,-1.);float A=dot(e,e),B=dot(e,bc),C=dot(bc,bc)-ball.
     /* the room's sound follows the gallery's sound switch and fades with distance from the hallway; the waterfall fades the other way */
     sound(off){quiet=off||!ys();if(!ys()&&away<1e9)away=1e9,halt();if(quiet||!vis){SND&&SND.level(0);for(const w of KIT)w.wired&&w.fg.gain.setTargetAtTime(0,actx.currentTime,.2)}return 1-.9*depth()},
     inside:()=>Mn.position.z<zd,get video(){return KIT[at].video},get fov(){return fov},get SCR(){return SCR},grainHold(v){gHold=v},get scrub(){return scrub&&scrub.u},loops:()=>KIT.map(k=>[k.id,+k.hm.toFixed(2),k.hf,k.hv.readyState,+k.hv.currentTime.toFixed(2),+k.sv.currentTime.toFixed(2)]),vid:()=>KIT[at].video,
-    filmPaused:i=>KIT[i].video.paused,state:()=>({or:{on:TT.on,open:TT.open,wait:TT.wait,over,cred:credited,dk:+U.dk.value.toFixed(2),pt:TT.t0,sh:U.sh.value.z,bld:+U.bld.value.toFixed(2),reel:!!reelBuf,stg:STG&&[STG.ok,STG.bad,STG.zones.map(z=>+!!z.src).join(""),STG.zones.map(z=>+!!z.buf).join(""),+STG.slip(OK_.video.currentTime).toFixed(3),STG.clock.jumps]},dopen:+dopen.toFixed(2),visible:vis,z0:Z0,real:KIT[at].real?{load:KIT[at].real.load,mb:+(KIT[at].real.loaded/1048576).toFixed(1),src:KIT[at].real.cur&&KIT[at].real.cur.name,wired:!!KIT[at].wired,why:KIT[at].real.why,ft:+ftime(KIT[at]).toFixed(1),buf:+bufEnd(KIT[at].video).toFixed(1),muted:KIT[at].video.muted}:null,fq:fly?fly.q.toArray().map(v=>+v.toFixed(3)):null,at:KIT[at].id,scrub:scrub&&+scrub.u.toFixed(2),done:!!KIT[at].done,playing,ready,fade:+U.fade.value.toFixed(2),hot,barU:+barU.toFixed(2),t:+KIT[at].video.currentTime.toFixed(2),open,marb:marb.map(g=>g.st+" "+(g.p.x-BC.x).toFixed(3)+","+(g.p.y-RIMY).toFixed(3)+","+(g.p.z-BC.z).toFixed(3)),fly:+flyT.toFixed(2),live:U.live.value,snd:!!SND})
+    filmPaused:i=>KIT[i].video.paused,state:()=>({or:{on:TT.on,open:TT.open,wait:TT.wait,over,cred:credited,dk:+U.dk.value.toFixed(2),pt:TT.t0,sh:U.sh.value.z,bld:+U.bld.value.toFixed(2),reel:!!reelBuf,stg:STG&&[STG.ok,STG.bad,STG.zones.map(z=>+!!z.src).join(""),STG.zones.map(z=>+!!z.buf).join(""),+STG.slip(OK_.video.currentTime).toFixed(3),STG.clock.jumps]},built,dopen:+dopen.toFixed(2),visible:vis,z0:Z0,real:KIT[at].real?{load:KIT[at].real.load,mb:+(KIT[at].real.loaded/1048576).toFixed(1),src:KIT[at].real.cur&&KIT[at].real.cur.name,wired:!!KIT[at].wired,why:KIT[at].real.why,ft:+ftime(KIT[at]).toFixed(1),buf:+bufEnd(KIT[at].video).toFixed(1),muted:KIT[at].video.muted}:null,fq:fly?fly.q.toArray().map(v=>+v.toFixed(3)):null,at:KIT[at].id,scrub:scrub&&+scrub.u.toFixed(2),done:!!KIT[at].done,playing,ready,fade:+U.fade.value.toFixed(2),hot,barU:+barU.toFixed(2),t:+KIT[at].video.currentTime.toFixed(2),open,marb:marb.map(g=>g.st+" "+(g.p.x-BC.x).toFixed(3)+","+(g.p.y-RIMY).toFixed(3)+","+(g.p.z-BC.z).toFixed(3)),fly:+flyT.toFixed(2),live:U.live.value,snd:!!SND})
   };
 }
 function M1(i,e,t,n,s){s.t=(s.t||0)+i;let __k1=0;/* Dec 17: one new film picture per call, and below one film started per call, so the first seconds in the hall do not start eight at once */for(let l of ko){if(!l.live&&!l.dead&&l.video.readyState>=2&&l.video.currentTime>0&&__k1++<1){let h=new mo(l.video);h.colorSpace=Yt,h.generateMipmaps=!s.plain,h.minFilter=s.plain?ln:Ei,h.anisotropy=4,l.mat.userData.crt?(l.mat.uniforms.map.value=h,l.mat.uniforms.uVid.value=1):l.mat.userData.plain?l.mat.emissiveMap=h:(l.mat.map=h,l.mat.needsUpdate=!0),l.live=!0}l.mat.userData.crt&&(l.mat.uniforms.uT.value=s.t),l.mat.userData.dissolve&&(l.mat.userData.U.uMix.value=Math.min(1,Math.max(0,(n-.12)/.8)))}let o=performance.now();if(o-(s.last||0)<200)return;s.last=o;let a=[];for(let l of ko){let h=l.pos.x-e.x,c=l.pos.y-e.y,f=l.pos.z-e.z,u=Math.hypot(h,c,f)||1,__c=(h*t.x+c*t.y+f*t.z)/u,d=!l.dead&&u<26&&__c>.2&&-(h*l.normal.x+f*l.normal.z)>.05;if(d&&l.gate){let g=l.gate,m=g.axis==="x"?e.x:e.z,p=g.axis==="x"?l.pos.x:l.pos.z;if(!(g.axis==="x"?m>g.plane:m<g.plane)){let y=(g.plane-m)/(p-m),w=g.axis==="x"?e.z+y*f:e.x+y*h;d=Math.abs(w-g.centre)<g.half}}l.want=d,l.d=u,l.c=__c,d&&a.push(l)}a.sort((l,h)=>h.c-l.c);let r=new Set(a.slice(0,s.max||8)),__nw=o,__ex=[],__pl=0;/* at most two films are started in one pass (every 200 ms), so a return does not start eight at once. Dec 17 (Slain's phone log, about 150 "film starting" in 190 s): a film that left the facing set was paused at once and started again when the head turned back, so every turn of the head was a pause and a play. Now a film that is out of the set keeps playing for 5 s, and where the set is five (phones, Safari) at most three such films are kept at a time (the newest to leave); on a computer all wait out the 5 s (Enter starts all thirteen, and pausing eleven of them at once only to start some again as the head turned was most of the 30 starts in the 15 s after Enter); the count playing stays within the set plus two */for(let l of ko)if(r.has(l)){l.out=0;if(l.video.paused&&__pl++<1){let h=l.video.play();h&&h.catch&&h.catch(()=>{})}}else if(l.video.paused)l.out=0;else l.out||(l.out=__nw),__ex.push(l);__ex.sort((p,q)=>q.out-p.out);let __kp=0;for(let l of __ex)if(__nw-l.out>5e3||__kp++>=(s.max<8?3:99))l.video.pause(),l.out=0}function A1(i,e){let t=Is(i);for(let[n,s,o,a,r]of HT){let c=Math.round(1310.72/r),f=Ot(2048,c),u=f.getContext("2d"),d=Ot(2048,c),g=d.getContext("2d");g.fillStyle="#000",g.fillRect(0,0,2048,c);let m=u.createLinearGradient(0,0,0,c);m.addColorStop(0,"#3a2a17"),m.addColorStop(.5,"#2a1d10"),m.addColorStop(1,"#1d140b"),u.fillStyle=m,u.fillRect(0,0,2048,c);let p=new hn(77),v=u.getImageData(0,0,2048,c);for(let R=0;R<2048*c;R++){let I=.82+.36*p.n(R%2048*.02,Math.floor(R/2048)*.5,256,256);v.data[R*4]*=I,v.data[R*4+1]*=I,v.data[R*4+2]*=I}u.putImageData(v,0,0);let y=u.createLinearGradient(0,c*.25,0,c*.75);y.addColorStop(0,"#f1d48a"),y.addColorStop(.5,"#d2a34c"),y.addColorStop(1,"#a87a2e");for(let[R,I,H]of[[u,y,5],[g,"#888",5]])R.strokeStyle=I,R.lineWidth=H,R.strokeRect(c*.14,c*.14,2048-c*.28,c*.72),R.lineWidth=H*.4,R.strokeRect(c*.2,c*.2,2048-c*.4,c*.6);let w=c*.5,x=R=>`600 ${R}px "Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif`,A=R=>{u.font=x(R);let I=0;for(let H of a)I+=u.measureText(H).width+R*.2;return I-R*.2};for(;A(w)>2048-c*1.1&&w>20;)w-=2;let M=(2048-A(w))/2;for(let R of[u,g])R.font=x(w),R.textBaseline="middle",R.textAlign="left";for(let R of a)u.fillStyle="rgba(0,0,0,0.5)",u.fillText(R,M+3,c*.53+4),u.fillStyle=y,u.fillText(R,M,c*.53),g.fillStyle="#fff",g.fillText(R,M,c*.53),M+=u.measureText(R).width+w*.2;for(let R of[-1,1]){let I=1024+R*(1024-c*.42);for(let[H,U]of[[u,y],[g,"#fff"]])H.fillStyle=U,H.beginPath(),H.arc(I,c/2,c*.07,0,6.2832),H.fill()}let T=rn(f,{repeat:!1,aniso:8}),E=Jn(zo(jr(d),2048,c,2,!1),2048,c,5,{repeat:!1}),b=new at({map:T,normalMap:E,normalScale:new Se(1.2,1.2),roughness:.38,metalness:.75,envMapIntensity:.9});b.userData.cast=!1,t(X(r+.1,.64+.1,.035),e.giltPlain[1],n,s,o,.03),t(gt(r,.64,!0),b,n,s,o,.05);for(let R of[-1,1]){let I=new Vt(.022,10,8);t(I,e.brass,n,s+R*(r/2+.02),o,.05)}}}var yt=Math.PI,os=(i,e=i)=>new Se(i,e),Ps={half:1.55,len:19,door:.72},HA=19/12,Zn=1.9,no=.95,mh=9,Yi=1.25,eo=.95,to=1.95,Bo=.92,as=2.14,wo=.72,$s=2.36,bo=2.8,Xi=[[-.04,0],[-.036,.008],[-.028,.016],[-.016,.02],[-.007,.014],[0,0]],al=no+4*Zn,qi={x0:1.65,rise:.19,going:.26,n:14,hw:.45},ol=qi.rise/qi.going,ut=-(Ue.HZ+Xt.depth)-al,At=-qi.rise*qi.n,Un=qi.x0+qi.going*qi.n,ci=11.4,Ci=3,Wo=2.5,xa=[[2.85,.42,ut-.37,0,0,0],[4.45,-.76,ut+.37,0,0,0],[7.55,At+1.93,ut,8,6.1,3.8],[8.65,At+1.93,ut,8,6.1,3.8],[ci-.3,At+1.06,ut+.5,1.5,1.2,.75],[8.35,At+2.24,ut+Ci-.3,3.4,2.7,1.8],[ci-.3,At+2.24,ut,2.8,2.25,1.5],[ci-.6,At+1.5,ut-Ci+.85,3.2,2.4,1.4]],Vd=[ci-.52,ut-.3],Xd=1.54,gc=17,BT=-2.8,gh=18,zn={per:760,river:[140,46],field:[420,190],truss:5.75},WT=[.8004,.5003,.3302],D1=`

@@ -13,7 +13,7 @@ function soundStage(o){
   /* The newest six files of his room sit beside its page on calebslain.com, where another site may not read them. Each is asked for in the bucket first;
      until it is there, the bucket's own earlier copy of the same piece plays. "?2": a browser that asked before they were uploaded (Jan 2, 2027) keeps its "not found" for hours */
   const OLD={"s2-os-r18.mp3":"s2-os-r7.mp3","s2-wp-r18.mp3":"s2-wp-r7.mp3","s2-ph-r18.mp3":"s2-ph-r7.mp3","mus3-r18.mp3":"mus3-r9.mp3","rad3-front-r18.mp3":"rad3-front-r9.mp3","rad3-back-r18.mp3":"rad3-back-r9.mp3"};
-  const get=async u=>{if(OLD[u]){try{const r=await fetch(o.base+u+"?2");if(r.ok)return await r.arrayBuffer()}catch(e){}u=OLD[u];o.old=(o.old||0)+1}for(let k=0;;k++){try{const r=await fetch(o.base+u);if(!r.ok)throw new Error(u);return await r.arrayBuffer()}catch(e){if(k>=12)throw e;await wait(Math.min(8e3,600*2**k))}}};
+  const get=async u=>{o.ask=(o.ask||0)+1;const b=await get_(u);o.got=(o.got||0)+1;return b},get_=async u=>{if(OLD[u]){try{const r=await fetch(o.base+u+"?2");if(r.ok)return await r.arrayBuffer()}catch(e){}u=OLD[u];o.old=(o.old||0)+1}for(let k=0;;k++){try{const r=await fetch(o.base+u);if(!r.ok)throw new Error(u);return await r.arrayBuffer()}catch(e){if(k>=12)throw e;await wait(Math.min(8e3,600*2**k))}}};
   const OA=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   /* where each voice stands: [film second, how far across the picture]. .5 is the middle, .75 a quarter turn to the right, 1 behind */
   const VOICE1=[[9.5,0.69],[10.3,0.653],[11.1,0.656],[11.9,0.708],[12.7,0.75],[16.7,0.762],[17.5,0.813],[18.3,0.85],[19.1,0.874],[19.9,0.908],[20.7,0.954],[22.3,0.965],[23.1,1.32],[23.9,1.337],[24.7,1.326],[25.5,1.295],[26.3,1.255],[27.1,1.224],[27.9,1.194],[28.7,1.156],[29.5,1.127],[30.3,1.113],[31.1,1.07],[31.9,1.047],[32.7,1.029],[33.5,1.018],[35.1,1.065]],
@@ -29,7 +29,7 @@ function soundStage(o){
     /* scene 3: the music as a broadcast, from four places round the hall. It takes over from the plain score with his voice and hands back as he signs off */
     {t0:126.2,end:193.6,f0:125.95,hall:1,files:["rad3-front-r18.mp3","rad3-back-r18.mp3"]}];
   const z1=Z[0],z2=Z[1],z3=Z[2],z4=Z[3],m1=Z[4],C={on:!1,t:0,v:0,rate:1,d:0,seen:0,jump:0,jumps:0,pv:0};
-  const S={ok:!1,bad:!1,zones:Z,clock:C,w:0};
+  const S={ok:!1,bad:!1,zones:Z,clock:C,w:0,get part(){return(o.got||0)/Math.max(1,o.ask||1)}};
   for(const z of Z)Object.assign(z,{bytes:null,buf:null,busy:!1,src:null,shut:!1,pts:[],L:[],R:[]});
   let ctx,out,rooms=null,irs=null;
   const decode=(x,rate)=>new Promise((y,n)=>{const p=new OA(2,1,rate).decodeAudioData(x.slice(0),y,n);p&&p.catch&&p.catch(n)});
