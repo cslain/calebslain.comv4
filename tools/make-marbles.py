@@ -132,10 +132,10 @@ wk = sub(wk, 'open<.9', 'dopen<.9', 2)
 ctl = ctl[:i] + wk.lstrip('\n') + ctl[j:]
 C('''      if(!warm&&ready){warm=!0;paint(prevRT[1])}
       G.visible=!0;fov+=(Math.min(1,Math.max(0,-p.z/6))*16-fov)*Math.min(1,dt*3);
-''', '''      /* the room stays out of the gallery's own loading. Its shaders are built one at a time once the visitor is in the white gallery, and its door stays shut until they are */
+''', '''      /* the room stays out of the gallery's own loading. Its shaders are built in the background once the visitor is in the white gallery. Its door stays shut until they are, for 8 s at most */
       if(!warmed){if(!(Ki&&ys()))return;warmed=!0;scene.add(G);const rt=Rn.getRenderTarget(),done=()=>{built=!0};
         try{Rn.setRenderTarget(envRT),Rn.render(envScene,envCam),Rn.initTexture(ctex);
-          __PR.on&&(!Ma||__PR.car)?__prep(scene,Mn,__prWhite(),"sphere room").then(done,done):(G.visible=!0,Rn.compileAsync(G,Mn,scene).then(done,done),G.visible=!1)}catch(e){done()}
+          G.visible=!0,Rn.compileAsync(G,Mn,scene).then(done,done),setTimeout(done,8e3)}catch(e){done()}G.visible=!1;
         Rn.setRenderTarget(rt)}
       const dd=Math.hypot(p.x,p.z-zd),inside=p.z<zd;
       /* door: slides open as the visitor comes near, from either side */
